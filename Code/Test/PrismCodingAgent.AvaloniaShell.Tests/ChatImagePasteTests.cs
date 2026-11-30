@@ -14,7 +14,10 @@ public sealed class ChatImagePasteTests
     [TestMethod]
     public async Task PastingImageFilesAddsAttachmentsWithoutReplacingTheDraftAsync()
     {
-        byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aU5sAAAAASUVORK5CYII=");
+        using var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(1, 1));
+        using var imageStream = new MemoryStream();
+        image.Save(imageStream);
+        byte[] png = imageStream.ToArray();
         var clipboardData = new DataTransfer();
         clipboardData.Add(DataTransferItem.CreateFile(CreateFile("notes.txt", [])));
         clipboardData.Add(DataTransferItem.CreateFile(CreateFile("first.PNG", png)));
