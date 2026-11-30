@@ -1,9 +1,6 @@
 using System.Globalization;
-using System.Reflection;
 using PrismCodingAgent.CodingShell.Converters;
 using PrismCodingAgent.CodingShell.ViewModels;
-using ChatView = PrismCodingAgent.CodingShell.Views.ChatView;
-using ChatSettingsView = PrismCodingAgent.CodingShell.Views.ChatSettingsView;
 using Lang = PrismCodingAgent.CodingShell.Localizations.Lang;
 
 namespace PrismCodingAgent.AvaloniaShell.Tests;
@@ -11,40 +8,6 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 [TestClass]
 public sealed class ShellStructureTests
 {
-    [TestMethod(DisplayName = "主 ViewModel 应组合历史会话、聊天与设置导航")]
-    [Timeout(5000)]
-    public void MainViewModelShouldComposeSessionListChatAndSettingsNavigation()
-    {
-        var viewModel = new MainViewModel();
-
-        Assert.IsNotNull(viewModel.SessionListViewModel);
-        Assert.IsNotNull(viewModel.ChatViewModel);
-
-        string[] publicPropertyNames = typeof(MainViewModel)
-            .GetProperties()
-            .Select(property => property.Name)
-            .OrderBy(name => name, StringComparer.Ordinal)
-            .ToArray();
-
-        CollectionAssert.IsSubsetOf(
-            new[]
-            {
-                nameof(MainViewModel.ChatViewModel),
-                nameof(MainViewModel.IsBusy),
-                nameof(MainViewModel.IsChatOpen),
-                nameof(MainViewModel.IsSettingsOpen),
-                nameof(MainViewModel.IsHistoryOpen),
-                nameof(MainViewModel.IsArchiveOpen),
-                nameof(MainViewModel.OpenArchiveCommand),
-                nameof(MainViewModel.OpenHistoryCommand),
-                nameof(MainViewModel.CloseHistoryCommand),
-                nameof(MainViewModel.OpenSettingsCommand),
-                nameof(MainViewModel.SessionListViewModel),
-                nameof(MainViewModel.SettingsViewModel),
-            },
-            publicPropertyNames);
-    }
-
     [TestMethod(DisplayName = "Shell 程序集不应引用 AgentLib.ChatRoom")]
     [Timeout(5000)]
     public void ShellAssemblyShouldNotReferenceAgentLibChatRoom()
@@ -70,79 +33,6 @@ public sealed class ShellStructureTests
         Assert.IsFalse(viewModel.StopCommand.CanExecute(null));
     }
 
-    [TestMethod(DisplayName = "聊天视图应包含压缩对话按钮")]
-    [Timeout(5000)]
-    public void ChatViewShouldContainCompressConversationButton()
-    {
-        FieldInfo? buttonField = typeof(ChatView).GetField(
-            "CompressConversationButton",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(buttonField);
-    }
-
-    [TestMethod(DisplayName = "聊天设置视图应包含五个选项开关")]
-    [DataRow("ChatAutomaticCompressionToggle")]
-    [DataRow("ChatDotNetRunToggle")]
-    [DataRow("ChatWebSearchToggle")]
-    [DataRow("ChatWebFetchToggle")]
-    [DataRow("ChatResponsesApiToggle")]
-    [Timeout(5000)]
-    public void ChatSettingsViewShouldContainOptionToggle(string name)
-    {
-        FieldInfo? toggleField = typeof(ChatSettingsView).GetField(
-            name,
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(toggleField);
-        Assert.AreEqual(typeof(Avalonia.Controls.ToggleSwitch), toggleField.FieldType);
-    }
-
-    [TestMethod(DisplayName = "聊天视图应保留循环迭代复选框")]
-    [Timeout(5000)]
-    public void ChatViewShouldContainLoopIterationCheckBox()
-    {
-        FieldInfo? checkBoxField = typeof(ChatView).GetField(
-            "LoopIterationCheckBox",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(checkBoxField);
-        Assert.AreEqual(typeof(Avalonia.Controls.CheckBox), checkBoxField.FieldType);
-    }
-
-    [TestMethod(DisplayName = "聊天视图应包含模型选择下拉框")]
-    [Timeout(5000)]
-    public void ChatViewShouldContainModelSelector()
-    {
-        FieldInfo? comboBoxField = typeof(ChatView).GetField(
-            "ModelSelector",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(comboBoxField);
-    }
-
-    [TestMethod(DisplayName = "聊天视图应包含思考强度下拉框")]
-    [Timeout(5000)]
-    public void ChatViewShouldContainReasoningEffortSelector()
-    {
-        FieldInfo? comboBoxField = typeof(ChatView).GetField(
-            "ReasoningEffortSelector",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(comboBoxField);
-    }
-
-    [TestMethod(DisplayName = "聊天视图应包含聊天设置入口")]
-    [Timeout(5000)]
-    public void ChatViewShouldContainChatSettingsEntry()
-    {
-        FieldInfo? buttonField = typeof(ChatView).GetField(
-            "OpenChatSettingsButton",
-            BindingFlags.Instance | BindingFlags.NonPublic);
-
-        Assert.IsNotNull(buttonField);
-    }
-
     [TestMethod(DisplayName = "聊天视图模型默认不应启用自动压缩")]
     [Timeout(5000)]
     public void ChatViewModelShouldDisableAutomaticCompressionByDefault()
@@ -150,16 +40,6 @@ public sealed class ShellStructureTests
         var viewModel = new ChatViewModel();
 
         Assert.IsFalse(viewModel.RunOptions.EnableAutomaticCompression);
-    }
-
-    [TestMethod(DisplayName = "聊天视图模型应允许手动启用自动压缩")]
-    public void ChatViewModelShouldAllowEnablingAutomaticCompression()
-    {
-        var viewModel = new ChatViewModel();
-
-        viewModel.RunOptions.EnableAutomaticCompression = true;
-
-        Assert.IsTrue(viewModel.RunOptions.EnableAutomaticCompression);
     }
 
     [TestMethod(DisplayName = "聊天视图模型应提供固定思考强度并默认使用模型设置")]

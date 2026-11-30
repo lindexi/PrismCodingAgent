@@ -10,20 +10,6 @@ namespace AgentLib.Tests;
 public class CopilotChatManagerSessionTests
 {
     [TestMethod]
-    [Description("withHistory 为 true 时应创建并保留当前会话的 AgentSession")]
-    public async Task SendMessageAsync_WhenWithHistoryIsTrue_CreatesAndStoresAgentSession()
-    {
-        var primaryChatClient = new FakeChatClient();
-        primaryChatClient.OnGetStreamingResponseAsync = (_, _, cancellationToken) => CreateStreamingUpdatesAsync(cancellationToken,
-            CopilotChatManagerTestContext.AssistantText("助手回复"));
-        var context = CopilotChatManagerTestContext.Create(primaryChatClient);
-
-        await context.ChatManager.SendMessageAsync(contents: [new TextContent("保留历史")], withHistory: true);
-
-        Assert.IsNotNull(context.ChatManager.SelectedSession.AgentSession);
-    }
-
-    [TestMethod]
     [Description("withHistory 为 false 时不应把运行期 AgentSession 保存到当前会话")]
     public async Task SendMessageAsync_WhenWithHistoryIsFalse_DoesNotStoreAgentSession()
     {

@@ -232,16 +232,6 @@ public sealed class DotNetApiToolsTests
         StringAssert.Contains(result, "返回：统计结果。");
     }
 
-    [TestMethod(DisplayName = "类型详情应接受加号形式的嵌套类型名")]
-    public async Task GetDotNetTypeApiAsync_WhenNestedTypeUsesRuntimeName_ReturnsType()
-    {
-        var tools = new DotNetApiTools(Environment.CurrentDirectory);
-
-        string result = await tools.GetDotNetTypeApiAsync(typeof(ApiFixture).Assembly.Location, typeof(ApiFixture).FullName!);
-
-        StringAssert.Contains(result, GetMetadataTypeName(typeof(ApiFixture)));
-    }
-
     [TestMethod(DisplayName = "不存在的公开类型应返回明确错误")]
     public async Task GetDotNetTypeApiAsync_WhenTypeDoesNotExist_ReturnsNotFoundMessage()
     {

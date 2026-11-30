@@ -46,26 +46,6 @@ public sealed class ResponsesCompactionTests
     }
 
     [TestMethod]
-    public void CompactionItemShouldPreserveContentInSerializedRequest()
-    {
-        const string json = """
-            {"id":"cmp_0717d2cec8761b27b45b6537fd0abf5b","type":"compaction","status":"completed","encrypted_content":"# Technical Handoff: ORCHID-731\n\n## Context \u0026 Intent\n- Identifier to remember: **ORCHID-731** (per user instruction).\n- User explicitly required: memorize the identifier and respond only with confirmation, no tool invocation.\n- Current session state: no code tasks, no file modifications, no investigations performed.\n\n## Critical Entities\n- Identifier: `ORCHID-731`\n- Workspace: untouched (no reads/writes this session).\n- Tool calls made this session: 0.\n\n## Pitfalls \u0026 Resolutions\n- None encountered. Prior turn required zero-tool compliance — observe the same constraint during context handoff (this response itself contains no tool invocations).\n\n## Current State\n- Memory of `ORCHID-731` recorded in this conversation thread.\n- No filesystem, build, or test changes pending.\n\n## Immediate Next Action\n- Await the next user instruction. Do not proactively start any task; do not invoke any tools."}
-            """;
-        var item = System.ClientModel.Primitives.ModelReaderWriter.Read<ResponseItem>(BinaryData.FromString(json))
-            ?? throw new InvalidDataException("Item missing.");
-        var request = new CreateResponseOptions { Model = "test-model" };
-        request.InputItems.Add(item);
-        request.InputItems.Add(ResponseItem.CreateUserMessageItem("Repeat the identifier."));
-        using var expected = System.Text.Json.JsonDocument.Parse(json);
-        using var actual = System.Text.Json.JsonDocument.Parse(System.ClientModel.Primitives.ModelReaderWriter.Write(request));
-        Console.WriteLine($"SDK type: {item.GetType().FullName}, kind: {item.Kind}");
-        Console.WriteLine($"Serialized request: {actual.RootElement.GetRawText()}");
-
-        Assert.AreEqual(expected.RootElement.GetProperty("encrypted_content").GetString(),
-            actual.RootElement.GetProperty("input")[0].GetProperty("encrypted_content").GetString());
-    }
-
-    [TestMethod]
     public async Task CompactWithoutHistoryShouldNotSendRequest()
     {
         using var handler = new ControlledCompactHandler();

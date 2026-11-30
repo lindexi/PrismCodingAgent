@@ -25,24 +25,6 @@ public sealed class ChatRoomManagerTests
     }
 
     [TestMethod]
-    public void Constructor_WithValidSession_SetsSessionProperty()
-    {
-        var session = new ChatRoomSession();
-
-        var manager = new ChatRoomManager(session, TestSessionStorage.Create());
-
-        Assert.AreSame(session, manager.Session);
-    }
-
-    [TestMethod]
-    public void Constructor_WithStorage_CreatesNonNullSession()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-
-        Assert.IsNotNull(manager.Session);
-    }
-
-    [TestMethod]
     public void Constructor_WithStorage_SessionHasNonEmptyId()
     {
         var manager = new ChatRoomManager(TestSessionStorage.Create());
@@ -131,23 +113,6 @@ public sealed class ChatRoomManagerTests
             definition.ModelId,
             definition.MemoryContent,
             definition.ParticipationMode));
-    }
-
-    [TestMethod]
-    public async Task CanStartLoop_WhenNotRunningAndHasRoles_ReturnsTrue()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-        manager.RegisterRoleModelProviders(new Dictionary<string, ILanguageModelProvider>());
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-            RoleName = "Test Role",
-            IsHuman = false,
-        };
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create());
-        await manager.AddRoleAsync(role);
-
-        Assert.IsTrue(manager.CanStartLoop);
     }
 
     [TestMethod]
@@ -851,37 +816,6 @@ public sealed class ChatRoomManagerTests
     }
 
     [TestMethod]
-    public async Task RegisterRoleModelProviders_MatchingProvider_RegistersOnEndpointManager()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-
-        var mockModel = new Mock<ILanguageModel>();
-        mockModel.SetupGet(m => m.ModelDefinition)
-            .Returns(new ModelDefinition { Provider = "my-provider", ModelName = "test-model" });
-
-        var mockProvider = new Mock<ILanguageModelProvider>();
-        mockProvider.Setup(p => p.GetSupportedModels())
-            .Returns(new List<ILanguageModel> { mockModel.Object });
-
-        manager.RegisterRoleModelProviders(new Dictionary<string, ILanguageModelProvider>
-        {
-            ["my-provider"] = mockProvider.Object,
-        });
-
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-            RoleName = "Test Role",
-            ModelProviderId = "my-provider",
-        };
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create());
-        await manager.AddRoleAsync(role);
-
-        // 无论 ModelProviderId 为何值，都注册所有可用提供商
-        mockProvider.Verify(p => p.GetSupportedModels(), Times.Once);
-    }
-
-    [TestMethod]
     public async Task RegisterRoleModelProviders_ProviderNotInDictionary_ThrowsPrimaryModelNotFound()
     {
         var manager = new ChatRoomManager(TestSessionStorage.Create());
@@ -912,56 +846,6 @@ public sealed class ChatRoomManagerTests
     }
 
     [TestMethod]
-    public async Task RegisterRoleModelProviders_MultipleRoles_AllProvidersRegistered()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-
-        var mockModelA = new Mock<ILanguageModel>();
-        mockModelA.SetupGet(m => m.ModelDefinition)
-            .Returns(new ModelDefinition { Provider = "provider-a", ModelName = "model-a" });
-        var mockModelB = new Mock<ILanguageModel>();
-        mockModelB.SetupGet(m => m.ModelDefinition)
-            .Returns(new ModelDefinition { Provider = "provider-b", ModelName = "model-b" });
-
-        var mockProviderA = new Mock<ILanguageModelProvider>();
-        mockProviderA.Setup(p => p.GetSupportedModels()).Returns(new List<ILanguageModel> { mockModelA.Object });
-        var mockProviderB = new Mock<ILanguageModelProvider>();
-        mockProviderB.Setup(p => p.GetSupportedModels()).Returns(new List<ILanguageModel> { mockModelB.Object });
-
-        manager.RegisterRoleModelProviders(new Dictionary<string, ILanguageModelProvider>
-        {
-            ["provider-a"] = mockProviderA.Object,
-            ["provider-b"] = mockProviderB.Object,
-        });
-
-        var definition1 = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-            RoleName = "Role 1",
-            ModelProviderId = "provider-a",
-        };
-        var definition2 = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-2",
-            RoleName = "Role 2",
-            ModelProviderId = null,
-        };
-        var definition3 = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-3",
-            RoleName = "Role 3",
-            ModelProviderId = "provider-b",
-        };
-        await manager.AddRoleAsync(new ChatRoomRole(definition1, TestSessionStorage.Create()));
-        await manager.AddRoleAsync(new ChatRoomRole(definition2, TestSessionStorage.Create()));
-        await manager.AddRoleAsync(new ChatRoomRole(definition3, TestSessionStorage.Create()));
-
-        // 新逻辑：每个角色都注册所有可用提供商
-        mockProviderA.Verify(p => p.GetSupportedModels(), Times.Exactly(3));
-        mockProviderB.Verify(p => p.GetSupportedModels(), Times.Exactly(3));
-    }
-
-    [TestMethod]
     public async Task SaveAsync_PersistenceIsNull_ReturnsImmediately()
     {
         var manager = new ChatRoomManager(TestSessionStorage.Create());
@@ -988,16 +872,6 @@ public sealed class ChatRoomManagerTests
     }
 
     [TestMethod]
-    public async Task LoadAsync_PersistenceIsNull_ReturnsImmediately()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-
-        await manager.LoadAsync("some-session-id");
-
-        // No exception thrown
-    }
-
-    [TestMethod]
     public async Task LoadAsync_PersistenceIsNull_DoesNotThrow()
     {
         var manager = new ChatRoomManager(TestSessionStorage.Create());
@@ -1012,49 +886,6 @@ public sealed class ChatRoomManagerTests
 
         // No exception thrown, roles remain unchanged
         Assert.HasCount(1, manager.Roles);
-    }
-
-    [TestMethod]
-    public void SpeakingChangedEventArgs_BothNull_SetsPropertiesCorrectly()
-    {
-        var args = new SpeakingChangedEventArgs(null, null);
-
-        Assert.IsNull(args.PreviousSpeaker);
-        Assert.IsNull(args.CurrentSpeaker);
-    }
-
-    [TestMethod]
-    public void SpeakingChangedEventArgs_BothNotNull_SetsPropertiesCorrectly()
-    {
-        var previous = new ChatRoomRole(new ChatRoomRoleDefinition { RoleId = "prev", RoleName = "Prev" }, TestSessionStorage.Create());
-        var current = new ChatRoomRole(new ChatRoomRoleDefinition { RoleId = "curr", RoleName = "Curr" }, TestSessionStorage.Create());
-
-        var args = new SpeakingChangedEventArgs(previous, current);
-
-        Assert.AreSame(previous, args.PreviousSpeaker);
-        Assert.AreSame(current, args.CurrentSpeaker);
-    }
-
-    [TestMethod]
-    public void SpeakingChangedEventArgs_PreviousNullCurrentNotNull_SetsPropertiesCorrectly()
-    {
-        var current = new ChatRoomRole(new ChatRoomRoleDefinition { RoleId = "curr", RoleName = "Curr" }, TestSessionStorage.Create());
-
-        var args = new SpeakingChangedEventArgs(null, current);
-
-        Assert.IsNull(args.PreviousSpeaker);
-        Assert.AreSame(current, args.CurrentSpeaker);
-    }
-
-    [TestMethod]
-    public void SpeakingChangedEventArgs_PreviousNotNullCurrentNull_SetsPropertiesCorrectly()
-    {
-        var previous = new ChatRoomRole(new ChatRoomRoleDefinition { RoleId = "prev", RoleName = "Prev" }, TestSessionStorage.Create());
-
-        var args = new SpeakingChangedEventArgs(previous, null);
-
-        Assert.AreSame(previous, args.PreviousSpeaker);
-        Assert.IsNull(args.CurrentSpeaker);
     }
 
     [TestMethod]

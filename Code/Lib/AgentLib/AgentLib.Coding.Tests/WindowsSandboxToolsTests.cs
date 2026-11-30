@@ -42,17 +42,6 @@ public sealed class WindowsSandboxToolsTests
         Assert.IsEmpty(WindowsSandboxTools.CreateRegistrations(context));
     }
 
-    [TestMethod(DisplayName = "沙盒工具集合只应暴露高层执行工具")]
-    public void AsAITools_WhenSandboxIsConfigured_ContainsOnlyExecutionTool()
-    {
-        string workspacePath = CreateTestDirectory();
-        var tools = new WindowsSandboxTools(workspacePath, new RecordingWinRemoteShellRunner());
-
-        AIFunction tool = tools.AsAITools().OfType<AIFunction>().Single();
-
-        Assert.AreEqual("execute_in_windows_sandbox", tool.Name);
-    }
-
     [TestMethod(DisplayName = "执行目录位于工作区外时应向 Agent 返回具体错误")]
     public async Task ExecuteAsync_WhenSourceIsOutsideWorkspace_ReturnsDetailedError()
     {

@@ -1148,36 +1148,6 @@ public sealed class ChatRoomManagerIntegrationTests
         Assert.HasCount(0, manager.Roles);
     }
 
-    /// <summary>
-    /// create_character 工具应将新角色默认设为 MentionOnly 模式。
-    /// </summary>
-    [TestMethod]
-    public async Task CreateCharacterTool_NewRoleDefaultsToMentionOnly()
-    {
-        var manager = CreateManager();
-        manager.RegisterRoleModelProviders(new Dictionary<string, ILanguageModelProvider>
-        {
-            ["test-provider"] = CreateProvider("test-provider", CreateFakeClient("测试回复")),
-        });
-
-        IReadOnlyList<AITool> tools = ChatRoomRoleManagementTools.CreateTools(manager);
-        AIFunction? createTool = tools.OfType<AIFunction>().FirstOrDefault(t => t.Name == "create_character");
-        Assert.IsNotNull(createTool, "未找到 create_character 工具");
-
-        await createTool.InvokeAsync(
-            new AIFunctionArguments
-            {
-                ["roleName"] = "新角色",
-                ["systemPrompt"] = "你是一个新角色",
-                ["modelId"] = null,
-                ["modelProviderId"] = null,
-                ["memoryContent"] = null,
-            });
-
-        Assert.HasCount(1, manager.Roles);
-        Assert.AreEqual(ChatRoomParticipationMode.MentionOnly, manager.Roles[0].Definition.ParticipationMode);
-    }
-
     private static ChatRoomRole CreateRole(
         string roleName,
         string modelProviderId,

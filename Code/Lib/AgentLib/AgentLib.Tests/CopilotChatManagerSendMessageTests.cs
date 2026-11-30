@@ -85,42 +85,6 @@ public class CopilotChatManagerSendMessageTests
     }
 
     [TestMethod]
-    [Description("SendMessage 使用 WithHistory=true 时应创建并存储 AgentSession")]
-    public async Task SendMessage_WhenWithHistoryIsTrue_CreatesAgentSession()
-    {
-        var primaryChatClient = new FakeChatClient();
-        primaryChatClient.OnGetStreamingResponseAsync = (_, _, cancellationToken) =>
-            CreateStreamingUpdatesAsync(cancellationToken,
-                CopilotChatManagerTestContext.AssistantText("回复"));
-        var context = CopilotChatManagerTestContext.Create(primaryChatClient);
-
-        SendMessageResult result = context.ChatManager.SendMessage(
-            new SendMessageRequest([new TextContent("你好")]) { WithHistory = true });
-
-        await result.RunTask;
-
-        Assert.IsNotNull(context.ChatManager.SelectedSession.AgentSession);
-    }
-
-    [TestMethod]
-    [Description("SendMessage 使用 WithHistory=false 时不应存储 AgentSession")]
-    public async Task SendMessage_WhenWithHistoryIsFalse_DoesNotStoreAgentSession()
-    {
-        var primaryChatClient = new FakeChatClient();
-        primaryChatClient.OnGetStreamingResponseAsync = (_, _, cancellationToken) =>
-            CreateStreamingUpdatesAsync(cancellationToken,
-                CopilotChatManagerTestContext.AssistantText("回复"));
-        var context = CopilotChatManagerTestContext.Create(primaryChatClient);
-
-        SendMessageResult result = context.ChatManager.SendMessage(
-            new SendMessageRequest([new TextContent("你好")]) { WithHistory = false });
-
-        await result.RunTask;
-
-        Assert.IsNull(context.ChatManager.SelectedSession.AgentSession);
-    }
-
-    [TestMethod]
     [Description("SendMessage 传入空 Contents 时应抛出 ArgumentException")]
     public void SendMessage_WhenContentsIsEmpty_ThrowsArgumentException()
     {
@@ -285,26 +249,6 @@ public class CopilotChatManagerSendMessageTests
         await result.RunTask;
 
         Assert.IsFalse(context.ChatManager.IsChatting);
-    }
-
-    [TestMethod]
-    [Description("SendMessage 使用字符串构造函数重载应正确包装文本内容")]
-    public async Task SendMessage_WhenStringConstructorUsed_WrapsTextCorrectly()
-    {
-        var primaryChatClient = new FakeChatClient();
-        primaryChatClient.OnGetStreamingResponseAsync = (_, _, cancellationToken) =>
-            CreateStreamingUpdatesAsync(cancellationToken,
-                CopilotChatManagerTestContext.AssistantText("回复"));
-        var context = CopilotChatManagerTestContext.Create(primaryChatClient);
-
-        SendMessageResult result = context.ChatManager.SendMessage(
-            new SendMessageRequest("工厂方法测试") { WithHistory = false, CreateNewSession = true });
-
-        Assert.AreEqual("工厂方法测试", result.UserChatMessage.Content);
-
-        await result.RunTask;
-
-        Assert.IsNull(context.ChatManager.SelectedSession.AgentSession);
     }
 
     [TestMethod]

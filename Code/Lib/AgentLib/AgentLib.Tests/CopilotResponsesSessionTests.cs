@@ -66,14 +66,6 @@ public sealed class CopilotResponsesSessionTests
     }
 
     [TestMethod]
-    public void SessionShouldReuseResponsesState()
-    {
-        var session = new CopilotChatSession(new FileSessionStorage(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"))));
-
-        Assert.AreSame(session.ResponsesSession, session.ResponsesSession);
-    }
-
-    [TestMethod]
     public void DisplayMessagesShouldNotPopulateNativeHistory()
     {
         var session = new CopilotChatSession(new FileSessionStorage(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"))));

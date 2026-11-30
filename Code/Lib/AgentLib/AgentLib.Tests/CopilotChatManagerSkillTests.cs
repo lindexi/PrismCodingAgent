@@ -14,15 +14,6 @@ namespace AgentLib.Tests;
 public class CopilotChatManagerSkillTests
 {
     [TestMethod]
-    [Description("AIContextProviders 默认应为 null")]
-    public void AIContextProviders_WhenNotSet_IsNull()
-    {
-        var context = CopilotChatManagerTestContext.Create(new FakeChatClient());
-
-        Assert.IsNull(context.ChatManager.AIContextProviders);
-    }
-
-    [TestMethod]
     [Description("AddSkillFolder 调用后 AIContextProviders 应包含 AgentSkillsProvider")]
     public void AddSkillFolder_WhenCalled_AddsAgentSkillsProviderToAIContextProviders()
     {

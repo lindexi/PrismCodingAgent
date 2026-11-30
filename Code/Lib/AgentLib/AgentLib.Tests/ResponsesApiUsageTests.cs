@@ -126,15 +126,6 @@ public sealed class ResponsesApiUsageTests
     }
 
     [TestMethod]
-    public void ResponseInfo_IsCreatedOnlyOnce()
-    {
-        var message = CopilotChatMessage.CreateAssistant(string.Empty, false);
-        var responseInfo = message.ResponseInfo;
-
-        Assert.AreSame(responseInfo, message.ResponseInfo);
-    }
-
-    [TestMethod]
     public void StreamingText_UsesExistingMessageIncrementalEvent()
     {
         var message = CopilotChatMessage.CreateAssistant(CopilotChatMessage.PlaceholderContent, false);

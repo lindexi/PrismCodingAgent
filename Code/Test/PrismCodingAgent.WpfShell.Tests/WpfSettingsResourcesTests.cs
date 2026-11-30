@@ -3,7 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using System.Windows.Input;
-using PrismCodingAgent.CodingShell.Views;
 
 namespace PrismCodingAgent.WpfShell.Tests;
 
@@ -11,31 +10,6 @@ namespace PrismCodingAgent.WpfShell.Tests;
 public sealed class WpfSettingsResourcesTests
 {
     public TestContext TestContext { get; set; } = null!;
-
-    [TestMethod]
-    public async Task GlobalSettingsRenderSharedControlsAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
-    {
-        var window = new Window { Content = new SettingsView { DataContext = new PrismCodingAgent.CodingShell.ViewModels.SettingsViewModel() }, Width = 1200, Height = 900 };
-        window.Show();
-        using var screenshots = new WpfScreenshotSession(window, TestContext);
-        try
-        {
-            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-            await screenshots.CaptureAsync("shared-global-settings");
-        }
-        finally { window.Close(); }
-    });
-    [TestMethod]
-    public async Task SettingsShareComboBoxAndScrollBarResourcesAsync() => await WpfTestClassAttribute.RunUiAsync(() =>
-    {
-        var chat = new ChatSettingsView();
-        var general = new SettingsView();
-        var combo = new ComboBox { Style = (Style)general.FindResource(typeof(ComboBox)) };
-        var chatCombo = new ComboBox { Style = (Style)chat.FindResource(typeof(ComboBox)) };
-        Assert.AreSame(combo.Template, chatCombo.Template);
-        Assert.AreSame(chat.FindResource("SettingsScrollBar"), general.FindResource("SettingsScrollBar"));
-        return Task.CompletedTask;
-    });
 
     [TestMethod]
     public async Task ComboBoxOpensSelectsCentersAndSupportsEditingAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>

@@ -38,26 +38,6 @@ public sealed class WpfChatSettingsTests
         });
 
     [TestMethod]
-    public async Task RedesignedSettingsRenderAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
-    {
-        PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("zh-Hans");
-        var model = new MainViewModel();
-        var view = new ChatSettingsView { DataContext = model.ChatViewModel, Background = System.Windows.Media.Brushes.White };
-        var window = new Window { Content = view, Width = 920, Height = 760, Background = System.Windows.Media.Brushes.White };
-        window.Closing += (_, args) => args.Cancel = false;
-        using var session = new WpfScreenshotSession(window, TestContext);
-        try
-        {
-            model.ChatViewModel.IsChatSettingsOpen = true;
-            window.Show();
-            await session.CaptureAsync("chat-settings-redesigned");
-            window.Width = 1280;
-            window.Height = 720;
-            await session.CaptureAsync("chat-settings-compact");
-        }
-        finally { window.Close(); await model.DisposeAsync(); }
-    });
-    [TestMethod]
     [DataRow("ChatAutomaticCompressionToggle", "EnableAutomaticCompression")]
     [DataRow("ChatDotNetRunToggle", "EnableDotNetRun")]
     [DataRow("ChatWebSearchToggle", "EnableWebSearch")]

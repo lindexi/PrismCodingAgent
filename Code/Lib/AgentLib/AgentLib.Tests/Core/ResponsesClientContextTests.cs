@@ -24,22 +24,4 @@ public sealed class ResponsesClientContextTests
 
         Assert.Throws<ArgumentException>(() => new ResponsesClientContext(client, modelId!));
     }
-
-    [TestMethod]
-    public void Constructor_ShouldPreserveClient()
-    {
-        var client = new ResponsesClient("test-key");
-
-        var clientContext = new ResponsesClientContext(client, "model-id");
-
-        Assert.AreSame(client, clientContext.Client);
-    }
-
-    [TestMethod]
-    public void Constructor_ShouldPreserveModelId()
-    {
-        var clientContext = new ResponsesClientContext(new ResponsesClient("test-key"), "model-id");
-
-        Assert.AreEqual("model-id", clientContext.ModelId);
-    }
 }

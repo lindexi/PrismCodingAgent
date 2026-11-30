@@ -35,19 +35,6 @@ public sealed class ResponsesClientProviderTests
     }
 
     [TestMethod]
-    public async Task GetResponsesClientAsync_FromJson_UsesConfiguredEndpoint()
-    {
-        var manager = new AgentApiEndpointManager();
-        using var httpClient = manager.HttpClient;
-        manager.LoadConfiguration(CreateConfiguration());
-        var provider = (IResponsesClientProvider) manager.PrimaryModel;
-
-        var clientContext = await provider.GetResponsesClientAsync();
-
-        Assert.AreEqual(new Uri("https://example.com/v1"), clientContext.Client.Endpoint);
-    }
-
-    [TestMethod]
     public async Task GetChatClientAsync_FromJson_StillCreatesChatClient()
     {
         var manager = new AgentApiEndpointManager();

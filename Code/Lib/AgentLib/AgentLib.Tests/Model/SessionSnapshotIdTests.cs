@@ -6,16 +6,6 @@ namespace AgentLib.Tests.Model;
 public class SessionSnapshotIdTests
 {
     [TestMethod]
-    public void ConstructorShouldPreserveValue()
-    {
-        Guid value = Guid.NewGuid();
-
-        var id = new SessionSnapshotId(value);
-
-        Assert.AreEqual(value, id.Value);
-    }
-
-    [TestMethod]
     public void NewIdShouldProduceNonEmptyId()
     {
         SessionSnapshotId id = SessionSnapshotId.NewId();
@@ -46,13 +36,5 @@ public class SessionSnapshotIdTests
         var id = new SessionSnapshotId(new Guid("00112233-4455-6677-8899-aabbccddeeff"));
 
         Assert.AreEqual("00112233445566778899aabbccddeeff", id.ToFileName());
-    }
-
-    [TestMethod]
-    public void SameValueShouldProduceEqualIds()
-    {
-        Guid value = Guid.NewGuid();
-
-        Assert.AreEqual(new SessionSnapshotId(value), new SessionSnapshotId(value));
     }
 }

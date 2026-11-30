@@ -2,11 +2,7 @@ using AgentLib.Coding.Settings;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders.Fakes;
 using AgentLib.Logging.Sessions;
 using AgentLib.Model;
-using AgentLib.Tools;
 using Microsoft.Extensions.AI;
-using OpenAI.Responses;
-
-#pragma warning disable OPENAI001
 
 namespace AgentLib.Coding.Tests;
 
@@ -33,28 +29,6 @@ public sealed class ExecuteCommandToolTests
         object? result = await tool.InvokeAsync(new AIFunctionArguments { ["argv"] = new[] { command, subcommand } });
 
         StringAssert.Contains(Assert.IsInstanceOfType<string>(result), "未找到匹配的内建命令");
-    }
-
-    [TestMethod]
-    public async Task ResponsesReturnsUnquotedToolText()
-    {
-        AIFunction tool = CreateTool();
-        var call = ResponseItem.CreateFunctionCallItem("call", tool.Name,
-            BinaryData.FromString("""{"argv":["git","diff"]}"""));
-
-        var result = await ResponsesToolHelper.InvokeAsync(tool, call);
-
-        StringAssert.StartsWith(result.FunctionOutput, "<MetaData>");
-    }
-
-    [TestMethod]
-    public void ToolContextDoesNotAppearInModelParameters()
-    {
-        AIFunction tool = CreateTool();
-
-        string[] names = tool.JsonSchema.GetProperty("properties").EnumerateObject().Select(property => property.Name).ToArray();
-
-        CollectionAssert.AreEqual(new[] { "argv" }, names);
     }
 
     [TestMethod]

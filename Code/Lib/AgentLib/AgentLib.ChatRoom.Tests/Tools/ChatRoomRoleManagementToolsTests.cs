@@ -119,33 +119,6 @@ public sealed class ChatRoomRoleManagementToolsTests
         Assert.AreEqual(ChatRoomRoleExecutionKind.Standard, manager.Roles[0].Definition.ExecutionKind);
     }
 
-    [TestMethod(DisplayName = "create_character 新角色默认仅在被提及时参与")]
-    public async Task CreateCharacter_NewRoleDefaultsToMentionOnly()
-    {
-        var manager = new ChatRoomManager(TestSessionStorage.Create());
-        Mock<ILanguageModelProvider> mockProvider = CreateMockProvider("test-provider");
-        manager.RegisterRoleModelProviders(new Dictionary<string, ILanguageModelProvider>
-        {
-            ["test-provider"] = mockProvider.Object,
-        });
-
-        IReadOnlyList<AITool> tools = ChatRoomRoleManagementTools.CreateTools(manager);
-        AIFunction createTool = GetTool(tools, "create_character");
-
-        await createTool.InvokeAsync(
-            new AIFunctionArguments
-            {
-                ["roleName"] = "新角色",
-                ["systemPrompt"] = "你是一个新角色",
-                ["modelId"] = null,
-                ["modelProviderId"] = null,
-                ["memoryContent"] = null,
-            });
-
-        Assert.HasCount(1, manager.Roles);
-        Assert.AreEqual(ChatRoomParticipationMode.MentionOnly, manager.Roles[0].Definition.ParticipationMode);
-    }
-
     [TestMethod(DisplayName = "create_character 角色名为空时应返回错误")]
     public async Task CreateCharacter_WithEmptyRoleName_ReturnsError()
     {

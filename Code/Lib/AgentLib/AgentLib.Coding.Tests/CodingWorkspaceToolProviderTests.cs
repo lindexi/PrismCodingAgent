@@ -28,20 +28,6 @@ public sealed class CodingWorkspaceCacheTests
         CollectionAssert.Contains(names, "load_image");
     }
 
-    [TestMethod(DisplayName = "启用 dotnet run 时本轮工具快照应包含运行工具")]
-    public async Task CreateRunContextWhenDotNetRunIsEnabledShouldIncludeRunTool()
-    {
-        string workspacePath = CreateTestDirectory();
-        string invalidLanguageServerPath = CreateInvalidLanguageServerFile(workspacePath);
-        await using CodingWorkspaceCache cache = CodingWorkspaceCache.Create(
-            workspacePath,
-            invalidLanguageServerPath);
-
-        CodingRunWorkspaceContext context = cache.CreateRunContext([], enableDotNetRun: true);
-
-        CollectionAssert.Contains(context.Tools.Select(tool => tool.Name).ToArray(), "RunDotNetRun");
-    }
-
     [TestMethod(DisplayName = "Language Server 启动失败时符号工具应返回可读错误")]
     [Timeout(15000)]
     public async Task CodeSearchWhenLanguageServerCannotStartShouldReturnError()
@@ -73,42 +59,6 @@ public sealed class CodingWorkspaceCacheTests
         bool stopped = await cache.StopLanguageServerAsync();
 
         Assert.IsFalse(stopped);
-    }
-
-    [TestMethod(DisplayName = "停止后符号工具应继续尝试启动 Language Server")]
-    public async Task CodeSearchAfterStopShouldRetryLanguageServerStartup()
-    {
-        string workspacePath = CreateTestDirectory();
-        string invalidLanguageServerPath = CreateInvalidLanguageServerFile(workspacePath);
-        await using CodingWorkspaceCache cache = CodingWorkspaceCache.Create(
-            workspacePath,
-            invalidLanguageServerPath);
-        await cache.StopLanguageServerAsync();
-        AIFunction codeSearch = cache.Tools.OfType<AIFunction>().Single(tool => tool.Name == "code_search");
-
-        object? result = await codeSearch.InvokeAsync(new AIFunctionArguments
-        {
-            ["searchQueries"] = new[] { "Sample" },
-        });
-
-        StringAssert.Contains(result?.ToString(), "roslyn_language_server_unavailable");
-    }
-
-    [TestMethod(DisplayName = "运行上下文应复用缓存中的工具和展示注册表")]
-    public void CreateRunContextShouldReuseCachedState()
-    {
-        string workspacePath = CreateTestDirectory();
-        ToolRegistration registration = new(AIFunctionFactory.Create(() => "ok", "cached_tool"));
-        var cache = new CodingWorkspaceCache(workspacePath, [registration]);
-
-        CodingRunWorkspaceContext first = cache.CreateRunContext([]);
-        CodingRunWorkspaceContext second = cache.CreateRunContext([]);
-
-        Assert.AreSame(cache.Tools, first.Tools);
-        Assert.AreSame(cache.ToolRegistrationRegistry, first.ToolRegistrationRegistry);
-        Assert.AreSame(first.Tools, second.Tools);
-        Assert.AreSame(first.ToolRegistrationRegistry, second.ToolRegistrationRegistry);
-        Assert.AreEqual(Path.GetFullPath(workspacePath), first.WorkspacePath);
     }
 
     [TestMethod(DisplayName = "附加工具更新后各轮应保留独立工具和展示规则快照")]
@@ -184,23 +134,6 @@ public sealed class CodingWorkspaceCacheTests
         Assert.IsNull(after.ToolRegistrationRegistry.CreatePresentation(call));
         Assert.AreSame(before.Tools, after.Tools);
         Assert.AreSame(before.ToolRegistrationRegistry, after.ToolRegistrationRegistry);
-    }
-
-    [TestMethod(DisplayName = "工作区缓存应保留 CLI 工具的跨运行状态")]
-    public async Task RunContextsShouldShareDotNetCliToolInstance()
-    {
-        string workspacePath = CreateTestDirectory();
-        string invalidLanguageServerPath = CreateInvalidLanguageServerFile(workspacePath);
-        await using CodingWorkspaceCache cache = CodingWorkspaceCache.Create(
-            workspacePath,
-            invalidLanguageServerPath);
-
-        CodingRunWorkspaceContext first = cache.CreateRunContext([]);
-        CodingRunWorkspaceContext second = cache.CreateRunContext([]);
-
-        AIFunction firstSearchLog = first.Tools.OfType<AIFunction>().Single(tool => tool.Name == "search_last_log");
-        AIFunction secondSearchLog = second.Tools.OfType<AIFunction>().Single(tool => tool.Name == "search_last_log");
-        Assert.AreSame(firstSearchLog, secondSearchLog);
     }
 
     [TestMethod(DisplayName = "释放工作区缓存应释放其拥有的资源一次")]

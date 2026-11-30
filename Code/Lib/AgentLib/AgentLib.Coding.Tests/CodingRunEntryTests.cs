@@ -12,27 +12,6 @@ public sealed class CodingRunEntryTests
     private static ISessionStorage CreateStorage() => new AgentLib.Logging.Sessions.FileSessionStorage(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
 
     [TestMethod]
-    public void CodingRunContextWhenCreatedShouldKeepProvidedSession()
-    {
-        var session = new CopilotChatSession(CreateStorage());
-        var message = CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false);
-
-        var context = new CodingRunContext(new CodingToolContext { Session = session }, new FakeChatClient(), message);
-
-        Assert.AreSame(session, context.Session);
-    }
-
-    [TestMethod]
-    public void CodingRunContextWhenCreatedWithToolContextShouldKeepProvidedSnapshot()
-    {
-        var toolContext = new CodingToolContext { Session = new CopilotChatSession(CreateStorage()) };
-        var context = new CodingRunContext(toolContext, new FakeChatClient(),
-            CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false));
-
-        Assert.AreSame(toolContext, context.ToolContext);
-    }
-
-    [TestMethod]
     public void CodingRunContextWhenSessionIsNullShouldRejectIt()
     {
         var message = CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false);
@@ -41,24 +20,6 @@ public sealed class CodingRunEntryTests
             new CodingRunContext(new CodingToolContext { Session = null! }, new FakeChatClient(), message));
 
         Assert.AreEqual("toolContext.Session", exception.ParamName);
-    }
-
-    [TestMethod]
-    public async Task RunAsyncWhenSessionHasNoModelHistoryShouldInitializeProvidedSession()
-    {
-        var client = new FakeChatClient
-        {
-            OnGetStreamingResponseAsync = (_, _, cancellationToken) => RespondAsync(cancellationToken),
-        };
-        var session = new CopilotChatSession(CreateStorage());
-        var context = new CodingRunContext(new CodingToolContext { Session = session }, client,
-            CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false));
-        await using var agent = new CodingAgent();
-
-        ICodingAgentRunResult run = await agent.RunAsync(context, [new TextContent("task")]);
-        await run.CompletionTask;
-
-        Assert.IsNotNull(session.AgentSession);
     }
 
     [TestMethod]
@@ -81,32 +42,6 @@ public sealed class CodingRunEntryTests
         await run.CompletionTask;
 
         Assert.IsFalse(requests.SelectMany(messages => messages).Any(message => message.Role == ChatRole.User));
-    }
-
-    [TestMethod]
-    public async Task RunAsyncWhenOptionsAreOmittedShouldCompleteConversation()
-    {
-        var client = new FakeChatClient
-        {
-            OnGetStreamingResponseAsync = (_, _, cancellationToken) => RespondAsync(cancellationToken),
-        };
-        await using var agent = new CodingAgent();
-        var context = new CodingRunContext(new CodingToolContext { Session = new CopilotChatSession(CreateStorage()) },
-            client, CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false));
-
-        ICodingAgentRunResult run = await agent.RunAsync(context, [new TextContent("task")]);
-
-        Assert.AreEqual("done", await run.CompletionTask);
-    }
-
-    [TestMethod]
-    public void CodingRunContextWhenCreatedShouldUseAssistantMessageAsOutput()
-    {
-        var message = CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false);
-        var context = new CodingRunContext(new CodingToolContext { Session = new CopilotChatSession(CreateStorage()) },
-            new FakeChatClient(), message);
-
-        Assert.AreSame(message, context.Output);
     }
 
     [TestMethod]

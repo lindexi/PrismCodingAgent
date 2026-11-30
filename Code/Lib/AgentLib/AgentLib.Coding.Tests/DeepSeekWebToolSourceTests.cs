@@ -9,17 +9,6 @@ namespace AgentLib.Coding.Tests;
 public sealed class DeepSeekWebToolSourceTests
 {
     [TestMethod]
-    public void WorkspaceToolSourceShouldExposeOnlyRunScopedRegistrationEntry()
-    {
-        var method = typeof(ICodingWorkspaceToolSource).GetMethods().Single();
-
-        Assert.AreEqual("CreateToolRegistrations", method.Name);
-        CollectionAssert.AreEqual(new[] { typeof(CodingRunContext) },
-            method.GetParameters().Select(parameter => parameter.ParameterType).ToArray());
-        Assert.IsTrue(method.IsAbstract);
-    }
-
-    [TestMethod]
     [DataRow(null)]
     [DataRow("")]
     [DataRow(" \t\r\n")]

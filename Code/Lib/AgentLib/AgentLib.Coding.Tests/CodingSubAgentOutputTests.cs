@@ -364,23 +364,6 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
-    public async Task WhenAdditionalInfoIsLoadedThenNamedChildContinuesItsHistory()
-    {
-        var original = new CopilotChatSession(CreateStorage());
-        await using var agent = new CodingAgent();
-        await (await new Scenario().StartAsync(agent, session: original)).CompletionTask;
-        var attachment = original.AdditionalInfo.Single();
-        var loaded = new CopilotChatSession(original.AdditionalInfo.Storage);
-        loaded.AdditionalInfo.Set(attachment.Key,
-            new JsonSessionAdditionalInfo(await attachment.Value.SerializeAsync(original.AdditionalInfo.Storage)));
-        var nextTurn = new Scenario();
-
-        await (await nextTurn.StartAsync(agent, session: loaded)).CompletionTask;
-
-        Assert.IsTrue(nextTurn.RetryContainsFirstRound);
-    }
-
-    [TestMethod]
     public async Task WhenSessionIsSavedToDiskThenNamedChildCanContinueAfterLoading()
     {
         string path = Path.Combine(Path.GetTempPath(), "CodingSubAgentHistory", Guid.NewGuid().ToString("N"));

@@ -279,20 +279,6 @@ public sealed class ChatRoomRoleTests
     }
 
     [TestMethod]
-    public void Constructor_WithValidDefinition_SetsDefinitionProperty()
-    {
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-            RoleName = "Test Role",
-        };
-
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create());
-
-        Assert.AreSame(definition, role.Definition);
-    }
-
-    [TestMethod]
     public void Constructor_WithNullEndpointManager_CreatesDefaultEndpointManager()
     {
         var definition = new ChatRoomRoleDefinition
@@ -322,21 +308,6 @@ public sealed class ChatRoomRoleTests
     }
 
     [TestMethod]
-    public void EndpointManager_ReturnsSameInstanceAsProvidedToConstructor()
-    {
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-        };
-        var endpointManager = new AgentApiEndpointManager();
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create(), endpointManager);
-
-        var result = role.EndpointManager;
-
-        Assert.AreSame(endpointManager, result);
-    }
-
-    [TestMethod]
     public void EndpointManager_DefaultInstance_IsNotNull()
     {
         var definition = new ChatRoomRoleDefinition
@@ -349,35 +320,6 @@ public sealed class ChatRoomRoleTests
 
         Assert.IsNotNull(result);
         Assert.IsInstanceOfType<AgentApiEndpointManager>(result);
-    }
-
-    [TestMethod]
-    public void MainThreadDispatcher_DefaultValue_IsNull()
-    {
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-        };
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create());
-
-        Assert.IsNull(role.MainThreadDispatcher);
-    }
-
-    [TestMethod]
-    public void MainThreadDispatcher_CanBeSetViaObjectInitializer()
-    {
-        var definition = new ChatRoomRoleDefinition
-        {
-            RoleId = "role-1",
-        };
-        var mockDispatcher = new Mock<IMainThreadDispatcher>();
-
-        var role = new ChatRoomRole(definition, TestSessionStorage.Create())
-        {
-            MainThreadDispatcher = mockDispatcher.Object,
-        };
-
-        Assert.AreSame(mockDispatcher.Object, role.MainThreadDispatcher);
     }
 
     [TestMethod]

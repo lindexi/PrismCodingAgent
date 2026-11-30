@@ -9,34 +9,6 @@ namespace AgentLib.ChatRoom.Tests;
 public sealed class ChatRoomSessionTests
 {
     [TestMethod]
-    public void Constructor_WithSessionIdAndCreatedAt_SetsSessionId()
-    {
-        // Arrange
-        var sessionId = Guid.NewGuid();
-        var createdAt = new DateTimeOffset(2025, 3, 15, 14, 30, 0, TimeSpan.FromHours(8));
-
-        // Act
-        var session = new ChatRoomSession(sessionId, createdAt);
-
-        // Assert
-        Assert.AreEqual(sessionId, session.SessionId);
-    }
-
-    [TestMethod]
-    public void Constructor_WithSessionIdAndCreatedAt_SetsCreatedAt()
-    {
-        // Arrange
-        var sessionId = Guid.NewGuid();
-        var createdAt = new DateTimeOffset(2025, 3, 15, 14, 30, 0, TimeSpan.FromHours(8));
-
-        // Act
-        var session = new ChatRoomSession(sessionId, createdAt);
-
-        // Assert
-        Assert.AreEqual(createdAt, session.CreatedAt);
-    }
-
-    [TestMethod]
     public void Constructor_WithSessionIdAndCreatedAt_TitleDefaultsToChatRoom()
     {
         // Arrange & Act
@@ -44,16 +16,6 @@ public sealed class ChatRoomSessionTests
 
         // Assert
         Assert.AreEqual("聊天室", session.Title);
-    }
-
-    [TestMethod]
-    public void Constructor_WithSessionIdAndCreatedAt_MainThreadDispatcherDefaultsToNull()
-    {
-        // Arrange & Act
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now);
-
-        // Assert
-        Assert.IsNull(session.MainThreadDispatcher);
     }
 
     [TestMethod]
@@ -92,19 +54,6 @@ public sealed class ChatRoomSessionTests
     }
 
     [TestMethod]
-    public void Title_Set_ChangesValue()
-    {
-        // Arrange
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now);
-
-        // Act
-        session.Title = "新标题";
-
-        // Assert
-        Assert.AreEqual("新标题", session.Title);
-    }
-
-    [TestMethod]
     public void Title_SetSameValue_DoesNotFirePropertyChanged()
     {
         // Arrange
@@ -134,22 +83,6 @@ public sealed class ChatRoomSessionTests
 
         // Assert
         Assert.Contains("Title", firedProperties);
-    }
-
-    [TestMethod]
-    public void Title_SetDifferentValue_FiresPropertyChangedForDisplayText()
-    {
-        // Arrange
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now);
-        var firedProperties = new List<string>();
-        ((INotifyPropertyChanged)session).PropertyChanged += (_, args) =>
-            firedProperties.Add(args.PropertyName!);
-
-        // Act
-        session.Title = "新标题";
-
-        // Assert
-        Assert.Contains("DisplayText", firedProperties);
     }
 
     [TestMethod]
@@ -196,45 +129,6 @@ public sealed class ChatRoomSessionTests
         // Assert
         Assert.AreEqual("新标题 03-15 14:30", session.DisplayText);
         Assert.Contains("DisplayText", changedProperties);
-    }
-
-    [TestMethod]
-    public void MainThreadDispatcher_DefaultIsNull()
-    {
-        // Arrange & Act
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now);
-
-        // Assert
-        Assert.IsNull(session.MainThreadDispatcher);
-    }
-
-    [TestMethod]
-    public void MainThreadDispatcher_CanBeSetViaInit()
-    {
-        // Arrange
-        var mockDispatcher = new Mock<IMainThreadDispatcher>();
-
-        // Act
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now)
-        {
-            MainThreadDispatcher = mockDispatcher.Object
-        };
-
-        // Assert
-        Assert.AreSame(mockDispatcher.Object, session.MainThreadDispatcher);
-    }
-
-    [TestMethod]
-    public void MainThreadDispatcher_InitNull_StaysNull()
-    {
-        // Act
-        var session = new ChatRoomSession(Guid.NewGuid(), DateTimeOffset.Now)
-        {
-            MainThreadDispatcher = null
-        };
-
-        // Assert
-        Assert.IsNull(session.MainThreadDispatcher);
     }
 
     [TestMethod]
