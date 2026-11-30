@@ -17,6 +17,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Using Include="AgentLib.Coding.Prompts" />
+    <Using Include="AgentLib.Coding.Responses" />
+    <Using Include="AgentLib.Coding.SubAgents" />
+    <Using Include="AgentLib.Coding.Tools" />
+    <Using Include="AgentLib.Coding.Tools.ExecuteCommands" />
     <Using Include="Microsoft.VisualStudio.TestTools.UnitTesting" />
   </ItemGroup>
 

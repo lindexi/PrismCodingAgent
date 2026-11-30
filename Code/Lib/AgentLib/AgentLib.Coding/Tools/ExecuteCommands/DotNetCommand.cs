@@ -5,7 +5,7 @@ using AgentLib.Logging;
 
 namespace AgentLib.Coding.Tools.ExecuteCommands;
 
-internal sealed class DotNetCommand(string? workspacePath, ISessionCopilotChatLogger logger) : ICommandHandler
+internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommandHandler
 {
     private const string Topic = "dotnet";
     private const string Search = "dotnet package search";
@@ -23,10 +23,10 @@ internal sealed class DotNetCommand(string? workspacePath, ISessionCopilotChatLo
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => GetCommandName(argv) is not null;
 
-    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, CancellationToken cancellationToken)
+    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return TryCreateStartInfo(argv.Span, workspacePath, out var startInfo, out string commandName, out string? error)
+        return TryCreateStartInfo(argv.Span, workingDirectory, out var startInfo, out string commandName, out string? error)
             ? CommandProcess.RunAsync(startInfo, commandName, logger, cancellationToken)
             : Task.FromResult(CommandResult.Format("参数错误", commandName, detail: error));
     }

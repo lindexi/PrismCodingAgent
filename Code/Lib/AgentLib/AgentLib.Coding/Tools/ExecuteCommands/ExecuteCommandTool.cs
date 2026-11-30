@@ -7,14 +7,16 @@ namespace AgentLib.Coding.Tools.ExecuteCommands;
 internal sealed class ExecuteCommandTool
 {
     private readonly ICommandHandler[] _handlers;
+    private readonly string? _workspacePath;
 
     private ExecuteCommandTool(CodingRunContext context)
     {
+        _workspacePath = context.WorkspacePath;
         _handlers =
         [
-            new GitDiffCommand(context.WorkspacePath, context.Session.Logger),
+            new GitDiffCommand(context.Session.Logger),
             new WinRemoteShellCommand(context),
-            new DotNetCommand(context.WorkspacePath, context.Session.Logger),
+            new DotNetCommand(context.Session.Logger),
         ];
     }
 
@@ -32,6 +34,8 @@ internal sealed class ExecuteCommandTool
     private Task<string> RunAsync(
         [Description("命令、子命令和参数逐项传入，含空格的参数不拆分。")]
         string[]? argv = null,
+        [Description("工作目录。相对路径以当前工作区为基准，留空则使用当前工作区。")]
+        string? workingDirectory = null,
         CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -49,7 +53,10 @@ internal sealed class ExecuteCommandTool
         {
             if (handler.CanHandle(argv))
             {
-                return handler.RunAsync(argv, cancellationToken);
+                string? directory = string.IsNullOrWhiteSpace(workingDirectory)
+                    ? _workspacePath
+                    : Path.Combine(_workspacePath ?? string.Empty, workingDirectory);
+                return handler.RunAsync(argv, directory, cancellationToken);
             }
         }
 

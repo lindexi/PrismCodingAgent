@@ -7,5 +7,5 @@ internal interface ICommandHandler
     string Usage { get; }
     bool CanHandle(ReadOnlySpan<string> argv);
 
-    Task<string> RunAsync(ReadOnlyMemory<string> argv, CancellationToken cancellationToken);
+    Task<string> RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken);
 }

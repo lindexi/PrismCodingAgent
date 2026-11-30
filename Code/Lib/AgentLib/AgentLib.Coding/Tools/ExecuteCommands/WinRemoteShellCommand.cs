@@ -19,7 +19,7 @@ internal sealed class WinRemoteShellCommand(CodingRunContext context) : ICommand
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is [Topic, ..];
 
-    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, CancellationToken cancellationToken)
+    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
         var arguments = argv.Span[1..];
         string? subcommand = arguments.IsEmpty ? null : arguments[0];
@@ -34,13 +34,14 @@ internal sealed class WinRemoteShellCommand(CodingRunContext context) : ICommand
             return Task.FromResult(CommandResult.Format("不可用", Topic, detail: "当前运行未启用 Windows 沙盒。"));
         }
 
-        return CommandProcess.RunAsync(CreateStartInfo(settings, arguments), subcommand is null ? Topic : $"{Topic} {subcommand}",
+        return CommandProcess.RunAsync(CreateStartInfo(settings, arguments, workingDirectory), subcommand is null ? Topic : $"{Topic} {subcommand}",
             context.Session.Logger, cancellationToken);
     }
 
-    internal static ProcessStartInfo CreateStartInfo(CodingChatShellSettings settings, ReadOnlySpan<string> arguments)
+    internal static ProcessStartInfo CreateStartInfo(CodingChatShellSettings settings, ReadOnlySpan<string> arguments,
+        string? workingDirectory = null)
     {
-        var startInfo = CommandProcess.CreateStartInfo(settings.WindowsSandboxToolPath);
+        var startInfo = CommandProcess.CreateStartInfo(settings.WindowsSandboxToolPath, workingDirectory);
         if (arguments is [string subcommand, ..] && !subcommand.StartsWith("-", StringComparison.Ordinal))
         {
             // 仅是因为存在 `--` 分割前后，避免加入到 `--` 之后，才进行此处理

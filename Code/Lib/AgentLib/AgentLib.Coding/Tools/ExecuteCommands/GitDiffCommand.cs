@@ -2,7 +2,7 @@ using AgentLib.Logging;
 
 namespace AgentLib.Coding.Tools.ExecuteCommands;
 
-internal sealed class GitDiffCommand(string? workspacePath, ISessionCopilotChatLogger logger) : ICommandHandler
+internal sealed class GitDiffCommand(ISessionCopilotChatLogger logger) : ICommandHandler
 {
     private const string CommandName = "git diff";
     private static readonly string[] ControlledOptions = ["--output", "--ext-diff", "--textconv"];
@@ -12,19 +12,18 @@ internal sealed class GitDiffCommand(string? workspacePath, ISessionCopilotChatL
     string ICommandHandler.Usage => """
         git diff [参数]：查看尚未暂存的改动；使用 --cached 查看已暂存的改动，使用 --stat 查看摘要。
         只查看指定文件： ["git", "diff", "--", "路径"]。
-        需要选择工作区；不支持输出到文件或启用外部差异工具。
         """;
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is ["git", "diff", ..];
 
-    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, CancellationToken cancellationToken)
+    Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
-        if (workspacePath is null)
+        if (workingDirectory is null)
         {
             return Task.FromResult(CommandResult.Format("参数错误", CommandName, detail: "请先选择工作区。"));
         }
 
-        var startInfo = CommandProcess.CreateStartInfo("git", workspacePath);
+        var startInfo = CommandProcess.CreateStartInfo("git", workingDirectory);
         string[] fixedArguments = ["--no-pager", "--no-optional-locks", "-c", "diff.autoRefreshIndex=false",
             "-c", "core.fsmonitor=false", "diff", "--no-ext-diff", "--no-textconv"];
         foreach (string argument in fixedArguments)
