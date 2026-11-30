@@ -28,6 +28,9 @@ public sealed class WorkspaceToolProvider
     private string? _secondaryWorkspacePath;
     private readonly Dictionary<string, FileSnapshotInfo> _readFileSnapshots = new(GetPathComparer());
 
+    /// <summary>获取用于记录成功文件操作的可选记录器。</summary>
+    public IWorkspaceFileChangeRecorder? FileChangeRecorder { get; init; }
+
     /// <summary>
     /// 获取在目录列举和查询中需要排除的目录名称集合。
     /// </summary>
@@ -728,6 +731,7 @@ public sealed class WorkspaceToolProvider
 
         string normalizedPath = NormalizePath(file.FullName);
 
+        string? previousContent = null;
         if (file.Exists)
         {
             if (!_readFileSnapshots.TryGetValue(normalizedPath, out var snapshot))
@@ -740,6 +744,11 @@ public sealed class WorkspaceToolProvider
             {
                 return $"文件自读取后已被外部修改: {GetDisplayPath(file.FullName)}。请重新使用 ReadFileLines 读取最新内容后再写入。";
             }
+
+            if (FileChangeRecorder is not null)
+            {
+                previousContent = File.ReadAllText(file.FullName);
+            }
         }
         else
         {
@@ -751,6 +760,15 @@ public sealed class WorkspaceToolProvider
         }
 
         File.WriteAllText(file.FullName, content);
+        if (previousContent is null)
+        {
+            FileChangeRecorder?.RecordCreated(file.FullName, content);
+        }
+        else
+        {
+            FileChangeRecorder?.RecordModified(file.FullName, [new FileTextChange(previousContent, content)]);
+        }
+
         return "OK";
     }
 
@@ -888,6 +906,7 @@ public sealed class WorkspaceToolProvider
         }
 
         File.WriteAllText(file.FullName, outcome.NewContent);
+        FileChangeRecorder?.RecordModified(file.FullName, [new FileTextChange(oldString, newString)]);
         UpdateFileSnapshot(file);
 
         return outcome;

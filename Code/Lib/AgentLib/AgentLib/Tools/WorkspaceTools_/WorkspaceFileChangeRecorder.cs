@@ -1,0 +1,39 @@
+namespace AgentLib.Tools;
+
+/// <summary>按登记顺序在内存中保存工作区文件操作。</summary>
+public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
+{
+    private readonly object _gate = new();
+    private readonly List<FileChange> _changes = [];
+
+    /// <summary>获取当前记录的独立快照。</summary>
+    public IReadOnlyList<FileChange> GetSnapshot()
+    {
+        lock (_gate)
+        {
+            return _changes.ToArray();
+        }
+    }
+
+    void IWorkspaceFileChangeRecorder.RecordModified(string filePath, IReadOnlyList<FileTextChange> changes) =>
+        Add(new Modified(filePath, Array.AsReadOnly(changes.ToArray())));
+
+    void IWorkspaceFileChangeRecorder.RecordCreated(string filePath, string content) =>
+        Add(new Created(filePath, content));
+
+    void IWorkspaceFileChangeRecorder.RecordDeleted(string filePath, string content) =>
+        Add(new Deleted(filePath, content));
+
+    private void Add(FileChange change)
+    {
+        lock (_gate)
+        {
+            _changes.Add(change);
+        }
+    }
+
+    public abstract record FileChange(string FilePath);
+    public sealed record Created(string FilePath, string Content) : FileChange(FilePath);
+    public sealed record Modified(string FilePath, IReadOnlyList<FileTextChange> Changes) : FileChange(FilePath);
+    public sealed record Deleted(string FilePath, string Content) : FileChange(FilePath);
+}
