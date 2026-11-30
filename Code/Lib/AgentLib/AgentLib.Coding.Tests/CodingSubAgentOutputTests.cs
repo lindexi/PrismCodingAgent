@@ -23,6 +23,18 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
+    public async Task ListingSubAgentsAfterDelegationReturnsTheChildNameToTheModel()
+    {
+        var scenario = new Scenario(listSubAgents: true);
+        await using var agent = new CodingAgent();
+
+        var run = await scenario.StartAsync(agent, childName: "reviewer");
+        await run.CompletionTask;
+
+        Assert.AreEqual("[\"reviewer\"]", scenario.ParentResult);
+    }
+
+    [TestMethod]
     [DataRow(true, 2)]
     [DataRow(false, 0)]
     public async Task DelegationShouldUseConfiguredModelOnlyForChildRequests(bool configureChildModel, int expectedChildCalls)
@@ -488,7 +500,7 @@ public sealed class CodingSubAgentOutputTests
     }
 
     private sealed class Scenario(bool pause = false, bool retry = false, bool fallback = false,
-        int delegations = 1, RecordingDispatcher? dispatcher = null)
+        int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false)
     {
         public CopilotChatMessage Message { get; } = CopilotChatMessage.CreateAssistant(CopilotChatMessage.PlaceholderContent, false);
         public TaskCompletionSource StreamPaused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -574,6 +586,10 @@ public sealed class CodingSubAgentOutputTests
                         [new FunctionCallContent("parent-" + _parentCalls, "InvokeCodingSubAgent", arguments)])
                     { FinishReason = ChatFinishReason.ToolCalls };
                 }
+                else if (listSubAgents && _parentCalls == delegations + 1)
+                {
+                    yield return Call("list-subagents", "ExecuteCommand", "argv", new[] { "subagent", "list" });
+                }
                 else
                 {
                     yield return new ChatResponseUpdate(ChatRole.Assistant, "parent done");
@@ -606,7 +622,7 @@ public sealed class CodingSubAgentOutputTests
             }
         }
 
-        private static ChatResponseUpdate Call(string id, string name, string key, string value) =>
+        private static ChatResponseUpdate Call(string id, string name, string key, object value) =>
             new(ChatRole.Assistant, [new FunctionCallContent(id, name, new Dictionary<string, object?> { [key] = value })])
             { FinishReason = ChatFinishReason.ToolCalls };
     }

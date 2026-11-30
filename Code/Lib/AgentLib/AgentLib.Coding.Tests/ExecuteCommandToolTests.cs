@@ -126,6 +126,7 @@ public sealed class ExecuteCommandToolTests
             "git：查看工作区的 Git 改动。",
             "winremoteshell：访问已启用的 Windows 沙盒。",
             "dotnet：搜索 NuGet 包和版本，查看已安装的 .NET SDK。",
+            "subagent：查看当前会话的具名子智能体。",
         }, Assert.IsInstanceOfType<string>(result).Split(Environment.NewLine));
     }
 

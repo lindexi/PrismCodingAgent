@@ -17,6 +17,7 @@ internal sealed class ExecuteCommandTool
             new GitCommand(context.Session.Logger),
             new WinRemoteShellCommand(context),
             new DotNetCommand(context.Session.Logger),
+            new SubAgentListCommand(context.Session),
         ];
     }
 

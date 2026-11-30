@@ -18,6 +18,24 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
         _serializationAgent = new ChatClientAgent(chatClient);
     }
 
+    internal static string[] ListNames(CopilotChatSession parent)
+    {
+        parent.AdditionalInfo.TryGetValue(SessionsKey, out ISessionAdditionalInfo? value);
+        IEnumerable<string> names = value switch
+        {
+            CodingSubAgentSessions sessions => sessions._paths.Keys,
+            JsonSessionAdditionalInfo json => ReadIndex(json).Where(item => ReadPath(item) is not null).Select(item => item.Name),
+            _ => [],
+        };
+        return names.OrderBy(name => name, StringComparer.Ordinal).ToArray();
+    }
+
+    private static IEnumerable<JsonProperty> ReadIndex(JsonSessionAdditionalInfo json) =>
+        json.Value.ValueKind == JsonValueKind.Object ? json.Value.EnumerateObject() : [];
+
+    private static string? ReadPath(JsonProperty item) =>
+        item.Value.ValueKind == JsonValueKind.String ? item.Value.GetString() : null;
+
     internal static async Task<CopilotChatSession> GetOrCreateSessionAsync(CopilotChatSession parent,
         IChatClient chatClient, string? name, CancellationToken cancellationToken)
     {
@@ -30,9 +48,9 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
             var restored = new CodingSubAgentSessions(chatClient);
             if (value is JsonSessionAdditionalInfo json)
             {
-                foreach (JsonProperty item in json.Value.EnumerateObject())
+                foreach (JsonProperty item in ReadIndex(json))
                 {
-                    if (item.Value.ValueKind == JsonValueKind.String && item.Value.GetString() is { } pathValue)
+                    if (ReadPath(item) is { } pathValue)
                         restored._paths.Add(item.Name, pathValue);
                     else
                         (invalidEntries ??= []).Add((item.Name, item.Value.ValueKind));
