@@ -2,9 +2,8 @@ using AgentLib.Logging;
 
 namespace AgentLib.Coding.Tools.ExecuteCommands;
 
-internal sealed class GitDiffCommand(ISessionCopilotChatLogger logger) : ICommandHandler
+internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHandler
 {
-    private const string CommandName = "git diff";
     private static readonly string[] ControlledOptions = ["--output", "--ext-diff", "--textconv"];
 
     string ICommandHandler.Topic => "git";
@@ -12,34 +11,45 @@ internal sealed class GitDiffCommand(ISessionCopilotChatLogger logger) : IComman
     string ICommandHandler.Usage => """
         git diff [参数]：查看尚未暂存的改动；使用 --cached 查看已暂存的改动，使用 --stat 查看摘要。
         只查看指定文件： ["git", "diff", "--", "路径"]。
+        git status [参数]：查看仓库状态；使用 --short 查看简洁状态，使用 --branch 显示分支。
         """;
 
-    bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is ["git", "diff", ..];
+    bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is ["git", "diff" or "status", ..];
 
     Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
+        string subcommand = argv.Span[1];
+        string commandName = $"git {subcommand}";
         if (workingDirectory is null)
         {
-            return Task.FromResult(CommandResult.Format("参数错误", CommandName, detail: "请先选择工作区。"));
+            return Task.FromResult(CommandResult.Format("参数错误", commandName, detail: "请先选择工作区。"));
         }
 
         var startInfo = CommandProcess.CreateStartInfo("git", workingDirectory);
         string[] fixedArguments = ["--no-pager", "--no-optional-locks", "-c", "diff.autoRefreshIndex=false",
-            "-c", "core.fsmonitor=false", "diff", "--no-ext-diff", "--no-textconv"];
+            "-c", "core.fsmonitor=false", subcommand];
         foreach (string argument in fixedArguments)
         {
             startInfo.ArgumentList.Add(argument);
         }
+
+        bool isDiff = subcommand == "diff";
+        if (isDiff)
+        {
+            startInfo.ArgumentList.Add("--no-ext-diff");
+            startInfo.ArgumentList.Add("--no-textconv");
+        }
+
         foreach (string argument in argv.Span[2..])
         {
             if (argument is null || argument.Contains('\0'))
             {
-                return Task.FromResult(CommandResult.Format("参数错误", CommandName, detail: "Git 参数不能为 null 或包含 NUL 字符。"));
+                return Task.FromResult(CommandResult.Format("参数错误", commandName, detail: "Git 参数不能为 null 或包含 NUL 字符。"));
             }
 
-            if (IsControlledOption(argument))
+            if (isDiff && IsControlledOption(argument))
             {
-                return Task.FromResult(CommandResult.Format("参数错误", CommandName,
+                return Task.FromResult(CommandResult.Format("参数错误", commandName,
                     detail: "此命令仅支持标准输出和 Git 内置差异比较。与选项同名的路径请加 ./ 前缀。"));
             }
 
@@ -47,7 +57,7 @@ internal sealed class GitDiffCommand(ISessionCopilotChatLogger logger) : IComman
         }
         startInfo.Environment["GIT_NO_LAZY_FETCH"] = "1";
         startInfo.Environment["GIT_ALLOW_PROTOCOL"] = string.Empty;
-        return CommandProcess.RunAsync(startInfo, CommandName, logger, cancellationToken);
+        return CommandProcess.RunAsync(startInfo, commandName, logger, cancellationToken);
     }
 
     private static bool IsControlledOption(string argument)

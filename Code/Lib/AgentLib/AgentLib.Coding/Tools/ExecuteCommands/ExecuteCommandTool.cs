@@ -14,7 +14,7 @@ internal sealed class ExecuteCommandTool
         _workspacePath = context.WorkspacePath;
         _handlers =
         [
-            new GitDiffCommand(context.Session.Logger),
+            new GitCommand(context.Session.Logger),
             new WinRemoteShellCommand(context),
             new DotNetCommand(context.Session.Logger),
         ];

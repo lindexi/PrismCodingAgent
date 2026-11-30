@@ -11,10 +11,12 @@ public sealed class CodingAgentGitDiffTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task RunAsyncWhenModelRequestsSubrepositoryGitDiffReturnsUnstagedChangeAsync()
+    [DataRow(new[] { "git", "diff" }, "-original line\n+updated line from working tree")]
+    [DataRow(new[] { "git", "status", "--short" }, "AM sample.txt")]
+    public async Task RunAsyncWhenModelQueriesSubrepositoryReturnsGitOutputAsync(string[] argv, string expectedOutput)
     {
         var cancellationToken = TestContext.CancellationToken;
-        string workspace = Directory.CreateTempSubdirectory("coding-git-diff-").FullName;
+        string workspace = Directory.CreateTempSubdirectory("coding-git-").FullName;
         TestContext.WriteLine(workspace);
         const string repositoryName = "sample repo";
         string repository = Directory.CreateDirectory(Path.Join(workspace, repositoryName)).FullName;
@@ -39,7 +41,7 @@ public sealed class CodingAgentGitDiffTests
         await run.CompletionTask;
 
         TestContext.WriteLine(modelToolOutput ?? "No tool result received by the model.");
-        StringAssert.Contains(modelToolOutput?.ReplaceLineEndings("\n"), "-original line\n+updated line from working tree");
+        StringAssert.Contains(modelToolOutput?.ReplaceLineEndings("\n"), expectedOutput);
 
         async Task RunGitSetupAsync(params string[] arguments)
         {
@@ -56,13 +58,13 @@ public sealed class CodingAgentGitDiffTests
         async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(IEnumerable<ChatMessage> messages, ChatOptions? options)
         {
             await Task.CompletedTask;
-            const string callId = "git-diff";
+            const string callId = "git-query";
             var result = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>()
                 .SingleOrDefault(content => content.CallId == callId);
             if (result is not null)
             {
                 modelToolOutput = result.Result?.ToString();
-                yield return new ChatResponseUpdate(ChatRole.Assistant, "Git diff received.");
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "Git output received.");
                 yield break;
             }
 
@@ -72,7 +74,7 @@ public sealed class CodingAgentGitDiffTests
             [
                 new FunctionCallContent(callId, tool.Name, new Dictionary<string, object?>
                 {
-                    ["argv"] = new[] { "git", "diff" },
+                    ["argv"] = argv,
                     ["workingDirectory"] = repositoryName,
                 }),
             ]);
