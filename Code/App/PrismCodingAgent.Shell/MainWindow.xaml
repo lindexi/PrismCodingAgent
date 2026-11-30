@@ -378,10 +378,31 @@
                                             Margin="0,0,0,8" HorizontalContentAlignment="Stretch" Template="{StaticResource ToolAgentExpanderTemplate}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate>
-                                <StackPanel Margin="8,6">
+                                <StackPanel x:Name="BatchReplaceDetails" Margin="8,6">
                                     <StackPanel DataContext="{Binding InputText, Converter={StaticResource BatchReplaceFilePreview}}">
-                                        <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                                        <StackPanel Margin="0,0,0,6">
+                                            <StackPanel.Style>
+                                                <Style TargetType="StackPanel">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding RawText}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding RawText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding DataContext.HasOutputText, ElementName=BatchReplaceDetails}" Value="False"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </StackPanel.Style>
+                                            <TextBlock Text="{Binding ToolInputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                            <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                        <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Margin="0,0,0,6">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding Explanation}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                        <DataTrigger Binding="{Binding Explanation}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
                                         <ItemsControl ItemsSource="{Binding Diffs}" ItemTemplate="{StaticResource ReplacementDiff}">
                                             <ItemsControl.ItemContainerStyle>
                                                 <Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,0,6" /></Style>

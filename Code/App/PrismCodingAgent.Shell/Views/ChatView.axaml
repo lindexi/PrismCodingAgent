@@ -16,7 +16,7 @@
         <DataTemplate x:Key="ReplacementDiff" x:DataType="converters:ReplacementDiff">
             <StackPanel>
                 <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+                <TextBlock Classes="ReplacementExplanation" Text="{Binding Explanation}" TextWrapping="Wrap" />
                 <Border Background="#FFEBE9" Padding="8,3"
                         IsVisible="{Binding RemovedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
                     <Grid ColumnDefinitions="24,*">
@@ -125,16 +125,33 @@
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate x:DataType="model:CopilotChatToolItem">
                                 <Border Classes="ToolPanel">
-                                    <StackPanel Spacing="6">
+                                    <StackPanel x:Name="BatchReplaceDetails">
                                         <Border DataContext="{Binding InputText, Converter={StaticResource BatchReplaceFilePreview}}">
                                             <StackPanel x:DataType="converters:MultiReplaceStringInFilePreview">
-                                                <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
-                                                <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
-                                                <ItemsControl ItemsSource="{Binding Diffs}" ItemTemplate="{StaticResource ReplacementDiff}">
-                                                    <ItemsControl.ItemsPanel>
-                                                        <ItemsPanelTemplate><StackPanel Spacing="6" /></ItemsPanelTemplate>
-                                                    </ItemsControl.ItemsPanel>
-                                                </ItemsControl>
+                                                <StackPanel Margin="0,0,0,6">
+                                                    <StackPanel.IsVisible>
+                                                        <MultiBinding Converter="{x:Static avaloniaConverters:BoolConverters.And}">
+                                                            <Binding Path="RawText" Converter="{x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}" />
+                                                            <Binding Path="#BatchReplaceDetails.((model:CopilotChatToolItem)DataContext).HasOutputText" />
+                                                        </MultiBinding>
+                                                    </StackPanel.IsVisible>
+                                                    <TextBlock Classes="SecondaryLabel" Text="{Binding ToolInputText, Source={x:Static localizations:Lang.Current}}" />
+                                                    <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <StackPanel IsVisible="{Binding !!Diffs.Count}" Spacing="6" Margin="0,0,0,6">
+                                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap"
+                                                               IsVisible="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
+                                                    <ItemsControl ItemsSource="{Binding Diffs}" ItemTemplate="{StaticResource ReplacementDiff}">
+                                                        <ItemsControl.Styles>
+                                                            <Style Selector="TextBlock.ReplacementExplanation" x:DataType="converters:ReplacementDiff">
+                                                                <Setter Property="IsVisible" Value="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
+                                                            </Style>
+                                                        </ItemsControl.Styles>
+                                                        <ItemsControl.ItemsPanel>
+                                                            <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
+                                                        </ItemsControl.ItemsPanel>
+                                                    </ItemsControl>
+                                                </StackPanel>
                                             </StackPanel>
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">

@@ -18,14 +18,55 @@ public sealed class MultiReplaceStringInFileConverter : IValueConverter
     {
         var input = value as string;
         using var document = FileToolJson.Parse(input);
-        return document is not null && ReadBatch(document.RootElement) is { } batch
-            ? batch : new MultiReplaceStringInFilePreview([], null, input);
+        var batch = document is not null && document.RootElement.ValueKind == JsonValueKind.Object
+            && document.RootElement.TryGetProperty("replacements", out var operations)
+            ? ReadBatch(operations, FileToolJson.ReadString(document.RootElement, "explanation"))
+            : null;
+        if (batch is null && input is not null)
+        {
+            batch = ReadFormattedArguments(input);
+        }
+        return batch ?? new MultiReplaceStringInFilePreview([], null, input);
     }
 
-    private static MultiReplaceStringInFilePreview? ReadBatch(JsonElement args)
+    private static MultiReplaceStringInFilePreview? ReadFormattedArguments(string input)
     {
-        if (args.ValueKind != JsonValueKind.Object || !args.TryGetProperty("replacements", out var operations)
-            || operations.ValueKind != JsonValueKind.Array || operations.GetArrayLength() == 0)
+        const string explanationPrefix = "explanation: ";
+        const string replacementsPrefix = "replacements: ";
+        string operations;
+        string? explanation = null;
+        if (input.StartsWith(explanationPrefix, StringComparison.Ordinal))
+        {
+            int separator = input.LastIndexOf("\n" + replacementsPrefix, StringComparison.Ordinal);
+            if (separator < 0)
+            {
+                return null;
+            }
+
+            explanation = input[explanationPrefix.Length..separator].TrimEnd('\r');
+            operations = input[(separator + 1 + replacementsPrefix.Length)..];
+        }
+        else if (input.StartsWith(replacementsPrefix, StringComparison.Ordinal))
+        {
+            int separator = input.IndexOf("\n" + explanationPrefix, StringComparison.Ordinal);
+            operations = separator < 0 ? input[replacementsPrefix.Length..] : input[replacementsPrefix.Length..separator];
+            if (separator >= 0)
+            {
+                explanation = input[(separator + 1 + explanationPrefix.Length)..];
+            }
+        }
+        else
+        {
+            return null;
+        }
+
+        using var document = FileToolJson.Parse(operations);
+        return document is null ? null : ReadBatch(document.RootElement, explanation);
+    }
+
+    private static MultiReplaceStringInFilePreview? ReadBatch(JsonElement operations, string? explanation)
+    {
+        if (operations.ValueKind != JsonValueKind.Array || operations.GetArrayLength() == 0)
         {
             return null;
         }
@@ -41,7 +82,7 @@ public sealed class MultiReplaceStringInFileConverter : IValueConverter
             diffs.Add(diff with { Explanation = FileToolJson.ReadString(operation, "explanation", "Explanation") });
         }
 
-        return new(diffs, FileToolJson.ReadString(args, "explanation"), null);
+        return new(diffs, explanation, null);
     }
 
     /// <inheritdoc />

@@ -1,0 +1,140 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using AgentLib.Core.AgentApiManagers.Contexts;
+using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
+using AgentLib.Core.AgentApiManagers.LanguageModelProviders.Fakes;
+using AgentLib.Model;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Interactivity;
+using Avalonia.Media.Imaging;
+using Avalonia.VisualTree;
+using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell;
+using PrismCodingAgent.CodingShell.Infrastructure;
+using PrismCodingAgent.CodingShell.Localizations;
+using PrismCodingAgent.CodingShell.ViewModels;
+using PrismCodingAgent.CodingShell.Views;
+
+namespace PrismCodingAgent.AvaloniaShell.Tests;
+
+[AvaloniaTestClass]
+public sealed class BatchReplaceWorkflowTests
+{
+    private const string ToolName = "MultiReplaceStringInFile";
+    private const string Note = "Update the sample files";
+
+    [TestMethod]
+    public async Task BatchReplaceShowsDiffInLiveAndReopenedSessionAsync()
+    {
+        string directory = Path.Combine(Path.GetTempPath(), $"batch-replace-{Guid.NewGuid():N}");
+        var paths = CodingChatRoomPaths.Create(Path.Combine(directory, "app"));
+        string workspace = Path.Combine(directory, "workspace");
+        Directory.CreateDirectory(workspace);
+        string firstFile = Path.Combine(workspace, "a.cs");
+        string secondFile = Path.Combine(workspace, "b.cs");
+        await File.WriteAllTextAsync(firstFile, "old");
+        await File.WriteAllTextAsync(secondFile, "before");
+
+        using var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (messages, _, ct) => RespondAsync(messages, ct),
+            OnGetResponseAsync = (_, _, _) => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, "Batch replace"))),
+        };
+        await using var shell = await ShellStartup.InitializeAsync(paths, new AvaloniaMainThreadDispatcher());
+        var runtime = shell.ActiveWorkTask.Runtime ?? throw new InvalidOperationException("Missing chat runtime.");
+        var manager = runtime.ChatManager;
+        var model = new FakeLanguageModel(client)
+        {
+            ModelDefinition = new ModelDefinition { Provider = "test", ModelId = "test", ModelName = "Test" },
+        };
+        runtime.EndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
+        runtime.EndpointManager.PrimaryModel = model;
+        var chat = shell.ChatViewModel;
+        chat.RefreshAvailableModels();
+        chat.RunOptions.EnableAutomaticCompression = false;
+        chat.WorkspaceInput = workspace;
+        await ((SimpleAsyncCommand)chat.ApplyWorkspaceCommand).ExecuteAsync();
+
+        var window = new MainWindow { DataContext = shell, Width = 1150, Height = 800 };
+        window.Show();
+        try
+        {
+            chat.InputText = "Update the sample files.";
+            await ((SimpleAsyncCommand)chat.SendCommand).ExecuteAsync();
+            Guid sessionId = manager.SelectedSession.SessionId;
+            var live = FindTool(manager.SelectedSession);
+            Assert.AreEqual("new", await File.ReadAllTextAsync(firstFile), live.OutputText);
+            Assert.AreEqual(string.Empty, await File.ReadAllTextAsync(secondFile));
+            var liveText = CaptureDetails(window, live, directory, "live");
+
+            await runtime.Controller.CreateNewSessionAsync();
+            await runtime.Controller.OpenSessionAsync(sessionId);
+            var reopened = FindTool(manager.SelectedSession);
+            Assert.AreEqual(live.InputText.ReplaceLineEndings("\n"), reopened.InputText.ReplaceLineEndings("\n"));
+            Assert.AreEqual(live.OutputText.ReplaceLineEndings("\n"), reopened.OutputText.ReplaceLineEndings("\n"));
+            var reopenedText = CaptureDetails(window, reopened, directory, "reopened");
+
+            var expected = new[] { Note, "a.cs", "−", "old", "+", "new", "b.cs", "−", "before", Lang.Current.ToolOutputText, live.OutputText };
+            CollectionAssert.AreEqual(expected, liveText, $"Live input: {live.InputText}; screenshots: {directory}");
+            expected[^1] = reopened.OutputText;
+            CollectionAssert.AreEqual(expected, reopenedText, $"Reopened input: {reopened.InputText}; screenshots: {directory}");
+        }
+        finally
+        {
+            window.Close();
+            window.FindControl<Button>("ConfirmExitButton")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        }
+    }
+
+    private static CopilotChatToolItem FindTool(CopilotChatSession session) => session.ChatMessages
+        .SelectMany(message => message.MessageItems).OfType<CopilotChatToolItem>().Single(tool => tool.ToolName == ToolName);
+
+    private static string?[] CaptureDetails(MainWindow window, CopilotChatToolItem tool, string directory, string state)
+    {
+        window.UpdateLayout();
+        var expander = window.GetVisualDescendants().OfType<DeferredExpander>().Single(item => ReferenceEquals(item.DataContext, tool));
+        Assert.IsFalse(expander.IsExpanded);
+        expander.IsExpanded = true;
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Missing rendered window.");
+        string path = Path.Combine(directory, $"batch-replace-{state}.png");
+        frame.Save(path, PngBitmapEncoderOptions.Default);
+        Console.WriteLine(path);
+        return ((Visual)expander.Content!).GetVisualDescendants().OfType<TextBlock>()
+            .Where(block => block.IsEffectivelyVisible).Select(block => block.Text).ToArray();
+    }
+
+    private static async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(IEnumerable<ChatMessage> messages,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var results = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().ToArray();
+        if (results.Length == 0)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant,
+                [ReadFile("a.cs"), ReadFile("b.cs")]);
+            yield break;
+        }
+        if (results.Any(result => result.CallId == "batch-replace"))
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "Done.");
+            yield break;
+        }
+
+        using var replacements = JsonDocument.Parse("""
+            [{"filePath":"a.cs","oldString":"old","newString":"new"},{"filePath":"b.cs","oldString":"before","newString":""}]
+            """);
+        yield return new ChatResponseUpdate(ChatRole.Assistant,
+            [new FunctionCallContent("batch-replace", ToolName, new Dictionary<string, object?>
+            {
+                ["explanation"] = Note,
+                ["replacements"] = replacements.RootElement.Clone(),
+            })]);
+        await Task.CompletedTask;
+    }
+
+    private static FunctionCallContent ReadFile(string filePath) => new($"read-{filePath}", "ReadFileLines",
+        new Dictionary<string, object?> { ["filePath"] = filePath, ["startLine"] = 1, ["endLine"] = 1 });
+}
