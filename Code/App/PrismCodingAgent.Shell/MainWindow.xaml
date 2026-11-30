@@ -149,24 +149,61 @@
                 </views:DeferredExpander.DetailsTemplate>
             </views:DeferredExpander>
         </DataTemplate>
+        <DataTemplate x:Key="MessageToolHeader">
+            <Grid ToolTip="{Binding ToolTipText}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding PrimaryText}"
+                           TextTrimming="CharacterEllipsis"
+                           Visibility="{Binding HasPrimaryText, Converter={StaticResource BooleanVisibility}}" />
+                <TextBlock Grid.Column="2" Margin="8,0,0,0" MaxWidth="240" Text="{Binding SecondaryText}"
+                           TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"
+                           Visibility="{Binding HasSecondaryText, Converter={StaticResource BooleanVisibility}}" />
+            </Grid>
+        </DataTemplate>
+        <ControlTemplate x:Key="MessageToolExpanderTemplate" TargetType="Expander">
+            <Border BorderBrush="#BDBDBD" BorderThickness="1" CornerRadius="4">
+                <StackPanel>
+                    <ToggleButton x:Name="HeaderSite" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}}" Background="#FAFAFA" Height="48" BorderThickness="0" Padding="16,12" HorizontalContentAlignment="Stretch">
+                        <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+                                    <DockPanel>
+                                        <Grid DockPanel.Dock="Right" Width="26" Margin="16,0,0,0">
+                                            <Path Width="14" Height="7" Stretch="Fill" Stroke="#333333" StrokeThickness="1" VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <Path.Style>
+                                                    <Style TargetType="Path">
+                                                        <Setter Property="Data" Value="M0,0 L5,5 L10,0" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsChecked, RelativeSource={RelativeSource AncestorType=ToggleButton}}" Value="True"><Setter Property="Data" Value="M0,5 L5,0 L10,5" /></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Path.Style>
+                                            </Path>
+                                        </Grid>
+                                        <ContentPresenter Content="{Binding Header, RelativeSource={RelativeSource AncestorType=Expander}}"
+                                                          ContentTemplate="{Binding HeaderTemplate, RelativeSource={RelativeSource AncestorType=Expander}}" />
+                                    </DockPanel>
+                                </Border>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                    </ToggleButton>
+                    <Border x:Name="ExpandSite" Visibility="Collapsed" Background="#F2F2F2" BorderBrush="#BDBDBD" BorderThickness="0,1,0,0" Padding="16">
+                        <ContentPresenter ContentSource="Content" />
+                    </Border>
+                </StackPanel>
+            </Border>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsExpanded" Value="True"><Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" /></Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
         <DataTemplate x:Key="MessageTool">
             <views:DeferredExpander Details="{Binding}" Margin="0,0,0,8" MinWidth="170" IsExpanded="False" HorizontalAlignment="Left"
-                      HorizontalContentAlignment="Stretch" Template="{StaticResource ToolAgentExpanderTemplate}">
-                <views:DeferredExpander.Header>
-                    <Grid ToolTip="{Binding ToolTipText}">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
-                        <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding PrimaryText}"
-                                   TextTrimming="CharacterEllipsis"
-                                   Visibility="{Binding HasPrimaryText, Converter={StaticResource BooleanVisibility}}" />
-                        <TextBlock Grid.Column="2" Margin="8,0,0,0" MaxWidth="240" Text="{Binding SecondaryText}"
-                                   TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"
-                                   Visibility="{Binding HasSecondaryText, Converter={StaticResource BooleanVisibility}}" />
-                    </Grid>
-                </views:DeferredExpander.Header>
+                      Header="{Binding}" HeaderTemplate="{StaticResource MessageToolHeader}"
+                      HorizontalContentAlignment="Stretch" Template="{StaticResource MessageToolExpanderTemplate}">
                 <views:DeferredExpander.DetailsTemplate>
                     <DataTemplate>
                 <Border Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" Padding="8,6" Margin="0,4"
@@ -345,8 +382,9 @@
                     </views:DeferredExpander>
                 </DataTemplate>
                 <DataTemplate x:Key="ReplaceStringInFile">
-                    <views:DeferredExpander Details="{Binding}" Header="{Binding DisplayName}" ToolTip="{Binding ToolTipText}"
-                                            Margin="0,0,0,8" HorizontalContentAlignment="Stretch" Template="{StaticResource ToolAgentExpanderTemplate}">
+                    <views:DeferredExpander Details="{Binding}" Header="{Binding}" HeaderTemplate="{StaticResource MessageToolHeader}"
+                                            ToolTip="{Binding ToolTipText}" Margin="0,0,0,8" HorizontalContentAlignment="Stretch"
+                                            Template="{StaticResource MessageToolExpanderTemplate}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="8,6">
@@ -374,8 +412,9 @@
                     </views:DeferredExpander>
                 </DataTemplate>
                 <DataTemplate x:Key="MultiReplaceStringInFile">
-                    <views:DeferredExpander Details="{Binding}" Header="{Binding DisplayName}" ToolTip="{Binding ToolTipText}"
-                                            Margin="0,0,0,8" HorizontalContentAlignment="Stretch" Template="{StaticResource ToolAgentExpanderTemplate}">
+                    <views:DeferredExpander Details="{Binding}" Header="{Binding}" HeaderTemplate="{StaticResource MessageToolHeader}"
+                                            ToolTip="{Binding ToolTipText}" Margin="0,0,0,8" HorizontalContentAlignment="Stretch"
+                                            Template="{StaticResource MessageToolExpanderTemplate}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate>
                                 <StackPanel x:Name="BatchReplaceDetails" Margin="8,6">

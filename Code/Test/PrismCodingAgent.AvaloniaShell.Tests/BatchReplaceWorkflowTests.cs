@@ -8,6 +8,7 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.AI;
@@ -96,6 +97,9 @@ public sealed class BatchReplaceWorkflowTests
         window.UpdateLayout();
         var expander = window.GetVisualDescendants().OfType<DeferredExpander>().Single(item => ReferenceEquals(item.DataContext, tool));
         Assert.IsFalse(expander.IsExpanded);
+        var title = expander.GetVisualDescendants().OfType<TextBlock>()
+            .Single(block => block.IsEffectivelyVisible && block.Text == tool.ToolName);
+        Assert.AreEqual(FontWeight.SemiBold, title.FontWeight);
         expander.IsExpanded = true;
         window.UpdateLayout();
         using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Missing rendered window.");

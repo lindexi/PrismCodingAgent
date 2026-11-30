@@ -19,7 +19,7 @@ public static class ToolCallPresentationFactory
         string? emptyTargetText = null)
     {
         string? path = GetString(arguments, pathArgumentName);
-        return new ToolCallPresentation(GetPathDisplayText(path) ?? emptyTargetText, null, path);
+        return new ToolCallPresentation(ToolPathDisplayFormatter.Format(path) ?? emptyTargetText, null, path);
     }
 
     /// <summary>
@@ -33,7 +33,7 @@ public static class ToolCallPresentationFactory
     {
         string? path = GetString(arguments, filePathArgumentName);
         return new ToolCallPresentation(
-            GetPathDisplayText(path),
+            ToolPathDisplayFormatter.Format(path),
             FormatLineRange(GetInt32(arguments, startLineArgumentName), GetInt32(arguments, endLineArgumentName)),
             path);
     }
@@ -49,7 +49,7 @@ public static class ToolCallPresentationFactory
     {
         string? query = GetString(arguments, queryArgumentName);
         string? directory = directoryArgumentName is null ? null : GetString(arguments, directoryArgumentName);
-        string? secondary = GetPathDisplayText(directory);
+        string? secondary = ToolPathDisplayFormatter.Format(directory);
         if (!string.IsNullOrWhiteSpace(suffix))
         {
             secondary = string.IsNullOrWhiteSpace(secondary) ? suffix : $"{secondary} · {suffix}";
@@ -68,7 +68,7 @@ public static class ToolCallPresentationFactory
     {
         string? targetPath = GetString(arguments, targetPathArgumentName);
         return new ToolCallPresentation(
-            GetPathDisplayText(targetPath) ?? "整个工作区",
+            ToolPathDisplayFormatter.Format(targetPath) ?? "整个工作区",
             SingleLine(GetString(arguments, filterArgumentName)),
             targetPath);
     }
@@ -83,7 +83,7 @@ public static class ToolCallPresentationFactory
             GetString(arguments, "configuration"),
             GetString(arguments, "targetFramework"),
             GetString(arguments, "runtimeIdentifier"));
-        return new ToolCallPresentation(GetPathDisplayText(targetPath) ?? "整个工作区", secondary, targetPath);
+        return new ToolCallPresentation(ToolPathDisplayFormatter.Format(targetPath) ?? "整个工作区", secondary, targetPath);
     }
 
     /// <summary>
@@ -142,23 +142,6 @@ public static class ToolCallPresentationFactory
             JsonElement { ValueKind: JsonValueKind.True } => true,
             JsonElement { ValueKind: JsonValueKind.False } => false,
             _ => null,
-        };
-    }
-
-    private static string? GetPathDisplayText(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            return null;
-        }
-
-        string normalizedPath = path.Trim().Replace('/', '\\').TrimEnd('\\');
-        string[] segments = normalizedPath.Split('\\', StringSplitOptions.RemoveEmptyEntries);
-        return segments.Length switch
-        {
-            0 => normalizedPath,
-            1 => segments[0],
-            _ => $"{segments[^2]}\\{segments[^1]}",
         };
     }
 

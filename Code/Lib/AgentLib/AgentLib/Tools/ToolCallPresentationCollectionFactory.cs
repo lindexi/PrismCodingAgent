@@ -24,14 +24,12 @@ public static class ToolCallPresentationCollectionFactory
         IReadOnlyList<string> filePaths = GetPropertyStrings(arguments, "replacements", "filePath", "FilePath");
         int operationCount = GetCollectionCount(arguments, "replacements");
         string[] distinctFiles = filePaths.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
-        string? primaryText = distinctFiles.Length switch
-        {
-            0 => null,
-            1 => GetLastPathSegment(distinctFiles[0]),
-            _ => $"{distinctFiles.Length} 个文件",
-        };
+        string? path = distinctFiles.Length == 1 ? distinctFiles[0] : null;
+        string? primaryText = distinctFiles.Length > 1
+            ? $"{distinctFiles.Length} 个文件"
+            : ToolPathDisplayFormatter.Format(path);
         string? secondaryText = operationCount > 0 ? $"{operationCount} 项修改" : null;
-        return new ToolCallPresentation(primaryText, secondaryText);
+        return new ToolCallPresentation(primaryText, secondaryText, path);
     }
 
     private static IReadOnlyList<string> GetStrings(IDictionary<string, object?> arguments, string name)
@@ -108,12 +106,5 @@ public static class ToolCallPresentationCollectionFactory
             IEnumerable enumerable => enumerable.Cast<object?>().Count(),
             _ => 0,
         };
-    }
-
-    private static string GetLastPathSegment(string path)
-    {
-        string normalizedPath = path.Replace('/', '\\').TrimEnd('\\');
-        int separatorIndex = normalizedPath.LastIndexOf('\\');
-        return separatorIndex < 0 ? normalizedPath : normalizedPath[(separatorIndex + 1)..];
     }
 }

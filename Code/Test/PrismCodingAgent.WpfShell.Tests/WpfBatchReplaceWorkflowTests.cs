@@ -21,21 +21,26 @@ namespace PrismCodingAgent.WpfShell.Tests;
 [WpfTestClass]
 public sealed class WpfBatchReplaceWorkflowTests
 {
-    private const string ToolName = "MultiReplaceStringInFile";
+    private const string BatchTool = "MultiReplaceStringInFile";
+    private const string SingleTool = "ReplaceStringInFile";
+    private const string FilePath = "src/Views/a.cs";
     private const string Note = "Update the sample file";
 
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task BatchReplaceShowsDiffInLiveAndReopenedSessionAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
+    [DataRow(BatchTool)]
+    [DataRow(SingleTool)]
+    public async Task FileReplacementShowsStandardHeaderInLiveAndReopenedSessionAsync(string toolName) => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
         string root = Path.Combine(Path.GetTempPath(), $"wpf-batch-replace-{Guid.NewGuid():N}");
         string workspace = Directory.CreateDirectory(Path.Combine(root, "workspace")).FullName;
-        string file = Path.Combine(workspace, "a.cs");
+        string file = Path.Combine(workspace, FilePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         await File.WriteAllTextAsync(file, "before");
         using var client = new FakeChatClient
         {
-            OnGetStreamingResponseAsync = (messages, _, ct) => RespondAsync(messages, ct),
+            OnGetStreamingResponseAsync = (messages, _, ct) => RespondAsync(messages, toolName, ct),
             OnGetResponseAsync = (_, _, _) => Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, Note))),
         };
         var window = (MainWindow)await ((App)Application.Current).OpenAsync(["--data-directory", Path.Combine(root, "app")]);
@@ -59,10 +64,10 @@ public sealed class WpfBatchReplaceWorkflowTests
         chat.InputText = Note;
         Assert.IsTrue(chat.SendCommand.CanExecute(null));
         chat.SendCommand.Execute(null);
-        await WpfInput.WaitAsync(() => !chat.IsRunning && FindTool(manager.SelectedSession) is { HasOutputText: true }, "Batch replacement did not finish.");
+        await WpfInput.WaitAsync(() => !chat.IsRunning && FindTool(manager.SelectedSession, toolName) is { HasOutputText: true }, "Batch replacement did not finish.");
 
         Guid sessionId = manager.SelectedSession.SessionId;
-        var live = FindTool(manager.SelectedSession)!;
+        var live = FindTool(manager.SelectedSession, toolName)!;
         Assert.AreEqual("after", await File.ReadAllTextAsync(file), live.OutputText);
         await AssertPreviewAsync(screenshots, live, "batch-replace-live");
 
@@ -73,13 +78,13 @@ public sealed class WpfBatchReplaceWorkflowTests
         shell.OpenSessionCommand.Execute(shell.SessionListViewModel.Sessions.Single(item => item.SessionId == sessionId));
         await WpfInput.WaitAsync(() => chat.CurrentSessionId == sessionId, "Original session did not reopen.");
 
-        var reopened = FindTool(manager.SelectedSession)!;
+        var reopened = FindTool(manager.SelectedSession, toolName)!;
         Assert.AreEqual(live.InputText.ReplaceLineEndings("\n"), reopened.InputText.ReplaceLineEndings("\n"));
         await AssertPreviewAsync(screenshots, reopened, "batch-replace-reopened");
     });
 
-    private static CopilotChatToolItem? FindTool(CopilotChatSession session) => session.ChatMessages
-        .SelectMany(message => message.MessageItems).OfType<CopilotChatToolItem>().SingleOrDefault(tool => tool.ToolName == ToolName);
+    private static CopilotChatToolItem? FindTool(CopilotChatSession session, string toolName) => session.ChatMessages
+        .SelectMany(message => message.MessageItems).OfType<CopilotChatToolItem>().SingleOrDefault(tool => tool.ToolName == toolName);
 
     private static async Task AssertPreviewAsync(WpfScreenshotSession screenshots, CopilotChatToolItem tool, string name)
     {
@@ -87,12 +92,21 @@ public sealed class WpfBatchReplaceWorkflowTests
         await WpfInput.WaitAsync(() => Descendants(window).OfType<DeferredExpander>().Any(item => item.IsVisible && ReferenceEquals(item.Details, tool)), "Batch replacement card was not rendered.");
         var expander = Descendants(window).OfType<DeferredExpander>().Single(item => item.IsVisible && ReferenceEquals(item.Details, tool));
         Assert.IsFalse(expander.IsExpanded);
+        var header = Descendants(expander).OfType<TextBlock>().Where(block => block.IsVisible).ToArray();
+        Assert.AreEqual(FontWeights.SemiBold, header.Single(block => block.Text == tool.ToolName).FontWeight);
+        Assert.IsTrue(header.Any(block => block.Text == @"Views\a.cs"));
+        if (tool.ToolName != BatchTool)
+        {
+            await screenshots.CaptureAsync(name);
+            return;
+        }
+
         expander.IsExpanded = true;
         expander.BringIntoView();
         await screenshots.CaptureAsync(name);
         var text = Descendants((FrameworkElement)expander.Content).OfType<TextBlock>()
             .Where(block => block.IsVisible && block.Text.Length > 0).Select(block => block.Text).ToArray();
-        CollectionAssert.AreEqual(new[] { Note, "a.cs", "−", "before", "+", "after", Lang.Current.ToolOutputText, tool.OutputText }, text);
+        CollectionAssert.AreEqual(new[] { Note, FilePath, Note, "−", "before", "+", "after", Lang.Current.ToolOutputText, tool.OutputText }, text);
     }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)
@@ -105,7 +119,7 @@ public sealed class WpfBatchReplaceWorkflowTests
         }
     }
 
-    private static async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(IEnumerable<ChatMessage> messages,
+    private static async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(IEnumerable<ChatMessage> messages, string toolName,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -114,7 +128,7 @@ public sealed class WpfBatchReplaceWorkflowTests
         {
             yield return new ChatResponseUpdate(ChatRole.Assistant,
                 [new FunctionCallContent("read", "ReadFileLines", new Dictionary<string, object?>
-                { ["filePath"] = "a.cs", ["startLine"] = 1, ["endLine"] = 1 })]);
+                { ["filePath"] = FilePath, ["startLine"] = 1, ["endLine"] = 1 })]);
         }
         else if (results.Any(result => result.CallId == "replace"))
         {
@@ -122,10 +136,14 @@ public sealed class WpfBatchReplaceWorkflowTests
         }
         else
         {
-            using var replacements = JsonDocument.Parse("""[{"filePath":"a.cs","oldString":"before","newString":"after"}]""");
-            yield return new ChatResponseUpdate(ChatRole.Assistant,
-                [new FunctionCallContent("replace", ToolName, new Dictionary<string, object?>
-                { ["explanation"] = Note, ["replacements"] = replacements.RootElement.Clone() })]);
+            var edit = new Dictionary<string, object?>
+            {
+                ["filePath"] = FilePath, ["oldString"] = "before", ["newString"] = "after", ["explanation"] = Note,
+            };
+            var arguments = toolName == BatchTool
+                ? new Dictionary<string, object?> { ["explanation"] = Note, ["replacements"] = JsonSerializer.SerializeToElement(new[] { edit }) }
+                : edit;
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [new FunctionCallContent("replace", toolName, arguments)]);
         }
         await Task.CompletedTask;
     }

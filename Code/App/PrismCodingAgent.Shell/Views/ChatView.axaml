@@ -13,6 +13,25 @@
         <converters:WriteFileContentConverter x:Key="WriteFilePreview" />
         <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
         <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
+        <DataTemplate x:Key="MessageToolHeader" x:DataType="model:CopilotChatToolItem">
+            <Grid ColumnDefinitions="Auto,*,Auto"
+                  ColumnSpacing="8"
+                  ToolTip.Tip="{Binding ToolTipText}">
+                <TextBlock Grid.Column="0"
+                           Text="{Binding DisplayName}"
+                           FontWeight="SemiBold" />
+                <TextBlock Grid.Column="1"
+                           Text="{Binding PrimaryText}"
+                           TextTrimming="CharacterEllipsis"
+                           IsVisible="{Binding HasPrimaryText}" />
+                <TextBlock Grid.Column="2"
+                           MaxWidth="240"
+                           Text="{Binding SecondaryText}"
+                           TextTrimming="CharacterEllipsis"
+                           Foreground="{StaticResource TextSecondaryBrush}"
+                           IsVisible="{Binding HasSecondaryText}" />
+            </Grid>
+        </DataTemplate>
         <DataTemplate x:Key="ReplacementDiff" x:DataType="converters:ReplacementDiff">
             <StackPanel>
                 <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap" />
@@ -98,7 +117,8 @@
                     </views:DeferredExpander>
                 </DataTemplate>
                 <DataTemplate x:Key="ReplaceStringInFile" x:DataType="model:CopilotChatToolItem">
-                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding DisplayName}" ToolTip.Tip="{Binding ToolTipText}">
+                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding}"
+                                            HeaderTemplate="{StaticResource MessageToolHeader}" ToolTip.Tip="{Binding ToolTipText}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate x:DataType="model:CopilotChatToolItem">
                                 <Border Classes="ToolPanel">
@@ -121,7 +141,8 @@
                     </views:DeferredExpander>
                 </DataTemplate>
                 <DataTemplate x:Key="MultiReplaceStringInFile" x:DataType="model:CopilotChatToolItem">
-                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding DisplayName}" ToolTip.Tip="{Binding ToolTipText}">
+                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding}"
+                                            HeaderTemplate="{StaticResource MessageToolHeader}" ToolTip.Tip="{Binding ToolTipText}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate x:DataType="model:CopilotChatToolItem">
                                 <Border Classes="ToolPanel">
@@ -263,26 +284,8 @@
             </views:ChatMessageItemTemplateSelector.ApprovalToolItemTemplate>
             <views:ChatMessageItemTemplateSelector.ToolItemTemplate>
                 <DataTemplate DataType="model:CopilotChatToolItem" x:DataType="model:CopilotChatToolItem">
-                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}">
-                        <views:DeferredExpander.Header>
-                            <Grid ColumnDefinitions="Auto,*,Auto"
-                                  ColumnSpacing="8"
-                                  ToolTip.Tip="{Binding ToolTipText}">
-                                <TextBlock Grid.Column="0"
-                                           Text="{Binding DisplayName}"
-                                           FontWeight="SemiBold" />
-                                <TextBlock Grid.Column="1"
-                                           Text="{Binding PrimaryText}"
-                                           TextTrimming="CharacterEllipsis"
-                                           IsVisible="{Binding HasPrimaryText}" />
-                                <TextBlock Grid.Column="2"
-                                           MaxWidth="240"
-                                           Text="{Binding SecondaryText}"
-                                           TextTrimming="CharacterEllipsis"
-                                           Foreground="{StaticResource TextSecondaryBrush}"
-                                           IsVisible="{Binding HasSecondaryText}" />
-                            </Grid>
-                        </views:DeferredExpander.Header>
+                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding}"
+                                            HeaderTemplate="{StaticResource MessageToolHeader}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate x:DataType="model:CopilotChatToolItem">
                                 <Border Classes="ToolPanel">
