@@ -4,8 +4,6 @@ namespace AgentLib.Coding.Tools.ExecuteCommands;
 
 internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHandler
 {
-    private static readonly string[] ControlledOptions = ["--output", "--ext-diff", "--textconv"];
-
     string ICommandHandler.Topic => "git";
     string ICommandHandler.Summary => "查看工作区的 Git 改动。";
     string ICommandHandler.Usage => """
@@ -48,30 +46,10 @@ internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHan
                 return Task.FromResult(CommandResult.Format("参数错误", commandName, detail: "Git 参数不能为 null 或包含 NUL 字符。"));
             }
 
-            if (canShowDiff && IsControlledOption(argument))
-            {
-                return Task.FromResult(CommandResult.Format("参数错误", commandName,
-                    detail: "不支持输出到文件、外部差异工具或文本转换。与选项同名的路径请加 ./ 前缀。"));
-            }
-
             startInfo.ArgumentList.Add(argument);
         }
         startInfo.Environment["GIT_NO_LAZY_FETCH"] = "1";
         startInfo.Environment["GIT_ALLOW_PROTOCOL"] = string.Empty;
         return CommandProcess.RunAsync(startInfo, commandName, logger, cancellationToken);
-    }
-
-    private static bool IsControlledOption(string argument)
-    {
-        // Git 接受长选项缩写，因此只比较等号前的选项名。
-        int separator = argument.IndexOf('=');
-        ReadOnlySpan<char> option = separator < 0 ? argument.AsSpan() : argument.AsSpan(0, separator);
-        if (option.Length <= 2) return false;
-        foreach (string controlledOption in ControlledOptions)
-        {
-            if (controlledOption.AsSpan().StartsWith(option, StringComparison.Ordinal)) return true;
-        }
-
-        return false;
     }
 }
