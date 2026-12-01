@@ -772,6 +772,11 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
         try
         {
+            if (!isInterruption)
+            {
+                _changedFiles?.Reset();
+            }
+
             MessageSending?.Invoke(this, EventArgs.Empty);
             if (runLoopIteration)
             {

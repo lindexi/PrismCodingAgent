@@ -34,4 +34,23 @@ public sealed class WorkspaceChangedFilesTests
         CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Add, NotifyCollectionChangedAction.Add,
             NotifyCollectionChangedAction.Replace, NotifyCollectionChangedAction.Move }, updates);
     }
+
+    [TestMethod]
+    public void ResetAndNextWriteBeforeRefreshShowOnlyTheLatestTurn()
+    {
+        string workspace = Path.GetTempPath();
+        string previous = Path.Join(workspace, "previous.txt");
+        string current = Path.Join(workspace, "current.txt");
+        var source = new WorkspaceFileChangeRecorder();
+        IWorkspaceFileChangeRecorder recorder = source;
+        using var projection = new WorkspaceChangedFilesProjection(source);
+        recorder.RecordCreated(previous, "previous turn");
+        Dispatcher.UIThread.RunJobs();
+
+        projection.Reset();
+        recorder.RecordCreated(current, "current turn");
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.AreEqual(new WorkspaceFileChangeRecorder.Created(current, "current turn"), projection.Changes.Single());
+    }
 }

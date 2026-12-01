@@ -29,6 +29,13 @@ internal sealed class WorkspaceChangedFilesProjection : IDisposable
 
     internal ReadOnlyObservableCollection<FileChange> Changes { get; }
 
+    internal void Reset()
+    {
+        _recorder.Reset();
+        _position = 0;
+        if (_changes.Count > 0) _changes.Clear();
+    }
+
     private void OnChanged(object? sender, EventArgs e) => QueueUpdate();
 
     private void QueueUpdate()
@@ -45,10 +52,10 @@ internal sealed class WorkspaceChangedFilesProjection : IDisposable
         if (_disposed) return;
 
         var pendingChanges = _recorder.GetSnapshot(_position);
+        _position += pendingChanges.Count;
         for (int i = 0; i < pendingChanges.Count; i++)
         {
             FileChange change = pendingChanges[i];
-            _position++;
             int index = FindPath(change.FilePath);
             if (index < 0)
             {

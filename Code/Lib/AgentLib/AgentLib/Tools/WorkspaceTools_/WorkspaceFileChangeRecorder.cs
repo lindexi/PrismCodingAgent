@@ -9,6 +9,15 @@ public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
     /// <summary>有新文件操作登记后触发。</summary>
     public event EventHandler? Changed;
 
+    /// <summary>清空当前记录。</summary>
+    public void Reset()
+    {
+        lock (_gate)
+        {
+            _changes.Clear();
+        }
+    }
+
     /// <summary>获取从指定索引开始的记录快照。</summary>
     /// <param name="startIndex">首次读取传 0，后续读取传已处理的记录数。</param>
     public IReadOnlyList<FileChange> GetSnapshot(int startIndex = 0)
