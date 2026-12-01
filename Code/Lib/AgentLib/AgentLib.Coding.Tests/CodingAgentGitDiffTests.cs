@@ -13,6 +13,7 @@ public sealed class CodingAgentGitDiffTests
     [TestMethod]
     [DataRow(new[] { "git", "diff" }, "-original line\n+updated line from working tree")]
     [DataRow(new[] { "git", "status", "--short" }, "AM sample.txt")]
+    [DataRow(new[] { "git", "log", "-n", "1", "--oneline" }, "Initial sample commit")]
     public async Task RunAsyncWhenModelQueriesSubrepositoryReturnsGitOutputAsync(string[] argv, string expectedOutput)
     {
         var cancellationToken = TestContext.CancellationToken;
@@ -23,6 +24,8 @@ public sealed class CodingAgentGitDiffTests
         var session = new CopilotChatSession(new FileSessionStorage(Path.Join(workspace, "session")));
         string file = Path.Join(repository, "sample.txt");
         await RunGitSetupAsync("init", "--quiet");
+        await RunGitSetupAsync("-c", "user.name=Test User", "-c", "user.email=test@example.invalid",
+            "commit", "--allow-empty", "--no-gpg-sign", "-m", "Initial sample commit");
         await File.WriteAllTextAsync(file, "original line\n", cancellationToken);
         await RunGitSetupAsync("add", "--", "sample.txt");
         await File.WriteAllTextAsync(file, "updated line from working tree\n", cancellationToken);
@@ -36,7 +39,7 @@ public sealed class CodingAgentGitDiffTests
             CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false));
         await using var agent = new CodingAgent();
 
-        var run = await agent.RunAsync(context, "Show the unstaged changes in sample repo.", workspace,
+        var run = await agent.RunAsync(context, $"Run {string.Join(' ', argv)} in {repositoryName}.", workspace,
             enableAutomaticCompression: false, cancellationToken: cancellationToken);
         await run.CompletionTask;
 

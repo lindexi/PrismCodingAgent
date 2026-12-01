@@ -12,9 +12,10 @@ internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHan
         git diff [参数]：查看尚未暂存的改动；使用 --cached 查看已暂存的改动，使用 --stat 查看摘要。
         只查看指定文件： ["git", "diff", "--", "路径"]。
         git status [参数]：查看仓库状态；使用 --short 查看简洁状态，使用 --branch 显示分支。
+        git log -n 10 --oneline：查看最近 10 条提交；可指定提交范围或用 -- 路径筛选。
         """;
 
-    bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is ["git", "diff" or "status", ..];
+    bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => argv is ["git", "diff" or "status" or "log", ..];
 
     Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
@@ -33,8 +34,8 @@ internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHan
             startInfo.ArgumentList.Add(argument);
         }
 
-        bool isDiff = subcommand == "diff";
-        if (isDiff)
+        bool canShowDiff = subcommand is "diff" or "log";
+        if (canShowDiff)
         {
             startInfo.ArgumentList.Add("--no-ext-diff");
             startInfo.ArgumentList.Add("--no-textconv");
@@ -47,10 +48,10 @@ internal sealed class GitCommand(ISessionCopilotChatLogger logger) : ICommandHan
                 return Task.FromResult(CommandResult.Format("参数错误", commandName, detail: "Git 参数不能为 null 或包含 NUL 字符。"));
             }
 
-            if (isDiff && IsControlledOption(argument))
+            if (canShowDiff && IsControlledOption(argument))
             {
                 return Task.FromResult(CommandResult.Format("参数错误", commandName,
-                    detail: "此命令仅支持标准输出和 Git 内置差异比较。与选项同名的路径请加 ./ 前缀。"));
+                    detail: "不支持输出到文件、外部差异工具或文本转换。与选项同名的路径请加 ./ 前缀。"));
             }
 
             startInfo.ArgumentList.Add(argument);
