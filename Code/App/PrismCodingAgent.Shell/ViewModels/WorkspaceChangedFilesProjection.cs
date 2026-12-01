@@ -44,10 +44,11 @@ internal sealed class WorkspaceChangedFilesProjection : IDisposable
         Interlocked.Exchange(ref _updateQueued, 0);
         if (_disposed) return;
 
-        var snapshot = _recorder.GetSnapshot();
-        while (_position < snapshot.Count)
+        var pendingChanges = _recorder.GetSnapshot(_position);
+        for (int i = 0; i < pendingChanges.Count; i++)
         {
-            FileChange change = snapshot[_position++];
+            FileChange change = pendingChanges[i];
+            _position++;
             int index = FindPath(change.FilePath);
             if (index < 0)
             {

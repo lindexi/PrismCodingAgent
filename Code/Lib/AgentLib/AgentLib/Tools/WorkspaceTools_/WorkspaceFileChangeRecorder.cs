@@ -9,12 +9,23 @@ public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
     /// <summary>有新文件操作登记后触发。</summary>
     public event EventHandler? Changed;
 
-    /// <summary>获取当前记录的独立快照。</summary>
-    public IReadOnlyList<FileChange> GetSnapshot()
+    /// <summary>获取从指定索引开始的记录快照。</summary>
+    /// <param name="startIndex">首次读取传 0，后续读取传已处理的记录数。</param>
+    public IReadOnlyList<FileChange> GetSnapshot(int startIndex = 0)
     {
         lock (_gate)
         {
-            return _changes.ToArray();
+            if (startIndex < 0 || startIndex > _changes.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(startIndex));
+            }
+
+            int count = _changes.Count - startIndex;
+            if (count == 0) return Array.Empty<FileChange>();
+
+            var snapshot = new FileChange[count];
+            _changes.CopyTo(startIndex, snapshot, 0, count);
+            return snapshot;
         }
     }
 
