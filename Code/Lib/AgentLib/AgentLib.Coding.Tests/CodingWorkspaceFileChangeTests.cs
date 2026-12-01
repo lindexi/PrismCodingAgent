@@ -53,10 +53,9 @@ public sealed class CodingWorkspaceFileChangeTests
         await using var agent = new CodingAgent();
 
         await RunTurnAsync("Create the file and delegate an edit");
-        var cache = await agent.GetWorkspaceCacheAsync(CreateContext(), CancellationToken.None);
         await RunTurnAsync("Overwrite the file");
 
-        var changes = cache!.FileChanges!.GetSnapshot();
+        var changes = agent.FileChangeRecorder.GetSnapshot();
         CollectionAssert.AreEqual(new[]
         {
             (path, (string?)null, "before"),

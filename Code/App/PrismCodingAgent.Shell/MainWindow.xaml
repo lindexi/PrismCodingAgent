@@ -323,38 +323,6 @@
         <converters:WriteFileContentConverter x:Key="WriteFilePreview" />
         <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
         <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
-        <DataTemplate x:Key="ReplacementDiff" DataType="{x:Type converters:ReplacementDiff}">
-            <StackPanel>
-                <TextBlock Text="{Binding FilePath}" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
-                <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
-                <Border Background="#FFEBE9" Padding="8,3">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding RemovedText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <DockPanel TextElement.Foreground="#82071E">
-                        <TextBlock Text="−" Width="24" />
-                        <TextBlock Text="{Binding RemovedText}" FontFamily="Consolas" TextWrapping="Wrap" />
-                    </DockPanel>
-                </Border>
-                <Border Background="#DAFBE1" Padding="8,3">
-                    <Border.Style>
-                        <Style TargetType="Border">
-                            <Style.Triggers>
-                                <DataTrigger Binding="{Binding AddedText}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </Border.Style>
-                    <DockPanel TextElement.Foreground="#116329">
-                        <TextBlock Text="+" Width="24" />
-                        <TextBlock Text="{Binding AddedText}" FontFamily="Consolas" TextWrapping="Wrap" />
-                    </DockPanel>
-                </Border>
-            </StackPanel>
-        </DataTemplate>
         <views:ChatMessageItemTemplateSelector x:Key="MessageParts" ImageItemTemplate="{StaticResource MessageImage}"
                                                ApprovalToolItemTemplate="{StaticResource MessageApproval}"
                                                TextItemTemplate="{StaticResource MessageText}"

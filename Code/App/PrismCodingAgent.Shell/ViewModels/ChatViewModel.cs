@@ -10,6 +10,7 @@ using System.Windows.Input;
 using AgentLib;
 using AgentLib.Coding;
 using AgentLib.Model;
+using FileChange = AgentLib.Tools.WorkspaceFileChangeRecorder.FileChange;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Abilities;
 using PrismCodingAgent.CodingShell.Infrastructure;
@@ -30,6 +31,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private readonly CodingWorkspaceController? _workspaceController;
     private readonly AbilityCatalog? _abilityCatalog;
     private readonly CodingWorkTaskRuntime? _runtime;
+    private readonly WorkspaceChangedFilesProjection? _changedFiles;
     private string _modelStatusText;
     private CopilotChatSession? _subscribedSession;
     private LanguageModelOptionViewModel? _selectedModel;
@@ -150,7 +152,11 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         )
     {
         _runtime = runtime;
+        _changedFiles = new WorkspaceChangedFilesProjection(runtime.CodingAgent.FileChangeRecorder);
     }
+
+    /// <summary>获取按最近写入顺序排列的文件变更。</summary>
+    public ReadOnlyObservableCollection<FileChange>? ChangedFiles => _changedFiles?.Changes;
 
     /// <summary>
     /// 获取是否仅有预设欢迎信息，尚无实际对话。
@@ -625,6 +631,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             _abilityCatalog.Changed -= OnAbilityCatalogChanged;
         }
 
+        _changedFiles?.Dispose();
         Lang.Current.PropertyChanged -= OnLanguageChanged;
         DetachSession();
         ClearMessages();

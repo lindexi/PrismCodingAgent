@@ -4,6 +4,7 @@
              xmlns:converters="using:PrismCodingAgent.CodingShell.Converters"
              xmlns:avaloniaConverters="using:Avalonia.Data.Converters"
              xmlns:model="using:AgentLib.Model"
+             xmlns:tools="using:AgentLib.Tools"
              xmlns:views="using:PrismCodingAgent.CodingShell.Views"
              xmlns:vm="clr-namespace:PrismCodingAgent.CodingShell.ViewModels"
              x:Class="PrismCodingAgent.CodingShell.Views.ChatView"
@@ -13,6 +14,7 @@
         <converters:WriteFileContentConverter x:Key="WriteFilePreview" />
         <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
         <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
+        <converters:WorkspaceFileChangePreviewConverter x:Key="WorkspaceFileChangePreview" />
         <DataTemplate x:Key="MessageToolHeader" x:DataType="model:CopilotChatToolItem">
             <Grid ColumnDefinitions="Auto,*,Auto"
                   ColumnSpacing="8"
@@ -34,8 +36,10 @@
         </DataTemplate>
         <DataTemplate x:Key="ReplacementDiff" x:DataType="converters:ReplacementDiff">
             <StackPanel>
-                <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap" />
-                <TextBlock Classes="ReplacementExplanation" Text="{Binding Explanation}" TextWrapping="Wrap" />
+                <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap"
+                           IsVisible="{Binding FilePath, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
+                <TextBlock Classes="ReplacementExplanation" Text="{Binding Explanation}" TextWrapping="Wrap"
+                           IsVisible="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
                 <Border Background="#FFEBE9" Padding="8,3"
                         IsVisible="{Binding RemovedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
                     <Grid ColumnDefinitions="24,*">
@@ -655,9 +659,32 @@
                                 Content="{Binding AddImageText, Source={x:Static localizations:Lang.Current}}"
                                 Click="AddImageButton_OnClick" />
                     </StackPanel>
-                    <TextBox Grid.Row="1" Grid.ColumnSpan="3" x:Name="MessageInputTextBox"
-                             Classes="ComposerInput" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
-                             PlaceholderText="{Binding MessageInputPlaceholder, Source={x:Static localizations:Lang.Current}}" />
+                    <StackPanel Grid.Row="1" Grid.ColumnSpan="3" Spacing="8">
+                        <Expander Header="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
+                            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                                <ItemsControl ItemsSource="{Binding ChangedFiles}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
+                                            <views:DeferredExpander Margin="0,0,0,6" Header="{Binding FilePath}"
+                                                                    Details="{Binding}" ToolTip.Tip="{Binding FilePath}">
+                                                <views:DeferredExpander.DetailsTemplate>
+                                                    <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
+                                                        <Border Classes="ToolPanel">
+                                                            <ItemsControl ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
+                                                                          ItemTemplate="{StaticResource ReplacementDiff}" />
+                                                        </Border>
+                                                    </DataTemplate>
+                                                </views:DeferredExpander.DetailsTemplate>
+                                            </views:DeferredExpander>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </ScrollViewer>
+                        </Expander>
+                        <TextBox x:Name="MessageInputTextBox"
+                                 Classes="ComposerInput" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
+                                 PlaceholderText="{Binding MessageInputPlaceholder, Source={x:Static localizations:Lang.Current}}" />
+                    </StackPanel>
                     <TextBlock Grid.Row="2" Grid.Column="1"
                                Text="{Binding InputShortcutText, Source={x:Static localizations:Lang.Current}}"
                                Classes="Subtitle" Margin="12,0" VerticalAlignment="Center"

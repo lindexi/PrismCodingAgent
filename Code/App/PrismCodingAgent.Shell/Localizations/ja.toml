@@ -216,6 +216,7 @@ ChatDotNetRunDescription = ".NET プロジェクトの実行を許可します�
 ChatResponsesApiDescription = "Responses API を使用してモデルと通信します。"
 SessionWorkspaceText = "作業パス："
 ChatTitle = "コーディングアシスタント"
+WorkspaceChangedFilesText = "ワークスペース内のファイル変更"
 ChatDescription = "セッション、ワークスペース、モデルへの送信機能は、今後の段階で実装されます。"
 MessageInputPlaceholder = "実行したいタスクを説明するか、続けて質問してください…"
 ProgrammingAbilityText = "コーディング"

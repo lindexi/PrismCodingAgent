@@ -216,6 +216,7 @@ ChatDotNetRunDescription = "Разрешить запуск проектов .NE
 ChatResponsesApiDescription = "Использовать Responses API для взаимодействия с моделью."
 SessionWorkspaceText = "Рабочий путь: "
 ChatTitle = "Помощник по программированию"
+WorkspaceChangedFilesText = "Изменения файлов в рабочем пространстве"
 ChatDescription = "Возможности сеансов, рабочего пространства и отправки запросов моделям будут подключены на следующих этапах."
 MessageInputPlaceholder = "Опишите задачу или задайте уточняющий вопрос…"
 ProgrammingAbilityText = "Программирование"

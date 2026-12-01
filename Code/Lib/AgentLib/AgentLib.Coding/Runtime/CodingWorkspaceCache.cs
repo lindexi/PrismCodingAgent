@@ -45,8 +45,6 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
 
     public WorkspaceToolProvider? WorkspaceTools { get; private init; }
 
-    internal WorkspaceFileChangeRecorder? FileChanges { get; private init; }
-
     public DotNetCliTools? DotNetCliTools { get; private init; }
 
     public DotNetApiTools? DotNetApiTools { get; private init; }
@@ -84,7 +82,8 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
 
     public static CodingWorkspaceCache Create(
         string workspacePath,
-        string languageServerCommand)
+        string languageServerCommand,
+        IWorkspaceFileChangeRecorder? fileChangeRecorder = null)
     {
         if (string.IsNullOrWhiteSpace(workspacePath))
         {
@@ -102,10 +101,9 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
             throw new DirectoryNotFoundException($"指定的代码工作区不存在: {fullWorkspacePath}");
         }
 
-        var fileChanges = new WorkspaceFileChangeRecorder();
         var workspaceTools = new WorkspaceToolProvider
         {
-            FileChangeRecorder = fileChanges,
+            FileChangeRecorder = fileChangeRecorder,
             AllowReadingOutsideWorkspace = true,
             WorkspacePath = fullWorkspacePath,
         };
@@ -129,7 +127,6 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
         return new CodingWorkspaceCache(fullWorkspacePath, registrations, roslynTools)
         {
             WorkspaceTools = workspaceTools,
-            FileChanges = fileChanges,
             DotNetCliTools = dotNetCliTools,
             DotNetApiTools = dotNetApiTools,
             ContentTools = contentTools,

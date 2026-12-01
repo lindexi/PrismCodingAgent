@@ -181,6 +181,9 @@ public sealed class CodingAgent : IAsyncDisposable
     public Task<bool> StopLanguageServerAsync() =>
         _workspaceCache?.StopLanguageServerAsync() ?? Task.FromResult(false);
 
+    /// <summary>获取此代理使用的工作区文件变更记录器。</summary>
+    public WorkspaceFileChangeRecorder FileChangeRecorder { get; } = new();
+
     internal async Task<CodingWorkspaceCache?> GetWorkspaceCacheAsync
     (
         CodingRunContext context,
@@ -202,7 +205,8 @@ public sealed class CodingAgent : IAsyncDisposable
                 : CodingWorkspaceCache.Create
                 (
                     normalizedPath,
-                    _languageServerCommand
+                    _languageServerCommand,
+                    FileChangeRecorder
                 );
             CodingWorkspaceCache? previous = _workspaceCache;
             _workspaceCache = replacement;

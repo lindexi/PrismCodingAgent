@@ -6,6 +6,9 @@ public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
     private readonly object _gate = new();
     private readonly List<FileChange> _changes = [];
 
+    /// <summary>有新文件操作登记后触发。</summary>
+    public event EventHandler? Changed;
+
     /// <summary>获取当前记录的独立快照。</summary>
     public IReadOnlyList<FileChange> GetSnapshot()
     {
@@ -30,6 +33,7 @@ public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
         {
             _changes.Add(change);
         }
+        Changed?.Invoke(this, EventArgs.Empty);
     }
 
     public abstract record FileChange(string FilePath);

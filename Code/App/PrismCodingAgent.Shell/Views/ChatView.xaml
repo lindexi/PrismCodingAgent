@@ -2,8 +2,10 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
+             xmlns:converters="clr-namespace:PrismCodingAgent.CodingShell.Converters"
              xmlns:views="clr-namespace:PrismCodingAgent.CodingShell.Views">
     <UserControl.Resources>
+        <converters:WorkspaceFileChangePreviewConverter x:Key="WorkspaceFileChangePreview" />
         <Style TargetType="CheckBox" BasedOn="{StaticResource ComposerOption}" />
         <Style TargetType="ComboBox" BasedOn="{StaticResource ChatComboBox}" />
         <Style TargetType="Button" BasedOn="{StaticResource ShellSecondaryButton}" />
@@ -41,6 +43,28 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
+                <Expander Header="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8">
+                    <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                        <ItemsControl ItemsSource="{Binding ChangedFiles}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <views:DeferredExpander Margin="0,0,0,6" Header="{Binding FilePath}"
+                                                            Details="{Binding}" ToolTip="{Binding FilePath}"
+                                                            HorizontalContentAlignment="Stretch"
+                                                            Template="{StaticResource ToolAgentExpanderTemplate}">
+                                        <views:DeferredExpander.DetailsTemplate>
+                                            <DataTemplate>
+                                                <ItemsControl Margin="8,6"
+                                                              ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
+                                                              ItemTemplate="{StaticResource ReplacementDiff}" />
+                                            </DataTemplate>
+                                        </views:DeferredExpander.DetailsTemplate>
+                                    </views:DeferredExpander>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </Expander>
                 <TextBox x:Name="MessageInputTextBox" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" FontSize="14"
                          Padding="0,10,2,2" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Top"
