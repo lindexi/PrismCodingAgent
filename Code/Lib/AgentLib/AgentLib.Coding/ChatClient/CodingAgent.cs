@@ -70,7 +70,8 @@ public sealed class CodingAgent : IAsyncDisposable
         var delegation = new CodingSubAgentTools(this, context, workspaceCache, prompts);
         return await RunAsync
         (
-            context, runContents, workspaceContext.WithTool(delegation.CreateRegistration()),
+            context, runContents, workspaceContext.WithTool(delegation.CreateCodingRegistration())
+                .WithTool(delegation.CreateThinkingRegistration()),
             prompts, cancellationToken
         ).ConfigureAwait(false);
     }

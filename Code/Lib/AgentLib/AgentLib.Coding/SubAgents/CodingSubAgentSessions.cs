@@ -9,6 +9,7 @@ namespace AgentLib.Coding.SubAgents;
 internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
 {
     private const string SessionsKey = "AgentLib.Coding.SubAgentSessions";
+    private const string ThinkingSessionsKey = "AgentLib.Coding.ThinkingSubAgentSessions";
     private readonly Dictionary<string, CopilotChatSession> _sessions = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
     private readonly ChatClientAgent _serializationAgent;
@@ -18,16 +19,19 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
         _serializationAgent = new ChatClientAgent(chatClient);
     }
 
-    internal static string[] ListNames(CopilotChatSession parent)
+    internal static string[] ListNames(CopilotChatSession parent) =>
+        ReadNames(parent, SessionsKey).Union(ReadNames(parent, ThinkingSessionsKey), StringComparer.Ordinal)
+            .OrderBy(name => name, StringComparer.Ordinal).ToArray();
+
+    private static IEnumerable<string> ReadNames(CopilotChatSession parent, string indexKey)
     {
-        parent.AdditionalInfo.TryGetValue(SessionsKey, out ISessionAdditionalInfo? value);
-        IEnumerable<string> names = value switch
+        parent.AdditionalInfo.TryGetValue(indexKey, out ISessionAdditionalInfo? value);
+        return value switch
         {
             CodingSubAgentSessions sessions => sessions._paths.Keys,
             JsonSessionAdditionalInfo json => ReadIndex(json).Where(item => ReadPath(item) is not null).Select(item => item.Name),
             _ => [],
         };
-        return names.OrderBy(name => name, StringComparer.Ordinal).ToArray();
     }
 
     private static IEnumerable<JsonProperty> ReadIndex(JsonSessionAdditionalInfo json) =>
@@ -37,12 +41,13 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
         item.Value.ValueKind == JsonValueKind.String ? item.Value.GetString() : null;
 
     internal static async Task<CopilotChatSession> GetOrCreateSessionAsync(CopilotChatSession parent,
-        IChatClient chatClient, string? name, CancellationToken cancellationToken)
+        IChatClient chatClient, string modelPurpose, string? name, CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(name)) return parent.CreateSubSession();
 
+        string indexKey = modelPurpose == CodingModelPurposes.CodeWriting ? SessionsKey : ThinkingSessionsKey;
         List<(string Name, JsonValueKind Kind)>? invalidEntries = null;
-        parent.AdditionalInfo.TryGetValue(SessionsKey, out ISessionAdditionalInfo? value);
+        parent.AdditionalInfo.TryGetValue(indexKey, out ISessionAdditionalInfo? value);
         if (value is not CodingSubAgentSessions)
         {
             var restored = new CodingSubAgentSessions(chatClient);
@@ -56,7 +61,7 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
                         (invalidEntries ??= []).Add((item.Name, item.Value.ValueKind));
                 }
             }
-            parent.AdditionalInfo.Set(SessionsKey, restored);
+            parent.AdditionalInfo.Set(indexKey, restored);
             value = restored;
         }
 
@@ -82,7 +87,7 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
             foreach (var (entryName, kind) in invalidEntries)
             {
                 await parent.Logger.TryLogDiagnosticAsync("[CodingSubAgentSessions][Restore]",
-                    $"忽略非字符串的子代理会话路径。SessionId={parent.SessionId:N}, IndexKey={SessionsKey}, EntryName={entryName}, JsonValueKind={kind}")
+                    $"忽略非字符串的子代理会话路径。SessionId={parent.SessionId:N}, IndexKey={indexKey}, EntryName={entryName}, JsonValueKind={kind}")
                     .ConfigureAwait(false);
             }
         }

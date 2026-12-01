@@ -35,11 +35,13 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
-    [DataRow(true, 2)]
-    [DataRow(false, 0)]
-    public async Task DelegationShouldUseConfiguredModelOnlyForChildRequests(bool configureChildModel, int expectedChildCalls)
+    [DataRow(false, true, 2)]
+    [DataRow(false, false, 0)]
+    [DataRow(true, true, 2)]
+    [DataRow(true, false, 0)]
+    public async Task DelegationShouldUseConfiguredModelOnlyForChildRequests(bool thinking, bool configureChildModel, int expectedChildCalls)
     {
-        var scenario = new Scenario();
+        var scenario = new Scenario(useThinking: thinking);
         await using var agent = new CodingAgent();
 
         var run = await scenario.StartAsync(agent, configureChildModel: configureChildModel);
@@ -68,17 +70,48 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
-    public async Task DelegationShouldRegisterWorkspaceToolsForTheChildSession()
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task DelegationShouldRegisterWorkspaceToolsForTheChildSession(bool thinking)
     {
         var workspace = Directory.CreateDirectory(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
         var parentSession = new CopilotChatSession(CreateStorage());
         var toolSource = new SessionRecordingToolSource();
         await using var agent = new CodingAgent(new CodingAgentOptions { AdditionalToolSources = [toolSource] });
 
-        var run = await new Scenario().StartAsync(agent, session: parentSession, workspacePath: workspace.FullName);
+        var run = await new Scenario(useThinking: thinking).StartAsync(agent, session: parentSession, workspacePath: workspace.FullName);
         await run.CompletionTask;
 
         Assert.AreEqual(2, toolSource.Sessions.Distinct().Count());
+    }
+
+    [TestMethod]
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task SameNameDoesNotShareHistoryBetweenCodingAndThinking(bool useThinking)
+    {
+        var session = new CopilotChatSession(CreateStorage());
+        await using var agent = new CodingAgent();
+        var firstRun = await new Scenario(useThinking: !useThinking).StartAsync(agent, session: session);
+        await firstRun.CompletionTask;
+        var scenario = new Scenario(useThinking: useThinking);
+
+        var secondRun = await scenario.StartAsync(agent, session: session);
+        await secondRun.CompletionTask;
+
+        Assert.AreEqual((useThinking, 1), (scenario.HasThinkingPrompt, scenario.ChildUserMessageCount));
+    }
+
+    [TestMethod]
+    public async Task CodingDelegationDoesNotUseTheReasoningPurposeModel()
+    {
+        var scenario = new Scenario();
+        await using var agent = new CodingAgent();
+
+        var run = await scenario.StartAsync(agent, configureChildModel: true, configuredPurpose: ModelPurposes.Reasoning);
+        await run.CompletionTask;
+
+        Assert.AreEqual(("submitted", 0), (scenario.ParentResult, scenario.DedicatedModelCalls));
     }
 
     [TestMethod]
@@ -500,7 +533,7 @@ public sealed class CodingSubAgentOutputTests
     }
 
     private sealed class Scenario(bool pause = false, bool retry = false, bool fallback = false,
-        int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false)
+        int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false, bool useThinking = false)
     {
         public CopilotChatMessage Message { get; } = CopilotChatMessage.CreateAssistant(CopilotChatMessage.PlaceholderContent, false);
         public TaskCompletionSource StreamPaused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -512,6 +545,8 @@ public sealed class CodingSubAgentOutputTests
         public ChatMessage? FirstChildUserMessage { get; private set; }
         public ReasoningEffort? ChildReasoningEffort { get; private set; }
         public ReasoningEffort? ParentReasoningEffort { get; private set; }
+        public bool HasThinkingPrompt { get; private set; }
+        public int ChildUserMessageCount { get; private set; }
         private int _parentCalls;
 
         private string? _childName = "worker";
@@ -520,7 +555,7 @@ public sealed class CodingSubAgentOutputTests
         public Task<ICodingAgentRunResult> StartAsync(CodingAgent agent, CancellationToken cancellationToken = default,
             CopilotChatSession? session = null, string? childName = "worker", string? workspacePath = null,
             string[]? imageFilePaths = null, bool configureChildModel = false, string? parentModelId = null,
-            ReasoningEffort? reasoningEffort = null, ReasoningEffort? childEffort = null)
+            ReasoningEffort? reasoningEffort = null, ReasoningEffort? childEffort = null, string? configuredPurpose = null)
         {
             _childName = childName;
             _imageFilePaths = imageFilePaths;
@@ -534,7 +569,8 @@ public sealed class CodingSubAgentOutputTests
                 {
                     if (configureChildModel && _parentCalls == 0)
                     {
-                        endpointManager.SetModelForPurpose(CodingModelPurposes.CodeWriting, "Fake", childEffort);
+                        endpointManager.SetModelForPurpose(configuredPurpose ?? (useThinking ? ModelPurposes.Reasoning : CodingModelPurposes.CodeWriting),
+                            "Fake", childEffort);
                     }
                     return RespondAsync(messages.ToArray(), options, ct);
                 },
@@ -582,8 +618,9 @@ public sealed class CodingSubAgentOutputTests
                     {
                         arguments["imageFilePaths"] = System.Text.Json.JsonSerializer.SerializeToElement(_imageFilePaths);
                     }
+                    string toolName = useThinking ? "InvokeThinkingSubAgent" : "InvokeCodingSubAgent";
                     yield return new ChatResponseUpdate(ChatRole.Assistant,
-                        [new FunctionCallContent("parent-" + _parentCalls, "InvokeCodingSubAgent", arguments)])
+                        [new FunctionCallContent("parent-" + _parentCalls, toolName, arguments)])
                     { FinishReason = ChatFinishReason.ToolCalls };
                 }
                 else if (listSubAgents && _parentCalls == delegations + 1)
@@ -597,6 +634,9 @@ public sealed class CodingSubAgentOutputTests
                 yield break;
             }
 
+            HasThinkingPrompt = messages.Any(message => message.Role == ChatRole.System
+                && message.Text.Contains("你是思考子智能体", StringComparison.Ordinal));
+            ChildUserMessageCount = messages.Count(message => message.Role == ChatRole.User);
             ChildReasoningEffort = options?.Reasoning?.Effort;
             if (messages.Last().Role == ChatRole.Tool)
             {
