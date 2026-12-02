@@ -214,6 +214,83 @@ public sealed class CodingChatContinuationTests
         Assert.IsFalse(manager.IsChatting);
     }
 
+    [TestMethod]
+    [Timeout(10000)]
+    [DataRow(true, true)]
+    [DataRow(true, false)]
+    [DataRow(false, false)]
+    public async Task StoppedRunShouldOfferRetryOnlyForUserStop(bool userStop, bool initialOutput)
+    {
+        var started = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var requests = new List<ChatMessage[]>();
+        var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (messages, _, cancellationToken) =>
+            {
+                requests.Add(messages.ToArray());
+                return RespondToStopAsync(requests.Count == 1, cancellationToken);
+            },
+        };
+        var manager = CreateManager();
+        var model = new FakeLanguageModel(client)
+        {
+            ModelDefinition = new ModelDefinition { Provider = "fake", ModelId = "fake", ModelName = "Fake" },
+        };
+        manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
+        await using var agent = new CodingAgent();
+        var runner = new CodingAgentChatRunner(manager, agent);
+        var controller = CodingWorkTaskControllerTestFactory.CreateApplication(manager, new SessionStore(), runner,
+            workspaceController: null, codingAgent: agent);
+        using var viewModel = new ChatViewModel(manager, controller, "test");
+        using var callerCancellation = new CancellationTokenSource();
+        var session = manager.SelectedSession;
+        Task send = controller.SendMessageAsync([new TextContent("original user")],
+            new CodingChatRunOptions { EnableAutomaticCompression = false, LanguageTag = "en" },
+            cancellationToken: callerCancellation.Token);
+        await started.Task;
+
+        if (userStop)
+        {
+            await controller.StopActiveRunByUserAsync();
+        }
+        else
+        {
+            callerCancellation.Cancel();
+        }
+        await Assert.ThrowsAsync<OperationCanceledException>(() => send);
+
+        var notice = (NoticeItemViewModel)viewModel.Messages.Last();
+        Assert.AreEqual(userStop, notice.HasContinuation);
+        Assert.AreEqual(userStop, notice.RetryCommand?.CanExecute(notice.Notice));
+        if (userStop)
+        {
+            var assistant = session.ChatMessages.Last();
+            var entries = session.Entries.ToArray();
+            await ((SimpleAsyncCommand<CopilotChatNotice>)notice.RetryCommand!).ExecuteAsync(notice.Notice);
+
+            Assert.HasCount(2, requests);
+            CollectionAssert.AreEqual(new[] { "original user" }, requests[1]
+                .Where(message => message.Role == ChatRole.User).Select(message => message.Text).ToArray());
+            Assert.AreEqual(initialOutput ? "AB" : "B", assistant.Content);
+            CollectionAssert.AreEqual(entries, session.Entries.ToArray());
+        }
+
+        async IAsyncEnumerable<ChatResponseUpdate> RespondToStopAsync(bool firstRequest,
+            [EnumeratorCancellation] CancellationToken cancellationToken)
+        {
+            if (firstRequest)
+            {
+                if (initialOutput)
+                {
+                    yield return new ChatResponseUpdate(ChatRole.Assistant, [new TextContent("A")]);
+                }
+                started.SetResult();
+                await Task.Delay(Timeout.InfiniteTimeSpan, cancellationToken);
+            }
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [new TextContent("B")]);
+        }
+    }
+
     private sealed class SessionStore : ICodingChatSessionStore
     {
         public string? LastSavedAssistantContent { get; private set; }

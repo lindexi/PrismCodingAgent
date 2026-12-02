@@ -63,6 +63,7 @@ internal sealed class CodingWorkTaskController
     private Guid? _workTaskId;
     private string? _workTaskName;
     private CancellationTokenSource? _activeOperationCancellationTokenSource;
+    private CancellationToken? _userStoppedRunToken;
     private CodingWorkTaskOperationState _operationState;
     private TaskCompletionSource? _operationCompletion;
     private FailedChatRun? _failedChatRun;
@@ -577,7 +578,12 @@ internal sealed class CodingWorkTaskController
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             runException = exception;
-            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.RunStopped));
+            var notice = new CopilotChatNotice(Lang.Current.RunStopped);
+            if (_userStoppedRunToken == cancellationToken)
+            {
+                RegisterChatContinuation(notice, toolContext, chatRunner, assistantMessage);
+            }
+            await session.AddEntryAsync(notice);
             await LogOperationFailureAsync(session, "运行", "运行已取消。", exception);
             throw;
         }
@@ -586,12 +592,8 @@ internal sealed class CodingWorkTaskController
             runException = exception;
             var notice = new CopilotChatNotice(
                 Localizations.Lang.Format(Lang.Current.RunFailed, exception.Message), CopilotChatNoticeLevel.Error);
-            if (_operationState == CodingWorkTaskOperationState.Running
-                && chatRunner is CodingAgentChatRunner { FailedAssistantMessage: { } assistant } codingRunner
-                && session.AgentSession is not null)
-            {
-                _failedChatRun = new FailedChatRun(notice, toolContext, codingRunner, assistant);
-            }
+            RegisterChatContinuation(notice, toolContext, chatRunner,
+                (chatRunner as CodingAgentChatRunner)?.FailedAssistantMessage);
             await session.AddEntryAsync(notice);
             await LogOperationFailureAsync
             (
@@ -622,6 +624,17 @@ internal sealed class CodingWorkTaskController
                 await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveSession]", "保存会话失败。", saveException);
             }
 
+        }
+    }
+
+    private void RegisterChatContinuation(CopilotChatNotice notice, CodingToolContext toolContext,
+        ICodingChatRunner chatRunner, CopilotChatMessage? assistant)
+    {
+        if (_operationState == CodingWorkTaskOperationState.Running
+            && chatRunner is CodingAgentChatRunner codingRunner
+            && assistant is not null && toolContext.Session.AgentSession is not null)
+        {
+            _failedChatRun = new FailedChatRun(notice, toolContext, codingRunner, assistant);
         }
     }
 
@@ -815,6 +828,7 @@ internal sealed class CodingWorkTaskController
 
     public async Task StopActiveRunByUserAsync()
     {
+        CancellationTokenSource? cancellation = _activeOperationCancellationTokenSource;
         CopilotChatSession session = _chatManager.SelectedSession;
         await _chatManager.ChatLogger.LogDiagnosticAsync
         (
@@ -822,7 +836,14 @@ internal sealed class CodingWorkTaskController
             "停止",
             $"用户请求停止运行。状态={_operationState}；循环活动={IsLoopActive}；活动取消源存在={_activeOperationCancellationTokenSource is not null}；活动取消源已取消={_activeOperationCancellationTokenSource?.IsCancellationRequested == true}。"
         );
-        StopActiveRun();
+        if (cancellation is null || !ReferenceEquals(cancellation, _activeOperationCancellationTokenSource)
+            || cancellation.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _userStoppedRunToken = cancellation.Token;
+        cancellation.Cancel();
     }
 
     public void StopActiveRun()
@@ -916,6 +937,10 @@ internal sealed class CodingWorkTaskController
             _operationCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         }
         _operationState = state;
+        if (state == CodingWorkTaskOperationState.Idle)
+        {
+            _userStoppedRunToken = null;
+        }
         try
         {
             OnStateChanged();
