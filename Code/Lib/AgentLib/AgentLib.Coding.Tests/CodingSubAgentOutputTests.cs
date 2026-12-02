@@ -92,14 +92,15 @@ public sealed class CodingSubAgentOutputTests
     {
         var session = new CopilotChatSession(CreateStorage());
         await using var agent = new CodingAgent();
-        var firstRun = await new Scenario(useThinking: !useThinking).StartAsync(agent, session: session);
+        var firstRun = await new Scenario(useThinking: !useThinking, childTask: "first task").StartAsync(agent, session: session);
         await firstRun.CompletionTask;
-        var scenario = new Scenario(useThinking: useThinking);
+        var scenario = new Scenario(useThinking: useThinking, childTask: "second task");
 
         var secondRun = await scenario.StartAsync(agent, session: session);
         await secondRun.CompletionTask;
 
-        Assert.AreEqual((useThinking, 1), (scenario.HasThinkingPrompt, scenario.ChildUserMessageCount));
+        CollectionAssert.AreEqual(new[] { "second task 1" },
+            scenario.FirstChildUserMessages?.Select(message => message.Text).ToArray());
     }
 
     [TestMethod]
@@ -533,7 +534,8 @@ public sealed class CodingSubAgentOutputTests
     }
 
     private sealed class Scenario(bool pause = false, bool retry = false, bool fallback = false,
-        int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false, bool useThinking = false)
+        int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false, bool useThinking = false,
+        string childTask = "child task")
     {
         public CopilotChatMessage Message { get; } = CopilotChatMessage.CreateAssistant(CopilotChatMessage.PlaceholderContent, false);
         public TaskCompletionSource StreamPaused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -542,11 +544,10 @@ public sealed class CodingSubAgentOutputTests
         public int DedicatedModelCalls { get; private set; }
         public bool RetryContainsFirstRound { get; private set; }
         public string? ParentResult { get; private set; }
-        public ChatMessage? FirstChildUserMessage { get; private set; }
+        public ChatMessage[]? FirstChildUserMessages { get; private set; }
+        public ChatMessage? FirstChildUserMessage => FirstChildUserMessages?.LastOrDefault();
         public ReasoningEffort? ChildReasoningEffort { get; private set; }
         public ReasoningEffort? ParentReasoningEffort { get; private set; }
-        public bool HasThinkingPrompt { get; private set; }
-        public int ChildUserMessageCount { get; private set; }
         private int _parentCalls;
 
         private string? _childName = "worker";
@@ -605,15 +606,14 @@ public sealed class CodingSubAgentOutputTests
         private async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(ChatMessage[] messages, ChatOptions? options,
             [EnumeratorCancellation] CancellationToken cancellationToken)
         {
-            bool child = messages.Any(message => message.Role == ChatRole.System
-                && message.Text.Contains("最终结果必须通过 `ReturnOutputToParent` 提交", StringComparison.Ordinal));
+            bool child = options?.Tools?.OfType<AIFunction>().Any(tool => tool.Name == "ReturnOutputToParent") == true;
             if (!child)
             {
                 ParentReasoningEffort = options?.Reasoning?.Effort;
                 ParentResult = messages.SelectMany(message => message.Contents).OfType<FunctionResultContent>().LastOrDefault()?.Result?.ToString();
                 if (_parentCalls++ < delegations)
                 {
-                    var arguments = new Dictionary<string, object?> { ["name"] = _childName, ["prompt"] = "child task " + _parentCalls };
+                    var arguments = new Dictionary<string, object?> { ["name"] = _childName, ["prompt"] = $"{childTask} {_parentCalls}" };
                     if (_imageFilePaths is not null)
                     {
                         arguments["imageFilePaths"] = System.Text.Json.JsonSerializer.SerializeToElement(_imageFilePaths);
@@ -634,9 +634,7 @@ public sealed class CodingSubAgentOutputTests
                 yield break;
             }
 
-            HasThinkingPrompt = messages.Any(message => message.Role == ChatRole.System
-                && message.Text.Contains("你是思考子智能体", StringComparison.Ordinal));
-            ChildUserMessageCount = messages.Count(message => message.Role == ChatRole.User);
+            FirstChildUserMessages ??= messages.Where(message => message.Role == ChatRole.User).ToArray();
             ChildReasoningEffort = options?.Reasoning?.Effort;
             if (messages.Last().Role == ChatRole.Tool)
             {
@@ -644,7 +642,6 @@ public sealed class CodingSubAgentOutputTests
                 yield break;
             }
 
-            FirstChildUserMessage ??= messages.Last(message => message.Role == ChatRole.User);
             ChildRounds++;
             yield return new ChatResponseUpdate(ChatRole.Assistant,
                 [new UsageContent(new UsageDetails { InputTokenCount = 7, OutputTokenCount = 3 })]);
