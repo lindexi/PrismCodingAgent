@@ -32,13 +32,13 @@
         <Setter Property="TextWrapping" Value="Wrap" />
         <Setter Property="VerticalContentAlignment" Value="Top" />
     </Style>
-    <Style Selector="TextBox.ChatOutput:focus, TextBox.ChatOutput:focus-visible, TextBox.ChatOutput:focus-within">
+    <Style Selector="TextBox.ChatOutput:focus, TextBox.ChatOutput:focus-visible, TextBox.ChatOutput:focus-within, TextBox.DiffText:focus, TextBox.DiffText:focus-visible, TextBox.DiffText:focus-within">
         <Setter Property="FocusAdorner" Value="{x:Null}" />
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />
     </Style>
-    <Style Selector="TextBox.ChatOutput /template/ Border#PART_BorderElement">
+    <Style Selector="TextBox.ChatOutput /template/ Border#PART_BorderElement, TextBox.DiffText /template/ Border#PART_BorderElement">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="BorderThickness" Value="0" />

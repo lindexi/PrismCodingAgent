@@ -6,6 +6,7 @@ using AgentLib.Core.AgentApiManagers.LanguageModelProviders.Fakes;
 using AgentLib.Model;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.Input.Raw;
@@ -120,6 +121,16 @@ public sealed class BatchReplaceWorkflowTests
         window.MouseMove(end, RawInputModifiers.LeftMouseButton);
         window.MouseUp(end, MouseButton.Left);
         Assert.AreEqual("new", replacement.SelectedText);
+        var textBorder = replacement.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_BorderElement");
+        Assert.AreEqual(Colors.Transparent, ((ISolidColorBrush)textBorder.Background!).Color);
+
+        var viewport = expander.FindAncestorOfType<ScrollContentPresenter>()!;
+        var scrollViewer = viewport.FindAncestorOfType<ScrollViewer>()!;
+        Point titlePosition = title.TranslatePoint(default, viewport)!.Value;
+        scrollViewer.Offset = new Vector(scrollViewer.Offset.X, Math.Max(0, scrollViewer.Offset.Y + titlePosition.Y - 8));
+        window.UpdateLayout();
+        Point visibleTitle = title.TranslatePoint(default, viewport)!.Value;
+        Assert.IsTrue(visibleTitle.Y >= 0 && visibleTitle.Y + title.Bounds.Height <= viewport.Bounds.Height);
 
         using var frame = window.CaptureRenderedFrame() ?? throw new InvalidOperationException("Missing rendered window.");
         string path = Path.Combine(directory, $"batch-replace-{state}.png");
