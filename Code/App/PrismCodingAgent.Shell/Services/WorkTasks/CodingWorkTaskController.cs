@@ -588,7 +588,7 @@ internal sealed class CodingWorkTaskController
                 Localizations.Lang.Format(Lang.Current.RunFailed, exception.Message), CopilotChatNoticeLevel.Error);
             if (_operationState == CodingWorkTaskOperationState.Running
                 && chatRunner is CodingAgentChatRunner { FailedAssistantMessage: { } assistant } codingRunner
-                && assistant.HasContent && session.AgentSession is not null)
+                && session.AgentSession is not null)
             {
                 _failedChatRun = new FailedChatRun(notice, toolContext, codingRunner, assistant);
             }

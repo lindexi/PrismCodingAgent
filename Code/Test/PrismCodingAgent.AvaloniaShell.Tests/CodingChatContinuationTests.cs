@@ -136,16 +136,21 @@ public sealed class CodingChatContinuationTests
 
     [TestMethod]
     [Timeout(10000)]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task RetryCommandShouldContinueOriginalMessageAndPreserveDraft(bool failContinuation)
+    [DataRow(true, false)]
+    [DataRow(true, true)]
+    [DataRow(false, false)]
+    [DataRow(false, true)]
+    public async Task RetryCommandShouldContinueOriginalMessageAndPreserveDraft(bool initialOutput, bool failContinuation)
     {
-        int requests = 0;
+        var requests = new List<ChatMessage[]>();
         var continueCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var client = new FakeChatClient
         {
-            OnGetStreamingResponseAsync = (_, _, cancellationToken) =>
-                RespondAsync(++requests, cancellationToken, continueCompletion.Task, failContinuation),
+            OnGetStreamingResponseAsync = (messages, _, cancellationToken) =>
+            {
+                requests.Add(messages.ToArray());
+                return RespondAsync(requests.Count, cancellationToken, continueCompletion.Task, failContinuation, initialOutput);
+            },
         };
         var manager = CreateManager();
         var model = new FakeLanguageModel(client)
@@ -184,8 +189,9 @@ public sealed class CodingChatContinuationTests
         continueCompletion.SetResult();
         await retry;
 
+        string expectedContent = initialOutput ? "AB" : "B";
         Assert.AreEqual(originalWorkspacePath, session.WorkspacePath);
-        Assert.AreEqual("AB", assistant.Content);
+        Assert.AreEqual(expectedContent, assistant.Content);
         Assert.AreSame(originalSession, session.AgentSession);
         CollectionAssert.AreEqual(originalEntries, session.Entries.Take(originalEntries.Length).ToArray());
         Assert.HasCount(originalEntries.Length + (failContinuation ? 1 : 0), session.Entries);
@@ -197,8 +203,12 @@ public sealed class CodingChatContinuationTests
         Assert.IsFalse(notice.HasContinuation);
         Assert.IsFalse(notice.RetryCommand.CanExecute(notice.Notice));
         Assert.AreSame(notice.RetryCommand, latestNotice.RetryCommand);
-        Assert.AreEqual(2, requests);
-        Assert.AreEqual("AB", store.LastSavedAssistantContent);
+        Assert.HasCount(2, requests);
+        CollectionAssert.AreEqual(new[] { "original user" }, requests[1]
+            .Where(message => message.Role == ChatRole.User).Select(message => message.Text).ToArray());
+        CollectionAssert.AreEqual(initialOutput ? new[] { "A" } : Array.Empty<string>(), requests[1]
+            .Where(message => message.Role == ChatRole.Assistant).Select(message => message.Text).ToArray());
+        Assert.AreEqual(expectedContent, store.LastSavedAssistantContent);
         Assert.AreEqual(2, store.SaveCount);
         CollectionAssert.AreEqual(new[] { assistant.SessionSnapshotId, assistant.SessionSnapshotId }, store.SavedSnapshotIds);
         Assert.IsFalse(manager.IsChatting);
@@ -233,11 +243,15 @@ public sealed class CodingChatContinuationTests
     }
 
     private static async IAsyncEnumerable<ChatResponseUpdate> RespondAsync(int request,
-        [EnumeratorCancellation] CancellationToken cancellationToken, Task? continueCompletion = null, bool failContinuation = false)
+        [EnumeratorCancellation] CancellationToken cancellationToken, Task? continueCompletion = null,
+        bool failContinuation = false, bool initialOutput = true)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (request > 1 && continueCompletion is not null) await continueCompletion.WaitAsync(cancellationToken);
-        yield return new ChatResponseUpdate(ChatRole.Assistant, [new TextContent(request == 1 ? "A" : "B")]);
+        if (request > 1 || initialOutput)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [new TextContent(request == 1 ? "A" : "B")]);
+        }
         await Task.Yield();
         if (request == 1 || (request == 2 && failContinuation))
         {
