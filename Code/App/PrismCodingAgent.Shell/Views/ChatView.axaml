@@ -142,17 +142,14 @@
                                                         </MultiBinding>
                                                     </StackPanel.IsVisible>
                                                     <TextBlock Classes="SecondaryLabel" Text="{Binding ToolInputText, Source={x:Static localizations:Lang.Current}}" />
-                                                    <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
+                                                    <TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True"
+                                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                                 </StackPanel>
                                                 <StackPanel IsVisible="{Binding !!Diffs.Count}" Spacing="6" Margin="0,0,0,6">
-                                                    <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap"
+                                                    <TextBox Text="{Binding Explanation, Mode=OneWay}" IsReadOnly="True"
+                                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap"
                                                                IsVisible="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
                                                     <ItemsControl ItemsSource="{Binding Diffs}" ItemTemplate="{StaticResource ReplacementDiff}">
-                                                        <ItemsControl.Styles>
-                                                            <Style Selector="TextBlock.ReplacementExplanation" x:DataType="converters:ReplacementDiff">
-                                                                <Setter Property="IsVisible" Value="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
-                                                            </Style>
-                                                        </ItemsControl.Styles>
                                                         <ItemsControl.ItemsPanel>
                                                             <ItemsPanelTemplate><StackPanel Spacing="8" /></ItemsPanelTemplate>
                                                         </ItemsControl.ItemsPanel>
@@ -162,7 +159,8 @@
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">
                                             <TextBlock Classes="SecondaryLabel" Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
-                                            <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding OutputText, Mode=OneWay}" IsReadOnly="True"
+                                                     Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
                                 </Border>

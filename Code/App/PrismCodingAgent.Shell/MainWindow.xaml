@@ -386,6 +386,15 @@
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate>
                                 <StackPanel x:Name="BatchReplaceDetails" Margin="8,6">
+                                    <StackPanel.Resources>
+                                        <Style TargetType="TextBox">
+                                            <Setter Property="IsReadOnly" Value="True" />
+                                            <Setter Property="Background" Value="Transparent" />
+                                            <Setter Property="BorderThickness" Value="0" />
+                                            <Setter Property="Padding" Value="0" />
+                                            <Setter Property="TextWrapping" Value="Wrap" />
+                                        </Style>
+                                    </StackPanel.Resources>
                                     <StackPanel DataContext="{Binding InputText, Converter={StaticResource BatchReplaceFilePreview}}">
                                         <StackPanel Margin="0,0,0,6">
                                             <StackPanel.Style>
@@ -398,18 +407,18 @@
                                                 </Style>
                                             </StackPanel.Style>
                                             <TextBlock Text="{Binding ToolInputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                            <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
+                                            <TextBox Text="{Binding RawText, Mode=OneWay}" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" Margin="0,0,0,6">
-                                            <TextBlock.Style>
-                                                <Style TargetType="TextBlock">
+                                        <TextBox Text="{Binding Explanation, Mode=OneWay}" Margin="0,0,0,6">
+                                            <TextBox.Style>
+                                                <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
                                                     <Style.Triggers>
                                                         <DataTrigger Binding="{Binding Explanation}" Value="{x:Null}"><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                                                         <DataTrigger Binding="{Binding Explanation}" Value=""><Setter Property="Visibility" Value="Collapsed" /></DataTrigger>
                                                     </Style.Triggers>
                                                 </Style>
-                                            </TextBlock.Style>
-                                        </TextBlock>
+                                            </TextBox.Style>
+                                        </TextBox>
                                         <ItemsControl ItemsSource="{Binding Diffs}" ItemTemplate="{StaticResource ReplacementDiff}">
                                             <ItemsControl.ItemContainerStyle>
                                                 <Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,0,6" /></Style>
@@ -418,7 +427,7 @@
                                     </StackPanel>
                                     <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
                                         <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                        <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
+                                        <TextBox Text="{Binding OutputText, Mode=OneWay}" />
                                     </StackPanel>
                                 </StackPanel>
                             </DataTemplate>

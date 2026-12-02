@@ -3,8 +3,17 @@
                     xmlns:converters="clr-namespace:PrismCodingAgent.CodingShell.Converters">
     <DataTemplate x:Key="ReplacementDiff" DataType="{x:Type converters:ReplacementDiff}">
         <StackPanel>
-            <TextBlock Text="{Binding FilePath}" TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}" />
-            <TextBlock Text="{Binding Explanation}" TextWrapping="Wrap" />
+            <StackPanel.Resources>
+                <Style TargetType="TextBox">
+                    <Setter Property="IsReadOnly" Value="True" />
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderThickness" Value="0" />
+                    <Setter Property="Padding" Value="0" />
+                    <Setter Property="TextWrapping" Value="Wrap" />
+                </Style>
+            </StackPanel.Resources>
+            <TextBox Text="{Binding FilePath, Mode=OneWay}" Foreground="{DynamicResource TextSecondaryBrush}" />
+            <TextBox Text="{Binding Explanation, Mode=OneWay}" />
             <Border Background="#FFEBE9" Padding="8,3">
                 <Border.Style>
                     <Style TargetType="Border">
@@ -15,7 +24,7 @@
                 </Border.Style>
                 <DockPanel TextElement.Foreground="#82071E">
                     <TextBlock Text="−" Width="24" />
-                    <TextBlock Text="{Binding RemovedText}" FontFamily="Consolas" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding RemovedText, Mode=OneWay}" Foreground="#82071E" FontFamily="Consolas" />
                 </DockPanel>
             </Border>
             <Border Background="#DAFBE1" Padding="8,3">
@@ -28,7 +37,7 @@
                 </Border.Style>
                 <DockPanel TextElement.Foreground="#116329">
                     <TextBlock Text="+" Width="24" />
-                    <TextBlock Text="{Binding AddedText}" FontFamily="Consolas" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding AddedText, Mode=OneWay}" Foreground="#116329" FontFamily="Consolas" />
                 </DockPanel>
             </Border>
         </StackPanel>

@@ -73,8 +73,8 @@ public sealed class WorkspaceChangedFilesTests
         Dispatcher.UIThread.RunJobs();
         session.Window.UpdateLayout();
 
-        var diffLines = file.GetVisualDescendants().OfType<TextBlock>()
-            .Where(t => t.IsEffectivelyVisible && t.Text is "original line" or "updated line")
+        var diffLines = file.GetVisualDescendants().OfType<TextBox>()
+            .Where(t => t.IsEffectivelyVisible && t.IsReadOnly && t.Text is "original line" or "updated line")
             .Select(t => t.Text).ToArray();
         CollectionAssert.AreEqual(new[] { "original line", "updated line" }, diffLines);
         session.Capture("workspace-changes-expanded-single");
