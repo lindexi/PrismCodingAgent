@@ -9,10 +9,6 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 
 internal sealed class WorkspaceChangedFilesProjection : IDisposable
 {
-    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
-        ? StringComparison.OrdinalIgnoreCase
-        : StringComparison.Ordinal;
-
     private readonly WorkspaceFileChangeRecorder _recorder;
     private readonly ObservableCollection<FileChange> _changes = new();
     private int _position;
@@ -53,28 +49,10 @@ internal sealed class WorkspaceChangedFilesProjection : IDisposable
 
         var pendingChanges = _recorder.GetSnapshot(_position);
         _position += pendingChanges.Count;
-        for (int i = 0; i < pendingChanges.Count; i++)
+        foreach (FileChange change in pendingChanges)
         {
-            FileChange change = pendingChanges[i];
-            int index = FindPath(change.FilePath);
-            if (index < 0)
-            {
-                _changes.Insert(0, change);
-                continue;
-            }
-
-            _changes[index] = change;
-            if (index > 0) _changes.Move(index, 0);
+            _changes.Add(change);
         }
-    }
-
-    private int FindPath(string path)
-    {
-        for (int i = 0; i < _changes.Count; i++)
-        {
-            if (string.Equals(_changes[i].FilePath, path, PathComparison)) return i;
-        }
-        return -1;
     }
 
     public void Dispose()

@@ -16,9 +16,9 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class WorkspaceChangedFilesTests
 {
     [TestMethod]
-    public void NewRecordsUpdateTheExistingListInMostRecentOrder()
+    public void NewRecordsAppendInOrderWithoutDeduplicatingPaths()
     {
-        string workspace = Path.GetTempPath();
+        string workspace = AppContext.BaseDirectory;
         var source = new WorkspaceFileChangeRecorder();
         using var projection = new WorkspaceChangedFilesProjection(source);
         IWorkspaceFileChangeRecorder recorder = source;
@@ -31,15 +31,15 @@ public sealed class WorkspaceChangedFilesTests
         Dispatcher.UIThread.RunJobs();
 
         recorder.RecordCreated(second, "other");
-        string modifiedPath = OperatingSystem.IsWindows() ? Path.Join(workspace, "FIRST.txt") : first;
-        recorder.RecordModified(modifiedPath, [new FileTextChange("before", "after")]);
+        recorder.RecordModified(first, [new FileTextChange("before", "after")]);
 
         Dispatcher.UIThread.RunJobs();
 
-        CollectionAssert.AreEqual(new[] { modifiedPath, second }, projection.Changes.Select(change => change.FilePath).ToArray());
-        Assert.IsInstanceOfType<WorkspaceFileChangeRecorder.Modified>(projection.Changes[0]);
+        CollectionAssert.AreEqual(new[] { first, second, first }, projection.Changes.Select(change => change.FilePath).ToArray());
+        Assert.AreEqual(new WorkspaceFileChangeRecorder.Created(first, "before"), projection.Changes[0]);
+        Assert.IsInstanceOfType<WorkspaceFileChangeRecorder.Modified>(projection.Changes[^1]);
         CollectionAssert.AreEqual(new[] { NotifyCollectionChangedAction.Add, NotifyCollectionChangedAction.Add,
-            NotifyCollectionChangedAction.Replace, NotifyCollectionChangedAction.Move }, updates);
+            NotifyCollectionChangedAction.Add }, updates);
     }
 
     public TestContext TestContext { get; set; } = null!;
