@@ -87,6 +87,7 @@ public sealed class ResponsesToolScreenshotTests
             {
                 "ListDirectory | sample-src",
                 "ReadFileLines | sample-src\\Example.cs | 第 1–2 行",
+                "WriteFileContent | generated\\Example.cs",
                 "FindEntriesByName | “Example” | sample-src",
                 "FindFilesMatchingPattern | “^// Sample” | sample-src · 正则",
                 "MultiReplaceStringInFile | sample-src\\Example.cs | 1 项修改",
@@ -94,6 +95,9 @@ public sealed class ResponsesToolScreenshotTests
                 "read_last_log_lines | 第 1–3 行",
                 "ExecuteCommand | help one two three four \u2026",
             }, headers);
+            var writeTitle = items.GetVisualDescendants().OfType<TextBlock>()
+                .Single(block => block.IsEffectivelyVisible && block.Text == "WriteFileContent");
+            Assert.AreEqual(FontWeight.SemiBold, writeTitle.FontWeight);
         }
         finally
         {
@@ -115,6 +119,7 @@ public sealed class ResponsesToolScreenshotTests
                 [
                     Call("list", "ListDirectory", """{"directoryPath":"sample-src"}"""),
                     Call("read", "ReadFileLines", """{"filePath":"sample-src/Example.cs","startLine":1,"endLine":2}"""),
+                    Call("write", "WriteFileContent", """{"filePath":"sample-src/generated/Example.cs","content":"// Generated example"}"""),
                     Call("find", "FindEntriesByName", """{"query":"Example","directoryPath":"sample-src"}"""),
                     Call("regex", "FindFilesMatchingPattern", """{"query":"^// Sample","directoryPath":"sample-src","useRegex":true}"""),
                     Call("replace", "MultiReplaceStringInFile", """{"replacements":[{"filePath":"sample-src/Example.cs","oldString":"Sample marker","newString":"Updated marker"}],"explanation":"Update sample comment"}"""),

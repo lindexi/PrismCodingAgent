@@ -331,8 +331,9 @@
                                                SubAgentItemTemplate="{StaticResource MessageSubAgent}">
             <views:ChatMessageItemTemplateSelector.ToolItemTemplates>
                 <DataTemplate x:Key="WriteFileContent">
-                    <views:DeferredExpander Details="{Binding}" Header="{Binding DisplayName}" ToolTip="{Binding ToolTipText}"
-                                            Margin="0,0,0,8" HorizontalContentAlignment="Stretch" Template="{StaticResource ToolAgentExpanderTemplate}">
+                    <views:DeferredExpander Details="{Binding}" Header="{Binding}" HeaderTemplate="{StaticResource MessageToolHeader}"
+                                            ToolTip="{Binding ToolTipText}" Margin="0,0,0,8" HorizontalContentAlignment="Stretch"
+                                            Template="{StaticResource MessageToolExpanderTemplate}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate>
                                 <StackPanel Margin="8,6">

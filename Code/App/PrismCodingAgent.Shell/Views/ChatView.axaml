@@ -80,7 +80,8 @@
         <views:ChatMessageItemTemplateSelector>
             <views:ChatMessageItemTemplateSelector.ToolItemTemplates>
                 <DataTemplate x:Key="WriteFileContent" x:DataType="model:CopilotChatToolItem">
-                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding DisplayName}" ToolTip.Tip="{Binding ToolTipText}">
+                    <views:DeferredExpander Margin="0,0,0,8" Details="{Binding}" Header="{Binding}"
+                                            HeaderTemplate="{StaticResource MessageToolHeader}" ToolTip.Tip="{Binding ToolTipText}">
                         <views:DeferredExpander.DetailsTemplate>
                             <DataTemplate x:DataType="model:CopilotChatToolItem">
                                 <Border Classes="ToolPanel">
