@@ -2,6 +2,8 @@
 
 using System.ClientModel.Primitives;
 using System.Collections.ObjectModel;
+using System.Text.Json;
+using AgentLib.Tools;
 using Microsoft.Extensions.AI;
 using OpenAI.Responses;
 
@@ -40,7 +42,12 @@ public sealed class CopilotChatMessageResponseInfo
     /// <summary>
     /// 接收原生 Responses 流式事件。调用方负责在消息所属线程调用，并负责请求、工具执行和取消。
     /// </summary>
-    public void AppendResponseUpdate(StreamingResponseUpdate update)
+    public void AppendResponseUpdate(StreamingResponseUpdate update) => AppendResponseUpdate(update, null);
+
+    /// <summary>
+    /// 接收流式事件，并使用本次运行的注册规则生成工具摘要。
+    /// </summary>
+    public void AppendResponseUpdate(StreamingResponseUpdate update, ToolRegistrationRegistry? registry)
     {
         ArgumentNullException.ThrowIfNull(update);
         switch (update)
@@ -77,7 +84,7 @@ public sealed class CopilotChatMessageResponseInfo
                 ApplyResponseItem(added.OutputIndex, added.Item);
                 break;
             case StreamingResponseOutputItemDoneUpdate done:
-                ApplyResponseItem(done.OutputIndex, done.Item);
+                ApplyResponseItem(done.OutputIndex, done.Item, registry);
                 break;
             case StreamingResponseFunctionCallArgumentsDeltaUpdate arguments:
                 _responseTools[arguments.OutputIndex].InputText += arguments.Delta.ToString();
@@ -104,13 +111,13 @@ public sealed class CopilotChatMessageResponseInfo
                 StoreResponse(response);
                 break;
             case StreamingResponseCompletedUpdate completed:
-                AppendResponse(completed.Response);
+                AppendResponse(completed.Response, registry);
                 break;
             case StreamingResponseIncompleteUpdate incomplete:
-                AppendResponse(incomplete.Response);
+                AppendResponse(incomplete.Response, registry);
                 break;
             case StreamingResponseFailedUpdate failed:
-                AppendResponse(failed.Response);
+                AppendResponse(failed.Response, registry);
                 break;
         }
     }
@@ -118,13 +125,18 @@ public sealed class CopilotChatMessageResponseInfo
     /// <summary>
     /// 接收完整或流式终态响应；同一响应的终态校准展示内容，不重复追加文本和用量。
     /// </summary>
-    public void AppendResponse(ResponseResult response)
+    public void AppendResponse(ResponseResult response) => AppendResponse(response, null);
+
+    /// <summary>
+    /// 接收终态响应，并使用本次运行的注册规则生成工具摘要。
+    /// </summary>
+    public void AppendResponse(ResponseResult response, ToolRegistrationRegistry? registry)
     {
         ArgumentNullException.ThrowIfNull(response);
         BeginResponse(response.Id);
         for (int index = 0; index < response.OutputItems.Count; index++)
         {
-            ApplyResponseItem(index, response.OutputItems[index]);
+            ApplyResponseItem(index, response.OutputItems[index], registry);
         }
         StoreResponse(response);
         UpdateResponseUsage();
@@ -187,7 +199,7 @@ public sealed class CopilotChatMessageResponseInfo
         }
     }
 
-    private void ApplyResponseItem(int index, ResponseItem item)
+    private void ApplyResponseItem(int index, ResponseItem item, ToolRegistrationRegistry? registry = null)
     {
         switch (item)
         {
@@ -208,12 +220,30 @@ public sealed class CopilotChatMessageResponseInfo
             case FunctionCallResponseItem function:
                 var tool = GetResponseTool(index, function.CallId, function.FunctionName);
                 tool.InputText = function.FunctionArguments?.ToString() ?? string.Empty;
+                if (registry is not null && !string.IsNullOrWhiteSpace(tool.InputText))
+                {
+                    tool.ApplyPresentation(CreateToolPresentation(tool, registry));
+                }
                 break;
             case WebSearchCallResponseItem search:
                 var searchTool = GetResponseTool(index, search.Id, "web_search");
                 searchTool.InputText = search.Action is null ? string.Empty : ModelReaderWriter.Write(search.Action).ToString();
                 searchTool.OutputText = search.Status?.ToString() ?? string.Empty;
                 break;
+        }
+    }
+
+    private static ToolCallPresentation? CreateToolPresentation(CopilotChatToolItem tool, ToolRegistrationRegistry registry)
+    {
+        try
+        {
+            var arguments = JsonSerializer.Deserialize<Dictionary<string, object?>>(tool.InputText);
+            return registry.CreatePresentation(new FunctionCallContent(tool.CallId, tool.ToolName, arguments));
+        }
+        catch (JsonException)
+        {
+            // 保留原始输入；无效参数由工具执行路径报告。
+            return null;
         }
     }
 

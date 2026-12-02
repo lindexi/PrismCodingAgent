@@ -202,7 +202,7 @@ internal sealed class ResponsesCodingAgentRunner
                 .CreateResponseStreamingAsync(request, CancellationToken).ConfigureAwait(false))
             {
                 await DispatchAsync(() => MessageContext.AssistantChatMessage.ResponseInfo
-                    .AppendResponseUpdate(update)).ConfigureAwait(false);
+                    .AppendResponseUpdate(update, Workspace.ToolRegistrationRegistry)).ConfigureAwait(false);
                 switch (update)
                 {
                     case StreamingResponseCreatedUpdate created:
@@ -238,7 +238,8 @@ internal sealed class ResponsesCodingAgentRunner
             {
                 response.OutputItems.Add(item);
             }
-            await DispatchAsync(() => MessageContext.AssistantChatMessage.ResponseInfo.AppendResponse(response)).ConfigureAwait(false);
+            await DispatchAsync(() => MessageContext.AssistantChatMessage.ResponseInfo
+                .AppendResponse(response, Workspace.ToolRegistrationRegistry)).ConfigureAwait(false);
         }
         return response ?? throw new InvalidOperationException("Responses 流未返回终态响应。");
     }
