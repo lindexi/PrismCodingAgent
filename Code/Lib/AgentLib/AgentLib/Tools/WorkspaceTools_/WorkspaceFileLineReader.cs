@@ -32,9 +32,11 @@ public readonly struct WorkspaceFileLineReader(int maxCharacters, int maxRemaini
         int startLine,
         int endLine,
         bool includeLineNumbers,
-        string displayPath
+        string displayPath,
+        CancellationToken cancellationToken = default
     )
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var contentBuilder = new StringBuilder();
         var leftover = new StringBuilder();
         int actualEndLine = startLine - 1;
@@ -53,7 +55,7 @@ public readonly struct WorkspaceFileLineReader(int maxCharacters, int maxRemaini
 
             while (!contentPhaseComplete)
             {
-                int charsRead = await reader.ReadAsync(buffer).ConfigureAwait(false);
+                int charsRead = await reader.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
                 if (charsRead == 0)
                 {
                     // 文件末尾，处理可能残留的不完整行
@@ -137,7 +139,7 @@ public readonly struct WorkspaceFileLineReader(int maxCharacters, int maxRemaini
             if (!reachedCharacterLimit && currentLine >= endLine)
             {
                 remainingResult = await CountRemainingLinesAsync(
-                    reader, rentedBuffer, leftover).ConfigureAwait(false);
+                    reader, rentedBuffer, leftover, cancellationToken).ConfigureAwait(false);
             }
             else
             {
@@ -161,7 +163,8 @@ public readonly struct WorkspaceFileLineReader(int maxCharacters, int maxRemaini
     private async Task<RemainingLinesResult> CountRemainingLinesAsync(
         StreamReader reader,
         char[] rentedBuffer,
-        StringBuilder leftover)
+        StringBuilder leftover,
+        CancellationToken cancellationToken)
     {
         int count = 0;
         Memory<char> buffer = rentedBuffer;
@@ -196,7 +199,7 @@ public readonly struct WorkspaceFileLineReader(int maxCharacters, int maxRemaini
 
         while (count <= _maxRemainingLinesToCount)
         {
-            int charsRead = await reader.ReadAsync(buffer).ConfigureAwait(false);
+            int charsRead = await reader.ReadAsync(buffer, cancellationToken).ConfigureAwait(false);
             if (charsRead == 0)
             {
                 if (leftover.Length > 0)

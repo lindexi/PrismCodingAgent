@@ -96,30 +96,45 @@ public sealed class WorkspaceToolProvider
     }
 
     [Description("列出目录中的文件和子目录。")]
-    public Task<string> ListDirectory(
+    public async Task<string> ListDirectory(
         [Description("目录路径；留空表示工作区根目录。")] string? directoryPath = null,
         [Description("是否递归。")] bool recursive = false,
-        [Description("最大结果数。")] int maxResults = DefaultMaxResults)
+        [Description("最大结果数。")] int maxResults = DefaultMaxResults,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (maxResults <= 0)
         {
-            return Task.FromResult($"参数错误：maxResults 必须大于 0，当前值为 {maxResults}。");
+            return $"参数错误：maxResults 必须大于 0，当前值为 {maxResults}。";
         }
 
         if (!TryResolveDirectory(directoryPath, out var directory, out var errorMessage))
         {
-            return Task.FromResult(errorMessage);
+            return errorMessage;
         }
 
-        IEnumerable<FileSystemInfo> directoryEntries = recursive
-            ? EnumerateEntriesRecursively(directory)
-            : directory.EnumerateFileSystemInfos().Where(entry => !IsExcludedDirectory(entry));
+        List<FileSystemInfo> entries = await Task.Run(() =>
+        {
+            IEnumerable<FileSystemInfo> directoryEntries = recursive
+                ? EnumerateEntriesRecursively(directory, cancellationToken)
+                : directory.EnumerateFileSystemInfos();
+            var matches = new List<FileSystemInfo>();
+            foreach (FileSystemInfo entry in directoryEntries)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!IsExcludedDirectory(entry))
+                {
+                    matches.Add(entry);
+                }
+            }
 
-        List<FileSystemInfo> entries = directoryEntries
-            .OrderBy(static entry => entry is FileInfo)
-            .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-            .Take(maxResults + 1)
-            .ToList();
+            cancellationToken.ThrowIfCancellationRequested();
+            return matches.OrderBy(static entry => entry is FileInfo)
+                .ThenBy(static entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(maxResults == int.MaxValue ? maxResults : maxResults + 1)
+                .ToList();
+        }, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var builder = new StringBuilder();
         builder.AppendLine($"工作路径: {GetWorkspaceRootDisplayText()}");
@@ -128,11 +143,12 @@ public sealed class WorkspaceToolProvider
         if (entries.Count == 0)
         {
             builder.Append("没有找到任何子项。");
-            return Task.FromResult(builder.ToString());
+            return builder.ToString();
         }
 
         foreach (var entry in entries.Take(maxResults))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             builder.AppendLine($"{GetEntryKind(entry)} {GetDisplayPath(entry.FullName)}");
         }
 
@@ -141,7 +157,7 @@ public sealed class WorkspaceToolProvider
             builder.Append("已截断，仍有至少 1 个结果未显示。");
         }
 
-        return Task.FromResult(builder.ToString().TrimEnd());
+        return builder.ToString().TrimEnd();
     }
 
     [Description("按名称关键字递归查找文件或目录。")]
@@ -150,8 +166,10 @@ public sealed class WorkspaceToolProvider
         [Description("搜索目录；留空表示工作区根目录。")] string? directoryPath = null,
         [Description("是否查找文件。")] bool includeFiles = true,
         [Description("是否查找目录。")] bool includeDirectories = true,
-        [Description("最大结果数。")] int maxResults = DefaultMaxResults)
+        [Description("最大结果数。")] int maxResults = DefaultMaxResults,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(query))
         {
             return "参数错误：query 不能为空或仅包含空白字符。";
@@ -173,13 +191,26 @@ public sealed class WorkspaceToolProvider
         }
 
         List<FileSystemInfo> entries = await Task.Run(() =>
-            EnumerateEntriesRecursively(directory)
-                .Where(entry => (includeDirectories && entry is DirectoryInfo || includeFiles && entry is FileInfo)
-                    && entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
-                .OrderBy(static entry => entry is FileInfo)
-                .ThenBy(entry => entry.Name, StringComparer.OrdinalIgnoreCase)
-                .Take(maxResults + 1)
-                .ToList()).ConfigureAwait(false);
+        {
+            var matches = new List<FileSystemInfo>();
+            foreach (FileSystemInfo entry in EnumerateEntriesRecursively(directory, cancellationToken))
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                bool includeEntry = entry is DirectoryInfo ? includeDirectories : entry is FileInfo && includeFiles;
+                if (includeEntry && entry.Name.Contains(query, StringComparison.OrdinalIgnoreCase))
+                {
+                    matches.Add(entry);
+                }
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+            int previewLimit = maxResults == int.MaxValue ? maxResults : maxResults + 1;
+            return matches.OrderBy(static entry => entry is FileInfo)
+                .ThenBy(static entry => entry.Name, StringComparer.OrdinalIgnoreCase)
+                .Take(previewLimit)
+                .ToList();
+        }, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
 
         var builder = new StringBuilder();
         builder.AppendLine($"工作路径: {GetWorkspaceRootDisplayText()}");
@@ -194,6 +225,7 @@ public sealed class WorkspaceToolProvider
 
         foreach (var entry in entries.Take(maxResults))
         {
+            cancellationToken.ThrowIfCancellationRequested();
             builder.AppendLine($"{GetEntryKind(entry)} {GetDisplayPath(entry.FullName)}");
         }
 
@@ -213,13 +245,16 @@ public sealed class WorkspaceToolProvider
     /// <param name="directoryPath">要搜索的目录路径。相对路径相对于当前工作区；绝对路径默认必须位于工作区内，宿主启用工作区外读取后可指向任意位置。留空表示从工作区根目录开始搜索。</param>
     /// <param name="useRegex">是否将 <paramref name="query"/> 作为正则表达式进行匹配。默认为 false，表示纯文本匹配。</param>
     /// <param name="maxResults">最多返回多少个命中文件。</param>
+    /// <param name="cancellationToken">用于取消搜索。</param>
     [Description("在文件内容中递归搜索文本或正则表达式，返回命中位置。")]
     public async Task<string> FindFilesMatchingPattern(
         [Description("搜索文本或正则表达式。")] string query,
         [Description("搜索目录；留空表示工作区根目录。")] string? directoryPath = null,
         [Description("是否按正则表达式匹配。")] bool useRegex = false,
-        [Description("最大命中文件数。")] int maxResults = DefaultMaxResults)
+        [Description("最大命中文件数。")] int maxResults = DefaultMaxResults,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(query))
         {
             return "参数错误：query 不能为空或仅包含空白字符。";
@@ -250,9 +285,9 @@ public sealed class WorkspaceToolProvider
 
         var results = new List<(string Path, WorkspaceFileMatchResults MatchResults)>();
         var matcher = new WorkspaceFilePatternMatcher(DefaultMaxLineContextChars, DefaultMaxLineHitsPerFile, query, regex);
-        foreach (FileInfo file in EnumerateEntriesRecursively(directory).OfType<FileInfo>())
+        foreach (FileInfo file in EnumerateEntriesRecursively(directory, cancellationToken).OfType<FileInfo>())
         {
-            WorkspaceFileMatchResults matchResults = await matcher.FindAsync(file.FullName).ConfigureAwait(false);
+            WorkspaceFileMatchResults matchResults = await matcher.FindAsync(file.FullName, cancellationToken).ConfigureAwait(false);
 
             if (matchResults.Matches.Count == 0)
             {
@@ -267,6 +302,7 @@ public sealed class WorkspaceToolProvider
             }
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         var builder = new StringBuilder();
         builder.AppendLine($"工作路径: {GetWorkspaceRootDisplayText()}");
         builder.AppendLine($"搜索目录: {GetDisplayPath(directory.FullName)}");
@@ -283,6 +319,7 @@ public sealed class WorkspaceToolProvider
             builder.AppendLine(filePath + ":");
             foreach (var match in matchResults.Matches)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 builder.Append(match.LineNumber);
                 builder.Append(": ");
                 builder.AppendLine(match.TruncatedContextText);
@@ -302,8 +339,10 @@ public sealed class WorkspaceToolProvider
         [Description("文件路径。")] string filePath,
         [Description("起始行号，从 1 开始。")] int startLine,
         [Description("结束行号，包含该行。")] int endLine,
-        [Description("是否显示行号。")] bool includeLineNumbers = false)
+        [Description("是否显示行号。")] bool includeLineNumbers = false,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(filePath))
         {
             return "参数错误：filePath 不能为空或仅包含空白字符。";
@@ -330,18 +369,15 @@ public sealed class WorkspaceToolProvider
             return errorMessage;
         }
 
-        RecordFileSnapshot(file);
-
+        file.Refresh();
+        var snapshot = new FileSnapshotInfo(file.Length, file.LastWriteTimeUtc);
         var reader = new WorkspaceFileLineReader(DefaultMaxCharacters, DefaultMaxRemainingLinesToCount);
 
         var displayPath = GetDisplayPath(file.FullName);
-        return await reader.ReadAsync(file, startLine, endLine, includeLineNumbers, displayPath).ConfigureAwait(false);
-    }
-
-    private void RecordFileSnapshot(FileInfo file)
-    {
-        file.Refresh();
-        _readFileSnapshots[NormalizePath(file.FullName)] = new FileSnapshotInfo(file.Length, file.LastWriteTimeUtc);
+        string result = await reader.ReadAsync(file, startLine, endLine, includeLineNumbers, displayPath, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        _readFileSnapshots[NormalizePath(file.FullName)] = snapshot;
+        return result;
     }
 
     private bool TryResolveDirectory(string? path, out DirectoryInfo directory, out string errorMessage)
@@ -564,13 +600,14 @@ public sealed class WorkspaceToolProvider
         return false;
     }
 
-    private IEnumerable<FileSystemInfo> EnumerateEntriesRecursively(DirectoryInfo rootDirectory)
+    private IEnumerable<FileSystemInfo> EnumerateEntriesRecursively(DirectoryInfo rootDirectory, CancellationToken cancellationToken)
     {
         var stack = new Stack<DirectoryInfo>();
         stack.Push(rootDirectory);
 
         while (stack.Count > 0)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             DirectoryInfo currentDirectory = stack.Pop();
             FileSystemInfo[] entries;
             try
@@ -588,6 +625,7 @@ public sealed class WorkspaceToolProvider
 
             foreach (FileSystemInfo entry in entries)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 if (IsExcludedDirectory(entry))
                 {
                     continue;
@@ -601,6 +639,7 @@ public sealed class WorkspaceToolProvider
                           .Where(directory => !IsExcludedDirectory(directory))
                          .OrderByDescending(directory => directory.FullName, StringComparer.OrdinalIgnoreCase))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 stack.Push(childDirectory);
             }
         }
@@ -713,12 +752,15 @@ public sealed class WorkspaceToolProvider
     /// </summary>
     /// <param name="filePath">要写入的文件路径。可以传绝对路径；相对路径则相对于当前工作路径。</param>
     /// <param name="content">要写入的内容。</param>
+    /// <param name="cancellationToken">用于在写入开始前取消。</param>
     /// <returns>成功时返回 "OK"，失败时返回错误信息。</returns>
     [Description("覆写或创建文件；覆写前必须先读取文件。")]
     public string WriteFileContent(
         [Description("文件路径。")] string filePath,
-        [Description("文件内容。")] string content)
+        [Description("文件内容。")] string content,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(filePath))
         {
             return "参数错误：filePath 不能为空或仅包含空白字符。";
@@ -747,6 +789,7 @@ public sealed class WorkspaceToolProvider
 
             if (FileChangeRecorder is not null)
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 previousContent = File.ReadAllText(file.FullName);
             }
         }
@@ -755,10 +798,12 @@ public sealed class WorkspaceToolProvider
             string? directoryPath = Path.GetDirectoryName(file.FullName);
             if (!string.IsNullOrEmpty(directoryPath) && !Directory.Exists(directoryPath))
             {
+                cancellationToken.ThrowIfCancellationRequested();
                 Directory.CreateDirectory(directoryPath);
             }
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         File.WriteAllText(file.FullName, content);
         if (previousContent is null)
         {
@@ -779,13 +824,16 @@ public sealed class WorkspaceToolProvider
     /// <param name="filePath">要替换的文件路径。可以传绝对路径；相对路径则相对于当前工作路径。</param>
     /// <param name="oldString">要替换的原始文本，必须在文件中唯一匹配。</param>
     /// <param name="newString">替换后的新文本。</param>
+    /// <param name="cancellationToken">用于在写入开始前取消。</param>
     /// <returns>成功时返回 "OK"，失败时返回错误信息。</returns>
     [Description("替换文件中唯一匹配的文本；替换前必须先读取文件。")]
     public string ReplaceStringInFile(
         [Description("文件路径。")] string filePath,
         [Description("必须唯一匹配的原始文本；必要时包含上下文。")] string oldString,
-        [Description("新文本。")] string newString)
+        [Description("新文本。")] string newString,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         if (string.IsNullOrWhiteSpace(filePath))
         {
             return "参数错误：filePath 不能为空或仅包含空白字符。";
@@ -799,7 +847,7 @@ public sealed class WorkspaceToolProvider
             return "参数错误：oldString 不能为空字符串。";
         }
 
-        var result = ReplaceStringInFileCore(filePath, oldString, newString);
+        var result = ReplaceStringInFileCore(filePath, oldString, newString, cancellationToken);
         return result.Message;
     }
 
@@ -808,12 +856,15 @@ public sealed class WorkspaceToolProvider
     /// </summary>
     /// <param name="replacements">替换操作列表，每个操作包含文件路径、原始文本、新文本和说明。</param>
     /// <param name="explanation">批量替换操作的总体说明。</param>
+    /// <param name="cancellationToken">用于停止后续替换，不回滚已完成的写入。</param>
     /// <returns>替换操作的汇总结果。</returns>
     [Description("批量替换文件中唯一匹配的文本。")]
     public string MultiReplaceStringInFile(
         [Description("替换操作列表。")] IReadOnlyList<ReplaceOperation> replacements,
-        [Description("修改说明。")] string explanation)
+        [Description("修改说明。")] string explanation,
+        CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(replacements);
 
         if (replacements.Count == 0)
@@ -827,6 +878,7 @@ public sealed class WorkspaceToolProvider
 
         foreach (var operation in replacements)
         {
+            cancellationToken.ThrowIfCancellationRequested();
             StringReplaceOutcome result;
             if (string.IsNullOrWhiteSpace(operation.FilePath))
             {
@@ -838,7 +890,7 @@ public sealed class WorkspaceToolProvider
             }
             else
             {
-                result = ReplaceStringInFileCore(operation.FilePath, operation.OldString, operation.NewString);
+                result = ReplaceStringInFileCore(operation.FilePath, operation.OldString, operation.NewString, cancellationToken);
             }
 
             results.Add(new ReplaceResult(operation.FilePath, result.Success, result.Message));
@@ -869,7 +921,7 @@ public sealed class WorkspaceToolProvider
         return builder.ToString().TrimEnd();
     }
 
-    private StringReplaceOutcome ReplaceStringInFileCore(string filePath, string oldString, string newString)
+    private StringReplaceOutcome ReplaceStringInFileCore(string filePath, string oldString, string newString, CancellationToken cancellationToken)
     {
         if (!TryResolveFileForWrite(filePath, out var file, out var errorMessage))
         {
@@ -894,7 +946,9 @@ public sealed class WorkspaceToolProvider
             return new StringReplaceOutcome(Success: false, Message: $"文件自读取后已被外部修改: {GetDisplayPath(file.FullName)}。请重新使用 ReadFileLines 读取最新内容后再替换。", NewContent: null);
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         string content = File.ReadAllText(file.FullName);
+        cancellationToken.ThrowIfCancellationRequested();
         string displayPath = GetDisplayPath(file.FullName);
 
         var replacer = new WorkspaceFileStringReplacer();
@@ -905,6 +959,7 @@ public sealed class WorkspaceToolProvider
             return outcome;
         }
 
+        cancellationToken.ThrowIfCancellationRequested();
         File.WriteAllText(file.FullName, outcome.NewContent);
         FileChangeRecorder?.RecordModified(file.FullName, [new FileTextChange(oldString, newString)]);
         UpdateFileSnapshot(file);

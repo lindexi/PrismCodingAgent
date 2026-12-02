@@ -39,8 +39,9 @@ public sealed class WorkspaceFilePatternMatcher
     /// </summary>
     /// <param name="filePath">文件的完整路径。</param>
     /// <returns>命中行匹配结果。</returns>
-    public async Task<WorkspaceFileMatchResults> FindAsync(string filePath)
+    public async Task<WorkspaceFileMatchResults> FindAsync(string filePath, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         List<WorkspaceFileMatchLineResult> results = [];
         int lineNumber = 0;
         bool isTruncated = false;
@@ -48,8 +49,20 @@ public sealed class WorkspaceFilePatternMatcher
         try
         {
             using var reader = new StreamReader(filePath, detectEncodingFromByteOrderMarks: true);
-            while (await reader.ReadLineAsync().ConfigureAwait(false) is { } line)
+            while (true)
             {
+                cancellationToken.ThrowIfCancellationRequested();
+#if NET7_0_OR_GREATER
+                string? line = await reader.ReadLineAsync(cancellationToken).ConfigureAwait(false);
+#else
+                string? line = await reader.ReadLineAsync().ConfigureAwait(false);
+#endif
+                cancellationToken.ThrowIfCancellationRequested();
+                if (line is null)
+                {
+                    break;
+                }
+
                 lineNumber++;
                 if (!TryGetMatch(line, out int matchStartIndex, out int matchLength))
                 {
