@@ -194,6 +194,28 @@ public sealed class ShellControlStyleTests
     }
 
     [TestMethod]
+    public void WorkspaceChangesHeaderShouldSpanTheComposerFromAbove()
+    {
+        using var chat = new ChatViewModel();
+        var view = new ChatView { DataContext = chat };
+        var window = new Window { Width = 980, Height = 620, Content = view };
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var panel = view.FindControl<Border>("ComposerPanel")!;
+            var changes = view.GetVisualDescendants().OfType<Expander>().Single(e => e.Classes.Contains("WorkspaceChanges"));
+            var header = changes.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
+            var position = header.TranslatePoint(default, panel)!.Value;
+            Assert.IsTrue(position.Y + header.Bounds.Height <= 0);
+            Assert.AreEqual(panel.Bounds.Width, header.Bounds.Width, 1);
+            Assert.IsTrue(changes.Bounds.Height <= 26, $"Collapsed height: {changes.Bounds.Height}; header {header.Name}: {header.Bounds.Height}, padding {header.Padding}; min height {changes.MinHeight}");
+            Assert.AreEqual(new Thickness(2), header.Padding);
+        }
+        finally { window.Close(); }
+    }
+
+    [TestMethod]
     [DataRow(640)]
     [DataRow(1160)]
     public void MessageContentShouldFitInsideScrollViewport(int width)

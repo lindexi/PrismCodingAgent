@@ -12,9 +12,73 @@
     </UserControl.Resources>
     <Grid Margin="8,8,8,-2">
         <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <Border x:Name="ComposerPanel" Background="{StaticResource SurfaceBrush}"
+        <Expander Grid.Row="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" Margin="0,0,0,8"
+                  Header="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}">
+            <Expander.Template>
+                <ControlTemplate TargetType="Expander">
+                    <StackPanel>
+                        <ToggleButton x:Name="HeaderSite" Height="24" Padding="2" Background="Transparent"
+                                      Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" FontWeight="SemiBold"
+                                      AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="HeaderSurface" CornerRadius="4" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                                        <ContentPresenter VerticalAlignment="Center" />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="HeaderSurface" Property="Background" Value="{StaticResource SurfaceVariantBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                            <Grid Margin="4,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition />
+                                </Grid.ColumnDefinitions>
+                                <Path x:Name="Chevron" Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center"
+                                      Fill="{StaticResource TextSecondaryBrush}" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" RenderTransformOrigin="0.5,0.5" />
+                                <ContentPresenter Grid.Column="1" Margin="8,0" ContentSource="Header" />
+                                <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" />
+                            </Grid>
+                        </ToggleButton>
+                        <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" />
+                    </StackPanel>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsExpanded" Value="True">
+                            <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                            <Setter TargetName="Chevron" Property="RenderTransform">
+                                <Setter.Value><RotateTransform Angle="90" /></Setter.Value>
+                            </Setter>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Expander.Template>
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding ChangedFiles}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <views:DeferredExpander Margin="0,0,0,6" Header="{Binding FilePath}"
+                                                    Details="{Binding}" ToolTip="{Binding FilePath}"
+                                                    HorizontalContentAlignment="Stretch"
+                                                    Template="{StaticResource ToolAgentExpanderTemplate}">
+                                <views:DeferredExpander.DetailsTemplate>
+                                    <DataTemplate>
+                                        <ItemsControl Margin="8,6"
+                                                      ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
+                                                      ItemTemplate="{StaticResource ReplacementDiff}" />
+                                    </DataTemplate>
+                                </views:DeferredExpander.DetailsTemplate>
+                            </views:DeferredExpander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Expander>
+        <Border Grid.Row="1" x:Name="ComposerPanel" Background="{StaticResource SurfaceBrush}"
                 BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16,14,16,10">
             <StackPanel>
                 <ItemsControl x:Name="PendingImageItems" ItemsSource="{Binding PendingImages}"
@@ -43,28 +107,6 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <Expander Header="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8">
-                    <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-                        <ItemsControl ItemsSource="{Binding ChangedFiles}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <views:DeferredExpander Margin="0,0,0,6" Header="{Binding FilePath}"
-                                                            Details="{Binding}" ToolTip="{Binding FilePath}"
-                                                            HorizontalContentAlignment="Stretch"
-                                                            Template="{StaticResource ToolAgentExpanderTemplate}">
-                                        <views:DeferredExpander.DetailsTemplate>
-                                            <DataTemplate>
-                                                <ItemsControl Margin="8,6"
-                                                              ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
-                                                              ItemTemplate="{StaticResource ReplacementDiff}" />
-                                            </DataTemplate>
-                                        </views:DeferredExpander.DetailsTemplate>
-                                    </views:DeferredExpander>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </ScrollViewer>
-                </Expander>
                 <TextBox x:Name="MessageInputTextBox" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" FontSize="14"
                          Padding="0,10,2,2" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Top"
@@ -146,7 +188,7 @@
                 </Grid>
             </StackPanel>
         </Border>
-        <Grid Grid.Row="1" Margin="0,8,0,0">
+        <Grid Grid.Row="2" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
