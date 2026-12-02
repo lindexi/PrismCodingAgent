@@ -1,4 +1,6 @@
 using System.ComponentModel;
+using System.Text.Json;
+using AgentLib.Model;
 using AgentLib.Tools;
 using Microsoft.Extensions.AI;
 
@@ -29,8 +31,30 @@ internal sealed class ExecuteCommandTool
             Name = "ExecuteCommand",
             Description = "执行命令。输入 `help` 查询用法。",
             MarshalResult = static (result, _, _) => ValueTask.FromResult(result),
-        }));
+        }), CreatePresentation);
     }
+
+    private static ToolCallPresentation CreatePresentation(IDictionary<string, object?> arguments)
+    {
+        const int maxArguments = 5;
+        arguments.TryGetValue("argv", out object? value);
+        IEnumerable<string?> argv = value switch
+        {
+            JsonElement { ValueKind: JsonValueKind.Array } array => array.EnumerateArray()
+                .Select(item => item.ValueKind == JsonValueKind.String ? item.GetString() : null),
+            IEnumerable<string?> strings => strings,
+            _ => [],
+        };
+
+        string?[] preview = argv.Take(maxArguments + 1).ToArray();
+        string summary = string.Join(" ", preview.Take(maxArguments).OfType<string>().Select(FormatArgument));
+        return new ToolCallPresentation(preview.Length > maxArguments ? $"{summary} …" : summary, null);
+    }
+
+    private static string FormatArgument(string argument) =>
+        argument.Length == 0 || argument.Any(char.IsWhiteSpace)
+            ? $"\"{argument.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}\""
+            : argument;
 
     private Task<string> RunAsync(
         [Description("命令、子命令和参数逐项传入，含空格的参数不拆分。")]
