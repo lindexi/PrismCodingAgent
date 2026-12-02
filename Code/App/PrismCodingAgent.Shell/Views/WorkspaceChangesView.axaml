@@ -16,14 +16,14 @@
         </ResourceDictionary>
     </UserControl.Resources>
 
-    <Expander Classes="WorkspaceChanges" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+    <Expander x:Name="ChangesExpander" Classes="WorkspaceChanges" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Header="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
         <Expander.Template>
             <ControlTemplate>
                 <StackPanel>
                     <ToggleButton Classes="WorkspaceChangesHeader" Height="24" MinHeight="0" Padding="2"
                                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ClickMode="Press"
                                   AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
                         <ToggleButton.Template>
                             <ControlTemplate>
@@ -33,9 +33,12 @@
                             </ControlTemplate>
                         </ToggleButton.Template>
                         <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="4,0">
-                            <PathIcon Classes="WorkspaceChangesChevron" Width="9" Height="9" VerticalAlignment="Center" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" />
+                            <PathIcon Classes="WorkspaceChangesChevron" Width="9" Height="9" VerticalAlignment="Center" IsHitTestVisible="False" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" />
                             <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}" />
-                            <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" />
+                            <Border x:Name="ResizeGrip" Grid.Column="2" Height="14" VerticalAlignment="Center"
+                                    Classes="WorkspaceChangesResizeGrip" Background="Transparent">
+                                <Border Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" IsHitTestVisible="False" />
+                            </Border>
                         </Grid>
                     </ToggleButton>
                     <ContentPresenter Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" />
@@ -53,12 +56,19 @@
             <Style Selector="ToggleButton.WorkspaceChangesHeader:checked PathIcon.WorkspaceChangesChevron">
                 <Setter Property="RenderTransform" Value="rotate(90deg)" />
             </Style>
+            <Style Selector="Border.WorkspaceChangesResizeGrip">
+                <Setter Property="IsHitTestVisible" Value="False" />
+            </Style>
+            <Style Selector="ToggleButton.WorkspaceChangesHeader:checked Border.WorkspaceChangesResizeGrip">
+                <Setter Property="IsHitTestVisible" Value="True" />
+                <Setter Property="Cursor" Value="SizeNorthSouth" />
+            </Style>
         </Expander.Styles>
         <DockPanel>
-            <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,2,0,4" Classes="Secondary"
+            <Button x:Name="ClearChangesButton" DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,2,0,4" Classes="Secondary"
                     Content="{Binding ClearWorkspaceChangesText, Source={x:Static localizations:Lang.Current}}"
                     Command="{Binding ClearWorkspaceChangesCommand}" />
-            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <ScrollViewer x:Name="FileList" MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding ChangedFiles}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">

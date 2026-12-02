@@ -1,7 +1,10 @@
 using System.Collections.Specialized;
 using AgentLib.Tools;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using PrismCodingAgent.CodingShell.ViewModels;
@@ -62,6 +65,9 @@ public sealed class WorkspaceChangedFilesTests
         var subtitles = changes.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToArray();
         Assert.IsTrue(subtitles.Any(t => t.Text == @"src\ChatView.xaml"));
         Assert.IsTrue(subtitles.Any(t => t.Text == path));
+        var list = changes.GetVisualDescendants().OfType<ScrollViewer>().Single();
+        Assert.IsTrue(double.IsNaN(list.Height));
+        Assert.IsLessThan(240d, list.Bounds.Height);
         var file = changes.GetVisualDescendants().OfType<DeferredExpander>().Single();
         file.IsExpanded = true;
         Dispatcher.UIThread.RunJobs();
@@ -82,6 +88,95 @@ public sealed class WorkspaceChangedFilesTests
         session.Click(clear);
         Assert.IsEmpty(session.Model.ChatViewModel.ChangedFiles!);
         Assert.IsEmpty(runtime.CodingAgent.FileChangeRecorder.GetSnapshot());
+    }
+
+    [TestMethod]
+    public async Task DraggingHeaderLineResizesTheListAndLeavesTheComposerUsableAsync()
+    {
+        const string configuration = """{"PrimaryModel":"demo","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"demo","ModelId":"demo","Provider":"openai"}]}]}""";
+        await using var session = await ShellScreenshotSession.OpenAsync(TestContext, configuration);
+        var window = session.Window;
+        window.Width = 1440;
+        window.Height = 900;
+        IWorkspaceFileChangeRecorder recorder = session.Model.ActiveWorkTask.Runtime!.CodingAgent.FileChangeRecorder;
+        for (int i = 0; i < 24; i++)
+        {
+            recorder.RecordCreated(Path.Join(session.DirectoryPath, "src", $"Example{i:00}.cs"), "// Example");
+        }
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+
+        var view = window.GetVisualDescendants().OfType<WorkspaceChangesView>().Single(v => v.IsEffectivelyVisible);
+        var expander = view.FindControl<Expander>("ChangesExpander")!;
+        var list = view.FindControl<ScrollViewer>("FileList")!;
+        var grip = expander.GetVisualDescendants().OfType<Border>().Single(b => b.Classes.Contains("WorkspaceChangesResizeGrip"));
+        var arrow = expander.GetVisualDescendants().OfType<PathIcon>().Single(p => p.Classes.Contains("WorkspaceChangesChevron"));
+        Assert.IsFalse(expander.IsExpanded);
+        session.Click(grip);
+        Assert.IsTrue(expander.IsExpanded);
+        session.Capture("before-drag");
+        Assert.AreEqual(240d, list.Bounds.Height, 1d);
+
+        Point start = CenterInWindow(grip, window);
+        Point firstMove = start - new Vector(0, 64);
+        Point secondMove = start - new Vector(0, 140);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(firstMove, RawInputModifiers.LeftMouseButton);
+        window.UpdateLayout();
+        Assert.AreEqual(304d, list.Bounds.Height, 1d);
+        Assert.AreEqual(firstMove.Y, CenterInWindow(grip, window).Y, 1d);
+        window.MouseMove(firstMove, RawInputModifiers.LeftMouseButton);
+        window.UpdateLayout();
+        Assert.AreEqual(304d, list.Bounds.Height, 1d);
+        window.MouseMove(secondMove, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(secondMove, MouseButton.Left);
+        session.Capture("after-drag");
+        Assert.AreEqual(380d, list.Bounds.Height, 1d);
+        Assert.IsTrue(expander.IsExpanded);
+
+        Drag(window, grip, 96);
+        Assert.AreEqual(284d, list.Bounds.Height, 1d);
+        RenderLayout(window);
+        session.Click(arrow);
+        Assert.IsFalse(expander.IsExpanded);
+        RenderLayout(window);
+        session.Click(grip);
+        RenderLayout(window);
+        Assert.AreEqual(284d, list.Bounds.Height, 1d);
+
+        Drag(window, grip, -CenterInWindow(grip, window).Y + 5);
+        double expandedHeight = list.Bounds.Height;
+        window.Height = 720;
+        RenderLayout(window);
+        Assert.IsLessThan(expandedHeight, list.Bounds.Height);
+        var chat = window.GetVisualDescendants().OfType<ChatView>().Single();
+        var input = chat.FindControl<TextBox>("MessageInputTextBox")!;
+        Point inputBottom = input.TranslatePoint(new Point(0, input.Bounds.Height), window)!.Value;
+        Assert.IsLessThanOrEqualTo(window.ClientSize.Height, inputBottom.Y);
+        session.Click(input);
+        window.KeyTextInput("Composer stays usable");
+        Assert.AreEqual("Composer stays usable", input.Text);
+    }
+
+    private static void RenderLayout(Window window)
+    {
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
+        using var frame = window.CaptureRenderedFrame();
+    }
+
+    private static Point CenterInWindow(Control control, Window window)
+        => control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+
+    private static void Drag(Window window, Control control, double deltaY)
+    {
+        Point start = CenterInWindow(control, window);
+        Point end = start + new Vector(0, deltaY);
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
+        window.MouseUp(end, MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+        window.UpdateLayout();
     }
 
     [TestMethod]

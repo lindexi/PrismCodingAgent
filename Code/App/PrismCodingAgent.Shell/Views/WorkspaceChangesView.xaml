@@ -54,37 +54,50 @@
         <Expander.Template>
             <ControlTemplate TargetType="Expander">
                 <StackPanel>
-                    <ToggleButton x:Name="HeaderSite" Height="24" Padding="2" Background="Transparent"
-                                  Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" FontWeight="SemiBold"
-                                  AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}"
-                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
-                        <ToggleButton.Template>
-                            <ControlTemplate TargetType="ToggleButton">
-                                <Border x:Name="HeaderSurface" CornerRadius="4" Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
-                                    <ContentPresenter VerticalAlignment="Center" />
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="HeaderSurface" Property="Background" Value="{StaticResource SurfaceVariantBrush}" />
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </ToggleButton.Template>
-                        <Grid Margin="4,0">
+                    <Grid Height="24">
+                        <ToggleButton x:Name="HeaderSite" Background="Transparent"
+                                      AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}"
+                                      IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                            <ToggleButton.Template>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="HeaderSurface" CornerRadius="4" Background="{TemplateBinding Background}" />
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="HeaderSurface" Property="Background" Value="{StaticResource SurfaceVariantBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </ToggleButton.Template>
+                        </ToggleButton>
+                        <Grid Margin="6,0">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition />
                             </Grid.ColumnDefinitions>
                             <Path x:Name="Chevron" Width="9" Height="9" Stretch="Uniform" VerticalAlignment="Center"
-                                  Fill="{StaticResource TextSecondaryBrush}" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" RenderTransformOrigin="0.5,0.5" />
-                            <ContentPresenter Grid.Column="1" Margin="8,0" ContentSource="Header" />
-                            <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" />
+                                  IsHitTestVisible="False" Fill="{StaticResource TextSecondaryBrush}"
+                                  Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" RenderTransformOrigin="0.5,0.5" />
+                            <ContentPresenter Grid.Column="1" Margin="8,0" VerticalAlignment="Center" ContentSource="Header"
+                                              IsHitTestVisible="False" TextElement.Foreground="{StaticResource TextSecondaryBrush}"
+                                              TextElement.FontSize="12" TextElement.FontWeight="SemiBold" />
+                            <Border Grid.Column="2" Height="1" VerticalAlignment="Center" IsHitTestVisible="False"
+                                    Background="{StaticResource BorderBrush}" />
+                            <Thumb x:Name="ResizeGrip" Grid.Column="2" Height="12" VerticalAlignment="Center" Visibility="Collapsed"
+                                   Cursor="SizeNS" Focusable="False" DragStarted="OnResizeStarted" PreviewMouseMove="OnResizeMouseMove"
+                                   DragCompleted="OnResizeCompleted">
+                                <Thumb.Template>
+                                    <ControlTemplate TargetType="Thumb">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </Thumb.Template>
+                            </Thumb>
                         </Grid>
-                    </ToggleButton>
+                    </Grid>
                     <ContentPresenter x:Name="ExpandSite" Visibility="Collapsed" />
                 </StackPanel>
                 <ControlTemplate.Triggers>
                     <Trigger Property="IsExpanded" Value="True">
                         <Setter TargetName="ExpandSite" Property="Visibility" Value="Visible" />
+                        <Setter TargetName="ResizeGrip" Property="Visibility" Value="Visible" />
                         <Setter TargetName="Chevron" Property="RenderTransform">
                             <Setter.Value><RotateTransform Angle="90" /></Setter.Value>
                         </Setter>
@@ -96,7 +109,8 @@
             <Button x:Name="ClearWorkspaceChangesButton" HorizontalAlignment="Right" Margin="0,0,0,6" Padding="10,3"
                     Command="{Binding ClearWorkspaceChangesCommand}"
                     Content="{Binding ClearWorkspaceChangesText, Source={x:Static l:Lang.Current}}" />
-            <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ScrollViewer x:Name="ChangedFilesScrollViewer" MaxHeight="240"
+                          HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding ChangedFiles}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>

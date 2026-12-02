@@ -103,6 +103,83 @@ public sealed class WpfWorkspaceChangesTests
         }
     });
 
+    /// <summary>验证真实鼠标在移动的标题上拖动时，列表高度仍按窗口坐标变化。</summary>
+    [TestMethod]
+    public async Task WorkspaceChangesResizeGripFollowsMouseAndLeavesComposerVisibleAsync()
+        => await WpfTestClassAttribute.RunUiAsync(async () =>
+    {
+        string root = Path.Combine(AppContext.BaseDirectory, "WorkspaceChangesData", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        await File.WriteAllTextAsync(Path.Combine(root, "ShellSettings.json"), JsonSerializer.Serialize(new
+        {
+            LanguageTag = Lang.Current.IetfLanguageTag, IsWindowsSandboxEnabled = false
+        }));
+        await File.WriteAllTextAsync(Path.Combine(root, "AgentConfiguration.json"),
+            """{"PrimaryModel":"Offline resize model","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"Offline resize model","ModelId":"offline-resize","Provider":"openai"}]}]}""");
+        var window = (MainWindow)await ((App)Application.Current).OpenAsync(["--data-directory", root]);
+        var model = (MainViewModel)window.DataContext;
+        window.Closing += (_, args) => args.Cancel = false;
+        using var screenshots = new WpfScreenshotSession(window, TestContext);
+        try
+        {
+            window.WindowState = WindowState.Normal;
+            window.Left = SystemParameters.WorkArea.Left;
+            window.Top = SystemParameters.WorkArea.Top;
+            window.Width = window.MinWidth;
+            window.Height = 900;
+            IWorkspaceFileChangeRecorder files = GetRecorder(model.ActiveWorkTask);
+            foreach (int index in Enumerable.Range(1, 20))
+            {
+                files.RecordCreated($@"C:\Workspaces\ResizeDemo\src\ChangedFile{index:00}.cs", "Example change");
+            }
+            await WpfInput.WaitAsync(() => model.ChatViewModel.ChangedFiles?.Count == 20, "Workspace changes were not projected.");
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+
+            var view = (ChatView)window.FindName("ChatComposer");
+            var changes = (UserControl)view.FindName("WorkspaceChangesPanel");
+            var composer = (FrameworkElement)view.FindName("ComposerPanel");
+            var expander = (Expander)changes.FindName("WorkspaceChangesExpander");
+            var list = (ScrollViewer)changes.FindName("ChangedFilesScrollViewer");
+            var header = (ToggleButton)expander.Template.FindName("HeaderSite", expander);
+            var grip = (Thumb)expander.Template.FindName("ResizeGrip", expander);
+            var linePosition = new Point(200, header.ActualHeight / 2);
+            await WpfInput.ClickAsync(header, linePosition);
+            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The collapsed header did not expand from the line area.");
+            await screenshots.CaptureAsync("workspace-changes-before-drag");
+            Assert.IsTrue(double.IsNaN(list.Height));
+            Assert.AreEqual(240, list.ActualHeight, 1);
+
+            await WpfInput.DragVerticallyAsync(grip, -120);
+            Assert.AreEqual(360, list.ActualHeight, 2);
+            Assert.IsTrue(expander.IsExpanded);
+            await screenshots.CaptureAsync("workspace-changes-after-drag");
+
+            await WpfInput.DragVerticallyAsync(grip, 72);
+            Assert.AreEqual(288, list.ActualHeight, 2);
+            Assert.IsTrue(expander.IsExpanded);
+
+            await WpfInput.ClickAsync(header, new Point(11, header.ActualHeight / 2));
+            await WpfInput.WaitAsync(() => !expander.IsExpanded, "The title arrow did not collapse the list.");
+            await WpfInput.ClickAsync(header, linePosition);
+            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The collapsed header did not reopen.");
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+            Assert.AreEqual(288, list.ActualHeight, 2);
+
+            await WpfInput.DragVerticallyAsync(grip, -280);
+            double tallHeight = list.ActualHeight;
+            window.Height = window.MinHeight;
+            await WpfInput.WaitAsync(() => list.ActualHeight < tallHeight - 20, "The list did not shrink with the window.");
+            var conversation = (FrameworkElement)window.FindName("HistoryConversation");
+            Assert.IsLessThanOrEqualTo(conversation.ActualHeight + 1,
+                composer.TranslatePoint(new Point(0, composer.ActualHeight), conversation).Y);
+        }
+        finally
+        {
+            window.Close();
+            await model.DisposeAsync();
+        }
+    });
+
     private static WorkspaceFileChangeRecorder GetRecorder(WorkTaskItemViewModel task)
     {
         // The real runtime is internal; keep the access in the test rather than exposing it in production.
