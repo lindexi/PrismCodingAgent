@@ -231,6 +231,30 @@
                                   AutomationProperties.Name="{Binding EnableWebSearchText, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding RunOptions.EnableWebSearch, Mode=TwoWay}" />
                     </Grid>
+                    <Border Height="1" Background="#ECEDEF" />
+                    <Grid Style="{StaticResource SettingRow}"
+                          ToolTip="{Binding SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding EnableCodingSubAgentText, Source={x:Static l:Lang.Current}}" />
+                        <CheckBox x:Name="ChatCodingSubAgentToggle" Grid.Column="1"
+                                  AutomationProperties.Name="{Binding EnableCodingSubAgentText, Source={x:Static l:Lang.Current}}"
+                                  IsEnabled="{Binding IsResponsesApiEnabled, Converter={StaticResource InverseBoolConverter}}"
+                                  IsChecked="{Binding RunOptions.EnableCodingSubAgent, Mode=TwoWay}" />
+                    </Grid>
+                    <Border Height="1" Background="#ECEDEF" />
+                    <Grid Style="{StaticResource SettingRow}"
+                          ToolTip="{Binding SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition Width="44" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="{Binding EnableThinkingSubAgentText, Source={x:Static l:Lang.Current}}" />
+                        <CheckBox x:Name="ChatThinkingSubAgentToggle" Grid.Column="1"
+                                  AutomationProperties.Name="{Binding EnableThinkingSubAgentText, Source={x:Static l:Lang.Current}}"
+                                  IsEnabled="{Binding IsResponsesApiEnabled, Converter={StaticResource InverseBoolConverter}}"
+                                  IsChecked="{Binding RunOptions.EnableThinkingSubAgent, Mode=TwoWay}" />
+                    </Grid>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720">

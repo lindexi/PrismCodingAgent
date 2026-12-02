@@ -15,11 +15,15 @@ internal sealed class CodingSubAgentTools
     IReadOnlyList<string> prompts
 )
 {
+    private const string CodingToolName = "InvokeCodingSubAgent";
+    private const string ThinkingToolName = "InvokeThinkingSubAgent";
+    private readonly CodingChatRunOptions _options = parentContext.Options;
+
     internal ToolRegistration CreateCodingRegistration() => new(
-        AIFunctionFactory.Create(InvokeCodingSubAgentAsync, "InvokeCodingSubAgent"), CreatePresentation);
+        AIFunctionFactory.Create(InvokeCodingSubAgentAsync, CodingToolName), CreatePresentation);
 
     internal ToolRegistration CreateThinkingRegistration() => new(
-        AIFunctionFactory.Create(InvokeThinkingSubAgentAsync, "InvokeThinkingSubAgent"), CreatePresentation);
+        AIFunctionFactory.Create(InvokeThinkingSubAgentAsync, ThinkingToolName), CreatePresentation);
 
     private static ToolCallPresentation CreatePresentation(IDictionary<string, object?> arguments) =>
         new(ToolCallPresentationFactory.GetString(arguments, "name"), null);
@@ -33,7 +37,16 @@ internal sealed class CodingSubAgentTools
         [Description("提供给编程子智能体的图片文件路径列表。可以传绝对路径；相对路径以代码工作区为基准。")]
         string[]? imageFilePaths = null,
         CancellationToken cancellationToken = default
-    ) => InvokeSubAgentAsync(CodingModelPurposes.CodeWriting, prompts, name, prompt, imageFilePaths, cancellationToken);
+    )
+    {
+        if (!_options.EnableCodingSubAgent)
+        {
+            return Task.FromResult($"{CodingToolName} 已在当前对话运行设置中禁用，无法委托编程子智能体。");
+        }
+
+        return InvokeSubAgentAsync(CodingModelPurposes.CodeWriting, prompts, name, prompt, imageFilePaths,
+            cancellationToken);
+    }
 
     [Description("分析问题、比较方案或评估风险并返回结论，不负责实施变更。")]
     private Task<string> InvokeThinkingSubAgentAsync
@@ -44,7 +57,14 @@ internal sealed class CodingSubAgentTools
         [Description("提供给思考子智能体的图片文件路径列表。可以传绝对路径；相对路径以代码工作区为基准。")]
         string[]? imageFilePaths = null,
         CancellationToken cancellationToken = default
-    ) => InvokeSubAgentAsync(ModelPurposes.Reasoning,
+    )
+    {
+        if (!_options.EnableThinkingSubAgent)
+        {
+            return Task.FromResult($"{ThinkingToolName} 已在当前对话运行设置中禁用，无法委托思考子智能体。");
+        }
+
+        IReadOnlyList<string> thinkingPrompts =
         [
             """
             你是主智能体的技术分析顾问，只做分析。可以只读查阅已有材料，但不承担开发任务，不编写代码（包括验证代码），不修改工作区，也不自行派遣其他智能体。
@@ -57,7 +77,10 @@ internal sealed class CodingSubAgentTools
 
             给出结论时先直接回答问题，再列出足以复核的关键依据。排查故障时，说明哪些证据能区分可能的原因；比较方案时，说明本次约束下哪项取舍决定了推荐。简单问题直接简答，不必凑齐方案、风险或行动清单。
             """,
-        ], name, prompt, imageFilePaths, cancellationToken);
+        ];
+        return InvokeSubAgentAsync(ModelPurposes.Reasoning, thinkingPrompts, name, prompt, imageFilePaths,
+            cancellationToken);
+    }
 
     private async Task<string> InvokeSubAgentAsync(string modelPurpose, IReadOnlyList<string> systemPrompts,
         string? name, string prompt, string[]? imageFilePaths, CancellationToken cancellationToken)
@@ -95,7 +118,7 @@ internal sealed class CodingSubAgentTools
         var subSession = await CodingSubAgentSessions.GetOrCreateSessionAsync(
             parentContext.Session, childClient, modelPurpose, name, cancellationToken).ConfigureAwait(false);
 
-        var option = parentContext.Options with { };
+        var option = _options with { };
         if (model is not null)
         {
             option.ReasoningEffort = effort;

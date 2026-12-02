@@ -112,6 +112,8 @@ public sealed class ResponsesApiControlTests
     [DataRow("ChatDotNetRunToggle", "EnableDotNetRun")]
     [DataRow("ChatWebSearchToggle", "EnableWebSearch")]
     [DataRow("ChatWebFetchToggle", "EnableWebFetch")]
+    [DataRow("ChatCodingSubAgentToggle", "EnableCodingSubAgent")]
+    [DataRow("ChatThinkingSubAgentToggle", "EnableThinkingSubAgent")]
     [DataRow("ChatResponsesApiToggle", nameof(ChatViewModel.IsResponsesApiEnabled))]
     public void ChatSettingsOptionShouldBindBothWays(string name, string propertyName)
     {
@@ -127,6 +129,24 @@ public sealed class ResponsesApiControlTests
         toggle.IsChecked = true;
         Assert.IsTrue((bool)property.GetValue(settingsSource)!);
         property.SetValue(settingsSource, false);
+        Assert.IsFalse(toggle.IsChecked);
+    }
+
+    [TestMethod]
+    [DataRow("ChatCodingSubAgentToggle")]
+    [DataRow("ChatThinkingSubAgentToggle")]
+    public void SubAgentOptionShouldBeUnavailableOnlyWithResponsesApi(string name)
+    {
+        using var viewModel = new ChatViewModel();
+        var settings = new ChatSettingsView { DataContext = viewModel };
+        var toggle = settings.FindControl<ToggleSwitch>(name)!;
+        toggle.IsChecked = false;
+
+        viewModel.IsResponsesApiEnabled = true;
+        Assert.IsFalse(toggle.IsEnabled);
+
+        viewModel.IsResponsesApiEnabled = false;
+        Assert.IsTrue(toggle.IsEnabled);
         Assert.IsFalse(toggle.IsChecked);
     }
 
@@ -157,7 +177,11 @@ public sealed class ResponsesApiControlTests
         {
             window.Show();
             window.UpdateLayout();
-            var toggles = new[] { "ChatAutomaticCompressionToggle", "ChatResponsesApiToggle", "ChatDotNetRunToggle", "ChatWebFetchToggle", "ChatWebSearchToggle" }
+            var toggles = new[]
+            {
+                "ChatAutomaticCompressionToggle", "ChatResponsesApiToggle", "ChatDotNetRunToggle",
+                "ChatWebFetchToggle", "ChatWebSearchToggle", "ChatCodingSubAgentToggle", "ChatThinkingSubAgentToggle",
+            }
                 .Select(name => settings.FindControl<ToggleSwitch>(name)).ToArray();
             CollectionAssert.DoesNotContain(toggles, null);
             CollectionAssert.AreEquivalent(toggles, settings.GetVisualDescendants().OfType<ToggleSwitch>().ToArray());

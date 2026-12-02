@@ -15,7 +15,7 @@ public sealed class WpfChatSettingsTests
 
     [TestMethod]
     [DataRow("ChatRunSettingsTitle", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
-    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle")]
+    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
     public async Task SettingsSectionsShouldContainOnlyOrderedOptionsAsync(string titleKey, string names)
         => await WpfTestClassAttribute.RunUiAsync(async () =>
         {
@@ -38,10 +38,34 @@ public sealed class WpfChatSettingsTests
         });
 
     [TestMethod]
+    [DataRow("ChatCodingSubAgentToggle")]
+    [DataRow("ChatThinkingSubAgentToggle")]
+    public async Task SubAgentOptionShouldBeUnavailableOnlyWithResponsesApiAsync(string name)
+        => await WpfTestClassAttribute.RunUiAsync(async () =>
+        {
+            using var model = new ChatViewModel();
+            var settings = new ChatSettingsView { DataContext = model };
+            var toggle = (CheckBox)settings.FindName(name);
+            await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            toggle.SetCurrentValue(CheckBox.IsCheckedProperty, false);
+
+            model.IsResponsesApiEnabled = true;
+            await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.IsFalse(toggle.IsEnabled);
+
+            model.IsResponsesApiEnabled = false;
+            await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
+            Assert.IsTrue(toggle.IsEnabled);
+            Assert.AreEqual(false, toggle.IsChecked);
+        });
+
+    [TestMethod]
     [DataRow("ChatAutomaticCompressionToggle", "EnableAutomaticCompression")]
     [DataRow("ChatDotNetRunToggle", "EnableDotNetRun")]
     [DataRow("ChatWebSearchToggle", "EnableWebSearch")]
     [DataRow("ChatWebFetchToggle", "EnableWebFetch")]
+    [DataRow("ChatCodingSubAgentToggle", "EnableCodingSubAgent")]
+    [DataRow("ChatThinkingSubAgentToggle", "EnableThinkingSubAgent")]
     [DataRow("ChatResponsesApiToggle", nameof(ChatViewModel.IsResponsesApiEnabled))]
     public async Task SettingsToggleUpdatesViewModelAndReflectsViewModelAsync(string name, string propertyName)
         => await WpfTestClassAttribute.RunUiAsync(async () =>

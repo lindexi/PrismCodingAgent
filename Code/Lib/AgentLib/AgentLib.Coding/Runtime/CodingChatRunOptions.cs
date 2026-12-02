@@ -12,6 +12,8 @@ public sealed record CodingChatRunOptions : RecordNotifyBase
     private bool _enableDotNetRun;
     private bool _enableWebSearch = true;
     private bool _enableWebFetch = true;
+    private bool _enableCodingSubAgent = true;
+    private bool _enableThinkingSubAgent = true;
     private ReasoningEffort? _reasoningEffort;
     private string _languageTag = System.Globalization.CultureInfo.CurrentUICulture.Name;
 
@@ -41,6 +43,20 @@ public sealed record CodingChatRunOptions : RecordNotifyBase
     {
         get => _enableWebFetch;
         set => SetField(ref _enableWebFetch, value);
+    }
+
+    /// <summary>获取或设置工具调用时是否允许编程子智能体执行委托。</summary>
+    public bool EnableCodingSubAgent
+    {
+        get => _enableCodingSubAgent;
+        set => SetField(ref _enableCodingSubAgent, value);
+    }
+
+    /// <summary>获取或设置工具调用时是否允许思考子智能体执行委托。</summary>
+    public bool EnableThinkingSubAgent
+    {
+        get => _enableThinkingSubAgent;
+        set => SetField(ref _enableThinkingSubAgent, value);
     }
 
     /// <summary>获取或设置模型思考强度。</summary>

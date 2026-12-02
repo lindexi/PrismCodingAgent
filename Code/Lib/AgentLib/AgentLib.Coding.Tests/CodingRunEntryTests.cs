@@ -187,6 +187,48 @@ public sealed class CodingRunEntryTests
         StringAssert.Contains(result?.ToString(), name + " 已在当前对话运行设置中禁用");
     }
 
+    [TestMethod]
+    [DataRow(false, true, "InvokeCodingSubAgent")]
+    [DataRow(true, false, "InvokeThinkingSubAgent")]
+    [DataRow(false, false, "InvokeCodingSubAgent")]
+    [DataRow(false, false, "InvokeThinkingSubAgent")]
+    public async Task DisabledSubAgentToolShouldRemainRegisteredAndReturnTextAsync(
+        bool enableCoding, bool enableThinking, string toolName)
+    {
+        ChatOptions? captured = null;
+        var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (_, options, cancellationToken) =>
+            {
+                captured = options;
+                return RespondAsync(cancellationToken);
+            },
+        };
+        await using var agent = new CodingAgent();
+        var options = new CodingChatRunOptions();
+        var toolContext = new CodingToolContext
+        {
+            Session = new CopilotChatSession(CreateStorage()),
+            Options = options,
+        };
+        var context = new CodingRunContext(toolContext, client,
+            CopilotChatMessage.CreateAssistant(string.Empty, isPresetInfo: false));
+        var run = await agent.RunAsync(context, [new TextContent("task")]);
+        await run.CompletionTask;
+        var function = captured!.Tools!.OfType<AIFunction>().Single(tool => tool.Name == toolName);
+        options.EnableCodingSubAgent = enableCoding;
+        options.EnableThinkingSubAgent = enableThinking;
+
+        object? result = await function.InvokeAsync(new AIFunctionArguments
+        {
+            ["name"] = "worker",
+            ["prompt"] = "task",
+            ["imageFilePaths"] = new[] { "not-read.png" },
+        });
+
+        StringAssert.Contains(result?.ToString(), toolName + " 已在当前对话运行设置中禁用");
+    }
+
     private static async IAsyncEnumerable<ChatResponseUpdate> RespondThenFailAsync(int request,
         [EnumeratorCancellation] CancellationToken cancellationToken)
     {

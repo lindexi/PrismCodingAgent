@@ -11,7 +11,7 @@ public sealed class LoopSettingsBindingTests
 {
     [TestMethod]
     [DataRow("ChatRunSettingsTitle", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
-    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle")]
+    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
     public void SettingsSectionsShouldContainOnlyOrderedOptions(string titleKey, string names)
     {
         using var model = new ChatViewModel();
@@ -80,7 +80,9 @@ public sealed class LoopSettingsBindingTests
     [TestMethod]
     [DataRow("ChatWebSearchToggle", "EnableWebSearch", "EnableWebSearchText")]
     [DataRow("ChatWebFetchToggle", "EnableWebFetch", "EnableWebFetchText")]
-    public void WebSwitchesShouldBindAndLocalize(string name, string propertyName, string labelName)
+    [DataRow("ChatCodingSubAgentToggle", "EnableCodingSubAgent", "EnableCodingSubAgentText")]
+    [DataRow("ChatThinkingSubAgentToggle", "EnableThinkingSubAgent", "EnableThinkingSubAgentText")]
+    public void ToolSwitchesShouldBindAndLocalize(string name, string propertyName, string labelName)
     {
         using var model = new ChatViewModel();
         var view = new ChatSettingsView { DataContext = model };

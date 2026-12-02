@@ -197,6 +197,26 @@
                                       AutomationProperties.Name="{Binding EnableWebSearchText, Source={x:Static localizations:Lang.Current}}"
                                       IsChecked="{Binding RunOptions.EnableWebSearch, Mode=TwoWay}" />
                     </Grid>
+                    <Border Height="1" Background="#ECEDEF" />
+                    <Grid ColumnDefinitions="*,44" MinHeight="48"
+                          ToolTip.Tip="{Binding SubAgentChatOnlyHint, Source={x:Static localizations:Lang.Current}}">
+                        <TextBlock Classes="OptionTitle"
+                                   Text="{Binding EnableCodingSubAgentText, Source={x:Static localizations:Lang.Current}}" />
+                        <ToggleSwitch x:Name="ChatCodingSubAgentToggle" Grid.Column="1"
+                                      AutomationProperties.Name="{Binding EnableCodingSubAgentText, Source={x:Static localizations:Lang.Current}}"
+                                      IsEnabled="{Binding !IsResponsesApiEnabled}"
+                                      IsChecked="{Binding RunOptions.EnableCodingSubAgent, Mode=TwoWay}" />
+                    </Grid>
+                    <Border Height="1" Background="#ECEDEF" />
+                    <Grid ColumnDefinitions="*,44" MinHeight="48"
+                          ToolTip.Tip="{Binding SubAgentChatOnlyHint, Source={x:Static localizations:Lang.Current}}">
+                        <TextBlock Classes="OptionTitle"
+                                   Text="{Binding EnableThinkingSubAgentText, Source={x:Static localizations:Lang.Current}}" />
+                        <ToggleSwitch x:Name="ChatThinkingSubAgentToggle" Grid.Column="1"
+                                      AutomationProperties.Name="{Binding EnableThinkingSubAgentText, Source={x:Static localizations:Lang.Current}}"
+                                      IsEnabled="{Binding !IsResponsesApiEnabled}"
+                                      IsChecked="{Binding RunOptions.EnableThinkingSubAgent, Mode=TwoWay}" />
+                    </Grid>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720" HorizontalAlignment="Stretch">
