@@ -1,0 +1,89 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:localizations="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
+             xmlns:converters="using:PrismCodingAgent.CodingShell.Converters"
+             xmlns:tools="using:AgentLib.Tools"
+             xmlns:views="using:PrismCodingAgent.CodingShell.Views"
+             xmlns:vm="clr-namespace:PrismCodingAgent.CodingShell.ViewModels"
+             x:Class="PrismCodingAgent.CodingShell.Views.WorkspaceChangesView"
+             x:DataType="vm:ChatViewModel">
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="ReplacementDiffResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:WorkspaceFileChangePreviewConverter x:Key="WorkspaceFileChangePreview" />
+        </ResourceDictionary>
+    </UserControl.Resources>
+
+    <Expander Classes="WorkspaceChanges" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+              Header="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
+        <Expander.Template>
+            <ControlTemplate>
+                <StackPanel>
+                    <ToggleButton Classes="WorkspaceChangesHeader" Height="24" MinHeight="0" Padding="2"
+                                  HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                  IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
+                                  AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
+                        <ToggleButton.Template>
+                            <ControlTemplate>
+                                <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
+                                    <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
+                                </Border>
+                            </ControlTemplate>
+                        </ToggleButton.Template>
+                        <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="4,0">
+                            <PathIcon Classes="WorkspaceChangesChevron" Width="9" Height="9" VerticalAlignment="Center" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" />
+                            <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}" />
+                            <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" />
+                        </Grid>
+                    </ToggleButton>
+                    <ContentPresenter Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" />
+                </StackPanel>
+            </ControlTemplate>
+        </Expander.Template>
+        <Expander.Styles>
+            <Style Selector="ToggleButton.WorkspaceChangesHeader">
+                <Setter Property="Background" Value="Transparent" />
+                <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
+            </Style>
+            <Style Selector="ToggleButton.WorkspaceChangesHeader:pointerover, ToggleButton.WorkspaceChangesHeader:focus-visible">
+                <Setter Property="Background" Value="{StaticResource SurfaceVariantBrush}" />
+            </Style>
+            <Style Selector="ToggleButton.WorkspaceChangesHeader:checked PathIcon.WorkspaceChangesChevron">
+                <Setter Property="RenderTransform" Value="rotate(90deg)" />
+            </Style>
+        </Expander.Styles>
+        <DockPanel>
+            <Button DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,2,0,4" Classes="Secondary"
+                    Content="{Binding ClearWorkspaceChangesText, Source={x:Static localizations:Lang.Current}}"
+                    Command="{Binding ClearWorkspaceChangesCommand}" />
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{Binding ChangedFiles}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
+                            <views:DeferredExpander Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                                    Details="{Binding}" ToolTip.Tip="{Binding FilePath}">
+                                <views:DeferredExpander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="{Binding DisplayPath}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding FilePath}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </views:DeferredExpander.Header>
+                                <views:DeferredExpander.DetailsTemplate>
+                                    <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
+                                        <Border Classes="ToolPanel">
+                                            <ItemsControl ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
+                                                          ItemTemplate="{StaticResource ReplacementDiff}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </views:DeferredExpander.DetailsTemplate>
+                            </views:DeferredExpander>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </DockPanel>
+    </Expander>
+</UserControl>

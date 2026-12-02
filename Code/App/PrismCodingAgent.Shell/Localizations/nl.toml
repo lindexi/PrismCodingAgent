@@ -217,6 +217,7 @@ ChatResponsesApiDescription = "De Responses API gebruiken om met het model te co
 SessionWorkspaceText = "Werkpad:"
 ChatTitle = "Programmeerassistent"
 WorkspaceChangedFilesText = "Bestandswijzigingen in de werkruimte"
+ClearWorkspaceChangesText = "Wissen"
 ChatDescription = "Ondersteuning voor sessies, werkruimten en het verzenden naar modellen wordt in een latere fase toegevoegd."
 MessageInputPlaceholder = "Beschrijf de taak die je wilt uitvoeren of stel een vervolgvraag…"
 ProgrammingAbilityText = "Programmeren"

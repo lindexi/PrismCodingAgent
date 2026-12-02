@@ -1,0 +1,27 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:converters="using:PrismCodingAgent.CodingShell.Converters"
+                    xmlns:avaloniaConverters="using:Avalonia.Data.Converters">
+    <DataTemplate x:Key="ReplacementDiff" x:DataType="converters:ReplacementDiff">
+        <StackPanel>
+            <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap"
+                       IsVisible="{Binding FilePath, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock Classes="ReplacementExplanation" Text="{Binding Explanation}" TextWrapping="Wrap"
+                       IsVisible="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
+            <Border Background="#FFEBE9" Padding="8,3"
+                    IsVisible="{Binding RemovedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="24,*">
+                    <TextBlock Text="−" Foreground="#82071E" />
+                    <TextBlock Grid.Column="1" Text="{Binding RemovedText}" Foreground="#82071E" FontFamily="Consolas, monospace" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+            <Border Background="#DAFBE1" Padding="8,3"
+                    IsVisible="{Binding AddedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
+                <Grid ColumnDefinitions="24,*">
+                    <TextBlock Text="+" Foreground="#116329" />
+                    <TextBlock Grid.Column="1" Text="{Binding AddedText}" Foreground="#116329" FontFamily="Consolas, monospace" TextWrapping="Wrap" />
+                </Grid>
+            </Border>
+        </StackPanel>
+    </DataTemplate>
+</ResourceDictionary>

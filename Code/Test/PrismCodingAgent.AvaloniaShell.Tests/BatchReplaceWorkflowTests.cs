@@ -62,8 +62,12 @@ public sealed class BatchReplaceWorkflowTests
         window.Show();
         try
         {
+            string previous = Path.Join(workspace, "previous.cs");
+            ((AgentLib.Tools.IWorkspaceFileChangeRecorder)runtime.CodingAgent.FileChangeRecorder).RecordCreated(previous, "previous session");
+            await runtime.Controller.CreateNewSessionAsync();
             chat.InputText = "Update the sample files.";
             await ((SimpleAsyncCommand)chat.SendCommand).ExecuteAsync();
+            Assert.IsTrue(chat.ChangedFiles!.Any(change => change.FilePath == previous));
             Guid sessionId = manager.SelectedSession.SessionId;
             var live = FindTool(manager.SelectedSession);
             Assert.AreEqual("new", await File.ReadAllTextAsync(firstFile), live.OutputText);

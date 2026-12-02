@@ -4,58 +4,39 @@
              xmlns:converters="using:PrismCodingAgent.CodingShell.Converters"
              xmlns:avaloniaConverters="using:Avalonia.Data.Converters"
              xmlns:model="using:AgentLib.Model"
-             xmlns:tools="using:AgentLib.Tools"
              xmlns:views="using:PrismCodingAgent.CodingShell.Views"
              xmlns:vm="clr-namespace:PrismCodingAgent.CodingShell.ViewModels"
              x:Class="PrismCodingAgent.CodingShell.Views.ChatView"
              x:DataType="vm:ChatViewModel">
     <UserControl.Resources>
-        <converters:TotalUsageSummaryConverter x:Key="TotalUsageSummary" />
-        <converters:WriteFileContentConverter x:Key="WriteFilePreview" />
-        <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
-        <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
-        <converters:WorkspaceFileChangePreviewConverter x:Key="WorkspaceFileChangePreview" />
-        <DataTemplate x:Key="MessageToolHeader" x:DataType="model:CopilotChatToolItem">
-            <Grid ColumnDefinitions="Auto,*,Auto"
-                  ColumnSpacing="8"
-                  ToolTip.Tip="{Binding ToolTipText}">
-                <TextBlock Grid.Column="0"
-                           Text="{Binding DisplayName}"
-                           FontWeight="SemiBold" />
-                <TextBlock Grid.Column="1"
-                           Text="{Binding PrimaryText}"
-                           TextTrimming="CharacterEllipsis"
-                           IsVisible="{Binding HasPrimaryText}" />
-                <TextBlock Grid.Column="2"
-                           MaxWidth="240"
-                           Text="{Binding SecondaryText}"
-                           TextTrimming="CharacterEllipsis"
-                           Foreground="{StaticResource TextSecondaryBrush}"
-                           IsVisible="{Binding HasSecondaryText}" />
-            </Grid>
-        </DataTemplate>
-        <DataTemplate x:Key="ReplacementDiff" x:DataType="converters:ReplacementDiff">
-            <StackPanel>
-                <TextBlock Classes="SecondaryLabel" Text="{Binding FilePath}" TextWrapping="Wrap"
-                           IsVisible="{Binding FilePath, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
-                <TextBlock Classes="ReplacementExplanation" Text="{Binding Explanation}" TextWrapping="Wrap"
-                           IsVisible="{Binding Explanation, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}" />
-                <Border Background="#FFEBE9" Padding="8,3"
-                        IsVisible="{Binding RemovedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
-                    <Grid ColumnDefinitions="24,*">
-                        <TextBlock Text="−" Foreground="#82071E" />
-                        <TextBlock Grid.Column="1" Text="{Binding RemovedText}" Foreground="#82071E" FontFamily="Consolas, monospace" TextWrapping="Wrap" />
-                    </Grid>
-                </Border>
-                <Border Background="#DAFBE1" Padding="8,3"
-                        IsVisible="{Binding AddedText, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
-                    <Grid ColumnDefinitions="24,*">
-                        <TextBlock Text="+" Foreground="#116329" />
-                        <TextBlock Grid.Column="1" Text="{Binding AddedText}" Foreground="#116329" FontFamily="Consolas, monospace" TextWrapping="Wrap" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-        </DataTemplate>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="ReplacementDiffResources.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+            <converters:TotalUsageSummaryConverter x:Key="TotalUsageSummary" />
+            <converters:WriteFileContentConverter x:Key="WriteFilePreview" />
+            <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
+            <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
+            <DataTemplate x:Key="MessageToolHeader" x:DataType="model:CopilotChatToolItem">
+                <Grid ColumnDefinitions="Auto,*,Auto"
+                      ColumnSpacing="8"
+                      ToolTip.Tip="{Binding ToolTipText}">
+                    <TextBlock Grid.Column="0"
+                               Text="{Binding DisplayName}"
+                               FontWeight="SemiBold" />
+                    <TextBlock Grid.Column="1"
+                               Text="{Binding PrimaryText}"
+                               TextTrimming="CharacterEllipsis"
+                               IsVisible="{Binding HasPrimaryText}" />
+                    <TextBlock Grid.Column="2"
+                               MaxWidth="240"
+                               Text="{Binding SecondaryText}"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{StaticResource TextSecondaryBrush}"
+                               IsVisible="{Binding HasSecondaryText}" />
+                </Grid>
+            </DataTemplate>
+        </ResourceDictionary>
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="TextBox.ChatOutput" x:CompileBindings="False">
@@ -603,64 +584,7 @@
         </ScrollViewer>
 
         <Grid Grid.Row="2" Margin="32,8,32,18" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
-            <Expander Grid.Row="0" Classes="WorkspaceChanges" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                      Header="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
-                <Expander.Template>
-                    <ControlTemplate>
-                        <StackPanel>
-                            <ToggleButton Classes="WorkspaceChangesHeader" Height="24" MinHeight="0" Padding="2"
-                                          HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                          IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}"
-                                          AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
-                                <ToggleButton.Template>
-                                    <ControlTemplate>
-                                        <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
-                                            <ContentPresenter Content="{TemplateBinding Content}" VerticalAlignment="Center" />
-                                        </Border>
-                                    </ControlTemplate>
-                                </ToggleButton.Template>
-                                <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="4,0">
-                                    <PathIcon Classes="WorkspaceChangesChevron" Width="9" Height="9" VerticalAlignment="Center" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" />
-                                    <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}" />
-                                    <Border Grid.Column="2" Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" />
-                                </Grid>
-                            </ToggleButton>
-                            <ContentPresenter Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" />
-                        </StackPanel>
-                    </ControlTemplate>
-                </Expander.Template>
-                <Expander.Styles>
-                    <Style Selector="ToggleButton.WorkspaceChangesHeader">
-                        <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
-                    </Style>
-                    <Style Selector="ToggleButton.WorkspaceChangesHeader:pointerover, ToggleButton.WorkspaceChangesHeader:focus-visible">
-                        <Setter Property="Background" Value="{StaticResource SurfaceVariantBrush}" />
-                    </Style>
-                    <Style Selector="ToggleButton.WorkspaceChangesHeader:checked PathIcon.WorkspaceChangesChevron">
-                        <Setter Property="RenderTransform" Value="rotate(90deg)" />
-                    </Style>
-                </Expander.Styles>
-                <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
-                    <ItemsControl ItemsSource="{Binding ChangedFiles}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
-                                <views:DeferredExpander Margin="0,0,0,6" Header="{Binding FilePath}"
-                                                        Details="{Binding}" ToolTip.Tip="{Binding FilePath}">
-                                    <views:DeferredExpander.DetailsTemplate>
-                                        <DataTemplate x:DataType="tools:WorkspaceFileChangeRecorder+FileChange">
-                                            <Border Classes="ToolPanel">
-                                                <ItemsControl ItemsSource="{Binding Converter={StaticResource WorkspaceFileChangePreview}}"
-                                                              ItemTemplate="{StaticResource ReplacementDiff}" />
-                                            </Border>
-                                        </DataTemplate>
-                                    </views:DeferredExpander.DetailsTemplate>
-                                </views:DeferredExpander>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
-            </Expander>
+            <views:WorkspaceChangesView Grid.Row="0" />
             <Border Grid.Row="1" x:Name="ComposerPanel" Classes="ComposerSurface" Padding="16,14,16,10" CornerRadius="8"
                     Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
                     BorderThickness="1">

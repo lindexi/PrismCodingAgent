@@ -153,10 +153,14 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     {
         _runtime = runtime;
         _changedFiles = new WorkspaceChangedFilesProjection(runtime.CodingAgent.FileChangeRecorder);
+        ClearWorkspaceChangesCommand = new SimpleCommand(_changedFiles.Reset);
     }
 
     /// <summary>获取按最近写入顺序排列的文件变更。</summary>
     public ReadOnlyObservableCollection<FileChange>? ChangedFiles => _changedFiles?.Changes;
+
+    /// <summary>清空当前工作任务的文件变更记录。</summary>
+    public ICommand? ClearWorkspaceChangesCommand { get; }
 
     /// <summary>
     /// 获取是否仅有预设欢迎信息，尚无实际对话。
@@ -772,11 +776,6 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
         try
         {
-            if (!isInterruption)
-            {
-                _changedFiles?.Reset();
-            }
-
             MessageSending?.Invoke(this, EventArgs.Empty);
             if (runLoopIteration)
             {

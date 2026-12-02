@@ -217,6 +217,7 @@ ChatResponsesApiDescription = "Use the Responses API to communicate with the mod
 SessionWorkspaceText = "Workspace: "
 ChatTitle = "Coding assistant"
 WorkspaceChangedFilesText = "Workspace file changes"
+ClearWorkspaceChangesText = "Clear"
 ChatDescription = "Session, workspace and model capabilities will be connected in a later phase."
 MessageInputPlaceholder = "Describe your task or ask a follow-up question…"
 ProgrammingAbilityText = "Coding"

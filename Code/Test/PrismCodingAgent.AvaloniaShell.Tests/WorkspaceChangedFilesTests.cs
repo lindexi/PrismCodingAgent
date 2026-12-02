@@ -1,7 +1,11 @@
 using System.Collections.Specialized;
 using AgentLib.Tools;
+using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PrismCodingAgent.CodingShell.ViewModels;
+using PrismCodingAgent.CodingShell.Views;
 
 namespace PrismCodingAgent.AvaloniaShell.Tests;
 
@@ -35,8 +39,53 @@ public sealed class WorkspaceChangedFilesTests
             NotifyCollectionChangedAction.Replace, NotifyCollectionChangedAction.Move }, updates);
     }
 
+    public TestContext TestContext { get; set; } = null!;
+
     [TestMethod]
-    public void ResetAndNextWriteBeforeRefreshShowOnlyTheLatestTurn()
+    public async Task ChangesRemainAcrossSessionsUntilClearIsClickedAsync()
+    {
+        const string configuration = """{"PrimaryModel":"demo","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"demo","ModelId":"demo","Provider":"openai"}]}]}""";
+        await using var session = await ShellScreenshotSession.OpenAsync(TestContext, configuration);
+        var runtime = session.Model.ActiveWorkTask.Runtime!;
+        string path = Path.Join(session.DirectoryPath, "workspace", "src", "ChatView.xaml");
+        IWorkspaceFileChangeRecorder recorder = runtime.CodingAgent.FileChangeRecorder;
+        recorder.RecordModified(path, [new FileTextChange("original line", "updated line")]);
+        await runtime.Controller.CreateNewSessionAsync();
+        Dispatcher.UIThread.RunJobs();
+
+        var changes = session.Window.GetVisualDescendants().OfType<Expander>().Single(e => e.Classes.Contains("WorkspaceChanges"));
+        session.Window.Width = 1440;
+        session.Window.Height = 900;
+        session.Capture("workspace-changes-collapsed");
+        session.Click(changes.GetVisualDescendants().OfType<ToggleButton>().First());
+        session.Window.UpdateLayout();
+        var subtitles = changes.GetVisualDescendants().OfType<TextBlock>().Where(t => t.IsEffectivelyVisible).ToArray();
+        Assert.IsTrue(subtitles.Any(t => t.Text == @"src\ChatView.xaml"));
+        Assert.IsTrue(subtitles.Any(t => t.Text == path));
+        var file = changes.GetVisualDescendants().OfType<DeferredExpander>().Single();
+        file.IsExpanded = true;
+        Dispatcher.UIThread.RunJobs();
+        session.Window.UpdateLayout();
+
+        var diffLines = file.GetVisualDescendants().OfType<TextBlock>()
+            .Where(t => t.IsEffectivelyVisible && t.Text is "original line" or "updated line")
+            .Select(t => t.Text).ToArray();
+        CollectionAssert.AreEqual(new[] { "original line", "updated line" }, diffLines);
+        session.Capture("workspace-changes-expanded-single");
+
+        file.IsExpanded = false;
+        recorder.RecordCreated(Path.Join(session.DirectoryPath, "Views", "WorkspaceChangesView.axaml"), "New view");
+        recorder.RecordDeleted(Path.Join(session.DirectoryPath, "Styles", "LegacyStyle.axaml"), "Old style");
+        session.Capture("workspace-changes-expanded-multiple");
+
+        var clear = changes.GetVisualDescendants().OfType<Button>().Single(b => b.Command == session.Model.ChatViewModel.ClearWorkspaceChangesCommand);
+        session.Click(clear);
+        Assert.IsEmpty(session.Model.ChatViewModel.ChangedFiles!);
+        Assert.IsEmpty(runtime.CodingAgent.FileChangeRecorder.GetSnapshot());
+    }
+
+    [TestMethod]
+    public void ManualResetAndNextWriteBeforeRefreshShowOnlyNewChanges()
     {
         string workspace = Path.GetTempPath();
         string previous = Path.Join(workspace, "previous.txt");

@@ -56,7 +56,11 @@ public sealed class WorkspaceFileChangeRecorder : IWorkspaceFileChangeRecorder
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
-    public abstract record FileChange(string FilePath);
+    public abstract record FileChange(string FilePath)
+    {
+        /// <summary>获取与工具调用标题一致的短路径。</summary>
+        public string? DisplayPath => ToolPathDisplayFormatter.Format(FilePath);
+    }
     public sealed record Created(string FilePath, string Content) : FileChange(FilePath);
     public sealed record Modified(string FilePath, IReadOnlyList<FileTextChange> Changes) : FileChange(FilePath);
     public sealed record Deleted(string FilePath, string Content) : FileChange(FilePath);

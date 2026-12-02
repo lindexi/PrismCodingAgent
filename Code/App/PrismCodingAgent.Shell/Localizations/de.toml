@@ -217,6 +217,7 @@ ChatResponsesApiDescription = "Die Responses API zur Kommunikation mit dem Model
 SessionWorkspaceText = "Arbeitsverzeichnis:"
 ChatTitle = "Programmierassistent"
 WorkspaceChangedFilesText = "Dateiänderungen im Arbeitsbereich"
+ClearWorkspaceChangesText = "Leeren"
 ChatDescription = "Sitzungs-, Arbeitsbereichs- und Modellfunktionen zum Senden werden in einer späteren Phase eingebunden."
 MessageInputPlaceholder = "Beschreiben Sie Ihre Aufgabe oder stellen Sie eine weitere Frage…"
 ProgrammingAbilityText = "Programmieren"
