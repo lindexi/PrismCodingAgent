@@ -104,9 +104,17 @@ public sealed class WpfBatchReplaceWorkflowTests
         expander.IsExpanded = true;
         expander.BringIntoView();
         await screenshots.CaptureAsync(name);
-        var text = Descendants((FrameworkElement)expander.Content).OfType<TextBlock>()
-            .Where(block => block.IsVisible && block.Text.Length > 0).Select(block => block.Text).ToArray();
-        CollectionAssert.AreEqual(new[] { Note, FilePath, Note, "−", "before", "+", "after", Lang.Current.ToolOutputText, tool.OutputText }, text);
+        var text = Descendants((FrameworkElement)expander.Content).OfType<FrameworkElement>()
+            .Where(element => element.IsVisible)
+            .Select(element => element switch
+            {
+                TextBlock block => block.Text,
+                TextBox box => box.Text,
+                _ => null,
+            })
+            .Where(value => !string.IsNullOrEmpty(value)).ToArray();
+        CollectionAssert.AreEqual(new[] { Note, FilePath, Note, "−", "before", "+", "after", Lang.Current.ToolOutputText, tool.OutputText },
+            text, $"Visible preview text: {string.Join(" | ", text)}");
     }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject parent)

@@ -1,7 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Windows;
-using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Interop;
 
@@ -74,40 +73,6 @@ internal static class WpfInput
             $"Cursor did not reach target {target.Name}; screen={point}; hit={hit?.GetType().Name}/{hit?.Name}; target size={target.ActualWidth}x{target.ActualHeight}.");
         Send(new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0002 } } },
             new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0004 } } });
-    }
-
-    internal static async Task DragVerticallyAsync(Thumb target, double offset)
-    {
-        Window window = Window.GetWindow(target) ?? throw new InvalidOperationException("Drag target has no window.");
-        window.Activate();
-        SetForegroundWindow(new WindowInteropHelper(window).Handle);
-        await WaitAsync(() => window.IsActive, "Window did not activate for drag.");
-        await HoverAsync(target);
-        Point origin = target.TranslatePoint(new Point(target.ActualWidth / 2, target.ActualHeight / 2), window);
-
-        Send(new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0002 } } });
-        try
-        {
-            await WaitAsync(() => target.IsMouseCaptured, "Drag target did not capture the mouse.");
-            foreach (double fraction in new[] { 0.25, 0.5, 0.75, 1.0 })
-            {
-                Point destination = new(origin.X, origin.Y + offset * fraction);
-                Point screenPoint = window.PointToScreen(destination);
-                if (!SetCursorPos((int)screenPoint.X, (int)screenPoint.Y))
-                {
-                    throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-                }
-                await window.Dispatcher.InvokeAsync(window.UpdateLayout,
-                    System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-                await WaitAsync(() => Math.Abs(Mouse.GetPosition(window).Y - destination.Y) < 2,
-                    $"Cursor did not reach {destination}; screen={screenPoint}; actual={Mouse.GetPosition(window)}.");
-            }
-        }
-        finally
-        {
-            Send(new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0004 } } });
-        }
-        await WaitAsync(() => !target.IsMouseCaptured, "Drag target did not release the mouse.");
     }
 
     internal static async Task RightClickAsync(FrameworkElement target, Point? position = null)

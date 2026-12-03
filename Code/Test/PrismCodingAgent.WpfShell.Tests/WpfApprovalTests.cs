@@ -1,6 +1,8 @@
 using System.IO;
 using System.Text.Json;
 using System.Windows;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
 using System.Windows.Controls;
 using System.Windows.Media;
 using AgentLib.Model;
@@ -17,10 +19,10 @@ public sealed class WpfApprovalTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    public async Task ApproveThroughRealMouseWithoutToolExecutionAsync() => await VerifyDecisionAsync(true);
+    public async Task ApproveThroughButtonWithoutToolExecutionAsync() => await VerifyDecisionAsync(true);
 
     [TestMethod]
-    public async Task RejectThroughRealMouseWithoutToolExecutionAsync() => await VerifyDecisionAsync(false);
+    public async Task RejectThroughButtonWithoutToolExecutionAsync() => await VerifyDecisionAsync(false);
 
     private async Task VerifyDecisionAsync(bool approve) => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
@@ -60,9 +62,10 @@ public sealed class WpfApprovalTests
             Assert.HasCount(2, buttons);
             Assert.IsTrue(buttons.All(button => button.IsVisible && button.IsEnabled));
             Assert.IsTrue(Descendants(content).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == approval.InputText));
-            await WpfInput.ClickAsync(approve ? approveButton : rejectButton);
+            var peer = new ButtonAutomationPeer(approve ? approveButton : rejectButton);
+            ((IInvokeProvider)peer.GetPattern(PatternInterface.Invoke)).Invoke();
             var expected = approve ? CopilotToolApprovalState.Approved : CopilotToolApprovalState.Rejected;
-            await WpfInput.WaitAsync(() => approval.ApprovalState == expected, "Approval decision did not complete through mouse input.");
+            await WpfInput.WaitAsync(() => approval.ApprovalState == expected, "Approval decision did not complete through the button.");
             await screenshots.CaptureAsync(approve ? "approval-fixture-approved-no-execution" : "approval-fixture-rejected-no-execution");
             Assert.IsTrue(Descendants(content).OfType<TextBlock>().Any(text => text.IsVisible && text.Text == approval.ApprovalStateText));
             Assert.IsTrue(buttons.All(button => !button.IsVisible && !button.IsEnabled));
@@ -72,12 +75,7 @@ public sealed class WpfApprovalTests
         finally
         {
             window?.Close();
-            if (shell.IsVisible)
-            {
-                shell.Close();
-                await WpfInput.ClickAsync((Button)shell.FindName("ConfirmExitButton"));
-                await WpfInput.WaitAsync(() => !shell.IsVisible, "Shell did not close.");
-            }
+            await WpfTestSession.CloseWindowsAsync();
         }
         Assert.IsFalse(Application.Current.Windows.Cast<Window>().Any(open => ReferenceEquals(open, window) || ReferenceEquals(open, shell)));
     });

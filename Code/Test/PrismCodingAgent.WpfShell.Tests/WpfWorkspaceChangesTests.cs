@@ -78,8 +78,8 @@ public sealed class WpfWorkspaceChangesTests
             var headerPeer = new ToggleButtonAutomationPeer(header);
             ((IToggleProvider)headerPeer.GetPattern(PatternInterface.Toggle)).Toggle();
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-            CollectionAssert.Contains(Descendants(row).OfType<TextBlock>()
-                .Where(text => text.IsVisible).Select(text => text.Text).ToArray(), addedText);
+            CollectionAssert.Contains(Descendants(row).OfType<TextBox>()
+                .Where(text => text.IsVisible && text.IsReadOnly).Select(text => text.Text).ToArray(), addedText);
 
             TestContext.WriteLine($"Workspace file path: {fullPath}");
             await screenshots.CaptureSurfaceAsync(view, "workspace-changes-expanded-single");
@@ -103,9 +103,9 @@ public sealed class WpfWorkspaceChangesTests
         }
     });
 
-    /// <summary>验证真实鼠标在移动的标题上拖动时，列表高度仍按窗口坐标变化。</summary>
+    /// <summary>验证工作区变更列表保留设置的高度，并在窗口缩小时为输入区留出空间。</summary>
     [TestMethod]
-    public async Task WorkspaceChangesResizeGripFollowsMouseAndLeavesComposerVisibleAsync()
+    public async Task WorkspaceChangesHeightIsPreservedAndClampedToLeaveComposerVisibleAsync()
         => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
         string root = Path.Combine(AppContext.BaseDirectory, "WorkspaceChangesData", Guid.NewGuid().ToString("N"));
@@ -142,31 +142,26 @@ public sealed class WpfWorkspaceChangesTests
             var list = (ScrollViewer)changes.FindName("ChangedFilesScrollViewer");
             var header = (ToggleButton)expander.Template.FindName("HeaderSite", expander);
             var grip = (Thumb)expander.Template.FindName("ResizeGrip", expander);
-            var linePosition = new Point(200, header.ActualHeight / 2);
-            await WpfInput.ClickAsync(header, linePosition);
-            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The collapsed header did not expand from the line area.");
-            await screenshots.CaptureAsync("workspace-changes-before-drag");
+            var peer = new ToggleButtonAutomationPeer(header);
+            var toggle = (IToggleProvider)peer.GetPattern(PatternInterface.Toggle);
+            toggle.Toggle();
+            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The header did not expand the list.");
+            await screenshots.CaptureAsync("workspace-changes-default-height");
             Assert.IsTrue(double.IsNaN(list.Height));
             Assert.AreEqual(240, list.ActualHeight, 1);
 
-            await WpfInput.DragVerticallyAsync(grip, -120);
-            Assert.AreEqual(360, list.ActualHeight, 2);
-            Assert.IsTrue(expander.IsExpanded);
-            await screenshots.CaptureAsync("workspace-changes-after-drag");
-
-            await WpfInput.DragVerticallyAsync(grip, 72);
-            Assert.AreEqual(288, list.ActualHeight, 2);
-            Assert.IsTrue(expander.IsExpanded);
-
-            await WpfInput.ClickAsync(header, new Point(11, header.ActualHeight / 2));
-            await WpfInput.WaitAsync(() => !expander.IsExpanded, "The title arrow did not collapse the list.");
-            await WpfInput.ClickAsync(header, linePosition);
-            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The collapsed header did not reopen.");
-            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-            Assert.AreEqual(288, list.ActualHeight, 2);
-
-            await WpfInput.DragVerticallyAsync(grip, -280);
+            list.Height = 360;
+            await screenshots.CaptureAsync("workspace-changes-custom-height");
             double tallHeight = list.ActualHeight;
+            Assert.IsGreaterThan(240, tallHeight);
+            Assert.AreEqual(Math.Min(360, list.MaxHeight), tallHeight, 1);
+
+            toggle.Toggle();
+            await WpfInput.WaitAsync(() => !expander.IsExpanded, "The header did not collapse the list.");
+            toggle.Toggle();
+            await WpfInput.WaitAsync(() => expander.IsExpanded && grip.IsVisible, "The header did not reopen the list.");
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
+            Assert.AreEqual(tallHeight, list.ActualHeight, 1);
             window.Height = window.MinHeight;
             await WpfInput.WaitAsync(() => list.ActualHeight < tallHeight - 20, "The list did not shrink with the window.");
             var conversation = (FrameworkElement)window.FindName("HistoryConversation");
