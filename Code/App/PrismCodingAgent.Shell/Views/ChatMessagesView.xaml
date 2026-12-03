@@ -1,0 +1,42 @@
+<Grid x:Class="PrismCodingAgent.CodingShell.Views.ChatMessagesView"
+      x:ClassModifier="internal"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:l="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
+      xmlns:views="clr-namespace:PrismCodingAgent.CodingShell.Views">
+    <Grid.Resources>
+        <views:ChatMessageResources />
+    </Grid.Resources>
+    <StackPanel x:Name="WelcomePanel" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="32"
+                Visibility="{Binding ShowWelcome, Converter={StaticResource BooleanVisibility}}">
+        <Border Width="52" Height="52" CornerRadius="16" Background="#E6EDFC"
+                HorizontalAlignment="Center" Margin="0,0,0,16">
+            <Path Width="26" Height="26" Stretch="Uniform" Fill="#4969B8"
+                  Data="M4,4 L20,4 L20,18 L13,18 L8,22 L8,18 L4,18 Z M6,6 L6,16 L10,16 L10,18 L12,16 L18,16 L18,6 Z" />
+        </Border>
+        <TextBlock Text="{Binding WelcomeTitleText, Source={x:Static l:Lang.Current}}"
+                   FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
+                   Margin="0,0,0,16" />
+        <TextBlock Text="{Binding WelcomeDescriptionText, Source={x:Static l:Lang.Current}}"
+                   FontSize="14" Foreground="{StaticResource TextSecondaryBrush}"
+                   TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,24" />
+        <TextBlock Text="{Binding WelcomeExamplesText, Source={x:Static l:Lang.Current}}"
+                   Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
+                   TextAlignment="Center" />
+    </StackPanel>
+    <ScrollViewer x:Name="MessagesScrollViewer" DataContextChanged="OnChatDataContextChanged"
+                  ScrollChanged="OnMessagesScrollChanged" VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer.Style>
+            <Style TargetType="ScrollViewer">
+                <Style.Triggers>
+                    <DataTrigger Binding="{Binding ShowWelcome}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                    </DataTrigger>
+                </Style.Triggers>
+            </Style>
+        </ScrollViewer.Style>
+        <ItemsControl x:Name="HistoryMessages" ItemsSource="{Binding Messages}"
+                      ItemTemplateSelector="{StaticResource MessageEntries}" />
+    </ScrollViewer>
+</Grid>
