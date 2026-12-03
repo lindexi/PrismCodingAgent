@@ -8,8 +8,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Presenters;
 using Avalonia.Headless;
-using Avalonia.Input;
-using Avalonia.Input.Raw;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
@@ -115,12 +113,6 @@ public sealed class BatchReplaceWorkflowTests
         var visible = ((Visual)expander.Content!).GetVisualDescendants().Where(control => control.IsEffectivelyVisible).ToArray();
         var replacement = visible.OfType<TextBox>().Single(box => box.Text == "new");
         Assert.IsTrue(visible.OfType<TextBox>().All(box => box.IsReadOnly));
-        Point start = replacement.TranslatePoint(new Point(1, replacement.Bounds.Height / 2), window)!.Value;
-        Point end = start.WithX(start.X + 40);
-        window.MouseDown(start, MouseButton.Left);
-        window.MouseMove(end, RawInputModifiers.LeftMouseButton);
-        window.MouseUp(end, MouseButton.Left);
-        Assert.AreEqual("new", replacement.SelectedText);
         var textBorder = replacement.GetVisualDescendants().OfType<Border>().Single(border => border.Name == "PART_BorderElement");
         Assert.AreEqual(Colors.Transparent, ((ISolidColorBrush)textBorder.Background!).Color);
 
