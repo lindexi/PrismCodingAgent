@@ -226,11 +226,9 @@ public sealed class CodingChatContextResetTests
         Assert.IsFalse(fixture.Requests[2].Contains("after-snapshot-user", StringComparison.Ordinal));
         Assert.AreEqual(sourceMessageCount, source.ChatMessages.Count);
         await store.SaveSessionAsync(restored);
-        string restoredDirectory = Path.Combine(fixture.Directory, restored.StartedTime.ToString("yyyyMMdd"), restored.SessionId.ToString("N"));
-        Assert.IsFalse(System.IO.Directory.Exists(Path.Combine(restoredDirectory, "Snapshots")));
         var loaded = await store.LoadSessionAsync(restored.SessionId);
         Assert.AreEqual(restored.ChatMessages.Count, loaded.ChatMessages.Count);
-        var snapshot = await SessionSnapshots.Get(source).ReadSnapshotAsync(source, snapshotId);
+        var snapshot = await SessionSnapshots.Get(loaded).ReadSnapshotAsync(loaded, snapshotId);
         Assert.AreEqual(!responses, snapshot.AgentState.HasValue);
     }
 

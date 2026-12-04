@@ -1,6 +1,7 @@
 using AgentLib.Logging.Sessions;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -75,6 +76,8 @@ internal sealed class FileCodingChatSessionStore : ICodingChatSessionStore
             await session.AddEntryAsync(entry is CopilotChatMessage chatMessage ? chatMessage.Clone() :
                 new CopilotChatNotice(((CopilotChatNotice)entry).Content, ((CopilotChatNotice)entry).Level, entry.CreatedTime)).ConfigureAwait(false);
         }
+        await SessionSnapshots.CopySnapshotsAsync(sourceSession, session,
+            session.ChatMessages.Select(chatMessage => chatMessage.SessionSnapshotId), cancellationToken).ConfigureAwait(false);
         return session;
     }
 

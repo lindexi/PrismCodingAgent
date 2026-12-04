@@ -30,7 +30,7 @@ public sealed class SessionSnapshots : ISessionAdditionalInfo
     public async Task SaveSnapshotAsync(CopilotChatSession session, SessionSnapshotId snapshotId,
         JsonElement? agentSessionState, CancellationToken cancellationToken = default)
     {
-        string path = $"SessionSnapshots/{snapshotId.ToFileName()}.zip";
+        string path = GetResourcePath(snapshotId);
         using (Stream stream = session.AdditionalInfo.Storage.OpenWrite(path))
         using (var archive = new ZipArchive(stream, ZipArchiveMode.Create))
         {
@@ -56,6 +56,31 @@ public sealed class SessionSnapshots : ISessionAdditionalInfo
         }
         _paths[snapshotId.ToString()] = path;
     }
+
+    /// <summary>将指定标识中已登记的快照复制到新会话，保留原快照标识。</summary>
+    public static async Task CopySnapshotsAsync(CopilotChatSession source, CopilotChatSession destination,
+        IEnumerable<SessionSnapshotId> snapshotIds, CancellationToken cancellationToken = default)
+    {
+        SessionSnapshots sourceIndex = Get(source);
+        SessionSnapshots destinationIndex = Get(destination);
+        foreach (SessionSnapshotId snapshotId in snapshotIds)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            string key = snapshotId.ToString();
+            if (!sourceIndex._paths.TryGetValue(key, out string? sourcePath))
+                continue;
+
+            string destinationPath = GetResourcePath(snapshotId);
+            using (Stream input = source.AdditionalInfo.Storage.OpenRead(sourcePath))
+            using (Stream output = destination.AdditionalInfo.Storage.OpenWrite(destinationPath))
+            {
+                await input.CopyToAsync(output, cancellationToken).ConfigureAwait(false);
+            }
+            destinationIndex._paths[key] = destinationPath;
+        }
+    }
+
+    private static string GetResourcePath(SessionSnapshotId snapshotId) => $"SessionSnapshots/{snapshotId.ToFileName()}.zip";
 
     /// <summary>读取快照中的 Chat 与 Responses 原生状态。</summary>
     public async Task<(JsonElement? AgentState, CopilotResponsesSession? Responses)> ReadSnapshotAsync(CopilotChatSession sourceSession, SessionSnapshotId snapshotId,
