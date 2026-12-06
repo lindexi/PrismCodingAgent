@@ -235,13 +235,18 @@ public sealed class CodingAgent : IAsyncDisposable
             return CodingRunWorkspaceContext.Empty;
         }
 
-        ToolRegistration[] additionalToolRegistrations =
-        [
-            .. DeepSeekWebToolSource.CreateToolRegistrations(context),
-            .. WindowsSandboxTools.CreateRegistrations(context),
-            .. _additionalToolSources.SelectMany(source => source.CreateToolRegistrations(context)),
-        ];
-        return workspaceCache.CreateRunContext(additionalToolRegistrations, context.Options.EnableDotNetRun);
+        // 最近一次 CLI 日志只属于本次运行，不随工作区共享。
+        var dotNetCliTools = new DotNetCliTools(workspaceCache.WorkspacePath);
+        List<ToolRegistration> registrations = [.. dotNetCliTools.AsToolRegistrations()];
+        if (context.Options.EnableDotNetRun)
+        {
+            registrations.Add(dotNetCliTools.CreateRunToolRegistration());
+        }
+
+        registrations.AddRange(DeepSeekWebToolSource.CreateToolRegistrations(context));
+        registrations.AddRange(WindowsSandboxTools.CreateRegistrations(context));
+        registrations.AddRange(_additionalToolSources.SelectMany(source => source.CreateToolRegistrations(context)));
+        return workspaceCache.CreateRunContext(registrations);
     }
 
     /// <summary>
