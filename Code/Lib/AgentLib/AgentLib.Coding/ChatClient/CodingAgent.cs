@@ -1,4 +1,5 @@
 using AgentLib.Coding.Prompts;
+using AgentLib.Coding.SubAgents;
 using AgentLib.Coding.Tools;
 using AgentLib.Coding.Tools.ExecuteCommands;
 using AgentLib.Core;
@@ -67,6 +68,7 @@ public sealed class CodingAgent : IAsyncDisposable
         (
             _copilotInstructionsPath, runOptions, cancellationToken
         ).ConfigureAwait(false);
+        await CodingSubAgentSessions.PrepareAsync(context.Session, context.ChatClient).ConfigureAwait(false);
         var delegation = new CodingSubAgentTools(this, context, workspaceCache, prompts);
         return await RunAsync
         (
