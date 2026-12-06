@@ -143,6 +143,9 @@ public sealed class CodingAgent : IAsyncDisposable
                 }
             }
             ChatClientAgent chatClientAgent = context.ChatClient.AsAIAgent(options);
+            var functionInvoker = chatClientAgent.GetService<FunctionInvokingChatClient>()
+                                  ?? throw new InvalidOperationException("编程代理未启用工具调用。");
+            functionInvoker.AllowConcurrentInvocation = true;
             MessageInjectingChatClient messageInjector = chatClientAgent.GetService<MessageInjectingChatClient>()
                                                          ?? throw new InvalidOperationException("编程代理未启用消息注入。");
             AgentSession agentSession = context.Session.AgentSession
