@@ -247,21 +247,37 @@ internal sealed class ResponsesCodingAgentRunner
     private async Task ExecuteToolsAsync(IReadOnlyList<FunctionCallResponseItem> calls,
         IReadOnlyDictionary<string, AIFunction> functions)
     {
-        var outputs = await Task.WhenAll(calls.Select(ExecuteToolAsync)).ConfigureAwait(false);
-        CancellationToken.ThrowIfCancellationRequested();
-
-        foreach (var output in outputs)
+        var executions = calls.Select(ExecuteToolAsync).ToArray();
+        try
         {
-            Conversation.AppendItem(output);
+            await Task.WhenAll(executions).ConfigureAwait(false);
         }
-
-        await DispatchAsync(() =>
+        finally
         {
-            foreach (var output in outputs)
+            // 即使批次被取消，也先按调用顺序保留实际返回的结果，再由运行结束时的历史修复移除未配对调用。
+            var outputs = new List<FunctionCallOutputResponseItem>(executions.Length);
+            foreach (var execution in executions)
             {
-                MessageContext.AssistantChatMessage.ResponseInfo.AppendToolResult(output);
+                if (execution.IsCompletedSuccessfully)
+                {
+                    var output = await execution.ConfigureAwait(false);
+                    Conversation.AppendItem(output);
+                    outputs.Add(output);
+                }
             }
-        }).ConfigureAwait(false);
+
+            if (outputs.Count > 0)
+            {
+                await DispatchAsync(() =>
+                {
+                    foreach (var output in outputs)
+                    {
+                        MessageContext.AssistantChatMessage.ResponseInfo.AppendToolResult(output);
+                    }
+                }).ConfigureAwait(false);
+            }
+        }
+        CancellationToken.ThrowIfCancellationRequested();
 
         async Task<FunctionCallOutputResponseItem> ExecuteToolAsync(FunctionCallResponseItem call)
         {
