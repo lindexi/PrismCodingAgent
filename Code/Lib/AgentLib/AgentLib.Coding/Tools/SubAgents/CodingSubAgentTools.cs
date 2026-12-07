@@ -118,7 +118,7 @@ internal sealed class CodingSubAgentTools
         }).ConfigureAwait(false);
         var submission = new GeneratedTextSubmissionTool();
         var subSession = await CodingSubAgentSessions.GetOrCreateSessionAsync(
-            parentContext.Session, childClient, modelPurpose, name, cancellationToken).ConfigureAwait(false);
+            parentContext.Session, modelPurpose, name, cancellationToken).ConfigureAwait(false);
 
         var option = _options with { };
         if (model is not null)

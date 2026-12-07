@@ -1,4 +1,5 @@
 using AgentLib.Coding.Prompts;
+using AgentLib.Coding.SubAgents;
 using AgentLib.Coding.Tools;
 using AgentLib.Coding.Tools.ExecuteCommands;
 using AgentLib.Core;
@@ -67,6 +68,7 @@ public sealed class CodingAgent : IAsyncDisposable
         (
             _copilotInstructionsPath, runOptions, cancellationToken
         ).ConfigureAwait(false);
+        await CodingSubAgentSessions.PrepareAsync(context.Session, context.ChatClient).ConfigureAwait(false);
         var delegation = new CodingSubAgentTools(this, context, workspaceCache, prompts);
         return await RunAsync
         (
@@ -141,6 +143,9 @@ public sealed class CodingAgent : IAsyncDisposable
                 }
             }
             ChatClientAgent chatClientAgent = context.ChatClient.AsAIAgent(options);
+            var functionInvoker = chatClientAgent.GetService<FunctionInvokingChatClient>()
+                                  ?? throw new InvalidOperationException("编程代理未启用工具调用。");
+            functionInvoker.AllowConcurrentInvocation = true;
             MessageInjectingChatClient messageInjector = chatClientAgent.GetService<MessageInjectingChatClient>()
                                                          ?? throw new InvalidOperationException("编程代理未启用消息注入。");
             AgentSession agentSession = context.Session.AgentSession
@@ -235,13 +240,18 @@ public sealed class CodingAgent : IAsyncDisposable
             return CodingRunWorkspaceContext.Empty;
         }
 
-        ToolRegistration[] additionalToolRegistrations =
-        [
-            .. DeepSeekWebToolSource.CreateToolRegistrations(context),
-            .. WindowsSandboxTools.CreateRegistrations(context),
-            .. _additionalToolSources.SelectMany(source => source.CreateToolRegistrations(context)),
-        ];
-        return workspaceCache.CreateRunContext(additionalToolRegistrations, context.Options.EnableDotNetRun);
+        // 最近一次 CLI 日志只属于本次运行，不随工作区共享。
+        var dotNetCliTools = new DotNetCliTools(workspaceCache.WorkspacePath);
+        List<ToolRegistration> registrations = [.. dotNetCliTools.AsToolRegistrations()];
+        if (context.Options.EnableDotNetRun)
+        {
+            registrations.Add(dotNetCliTools.CreateRunToolRegistration());
+        }
+
+        registrations.AddRange(DeepSeekWebToolSource.CreateToolRegistrations(context));
+        registrations.AddRange(WindowsSandboxTools.CreateRegistrations(context));
+        registrations.AddRange(_additionalToolSources.SelectMany(source => source.CreateToolRegistrations(context)));
+        return workspaceCache.CreateRunContext(registrations);
     }
 
     /// <summary>

@@ -1,4 +1,3 @@
-using AgentLib.Coding.SubAgents;
 using AgentLib.Coding.Tools;
 using AgentLib.Core;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders.Fakes;
@@ -13,6 +12,8 @@ namespace AgentLib.Coding.Tests;
 [TestClass]
 public sealed class CodingSubAgentOutputTests
 {
+    private const string CodingSessionsKey = "AgentLib.Coding.SubAgentSessions";
+
     private static ISessionStorage CreateStorage() => new AgentLib.Logging.Sessions.FileSessionStorage(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
 
     private static async Task<AgentSession> ReadChildAsync(CopilotChatSession session, System.Text.Json.JsonElement index)
@@ -402,7 +403,7 @@ public sealed class CodingSubAgentOutputTests
         await using var agent = new CodingAgent();
         await (await new Scenario().StartAsync(agent, session: session)).CompletionTask;
 
-        var state = await session.AdditionalInfo.Single().Value.SerializeAsync(session.AdditionalInfo.Storage);
+        var state = await session.AdditionalInfo[CodingSessionsKey].SerializeAsync(session.AdditionalInfo.Storage);
         var restored = await ReadChildAsync(session, state);
         restored.TryGetInMemoryChatHistory(out var messages);
 
@@ -441,10 +442,9 @@ public sealed class CodingSubAgentOutputTests
         var original = new CopilotChatSession(CreateStorage());
         await using var agent = new CodingAgent();
         await (await new Scenario().StartAsync(agent, session: original)).CompletionTask;
-        var attachment = original.AdditionalInfo.Single();
-        var index = await attachment.Value.SerializeAsync(original.AdditionalInfo.Storage);
+        var index = await original.AdditionalInfo[CodingSessionsKey].SerializeAsync(original.AdditionalInfo.Storage);
         var loaded = new CopilotChatSession(original.AdditionalInfo.Storage);
-        loaded.AdditionalInfo.Set(attachment.Key, new JsonSessionAdditionalInfo(System.Text.Json.JsonSerializer.SerializeToElement(new
+        loaded.AdditionalInfo.Set(CodingSessionsKey, new JsonSessionAdditionalInfo(System.Text.Json.JsonSerializer.SerializeToElement(new
         {
             broken = new { geometry = new { conversationId = "_agent_local_chat_history" } },
             worker = index.GetProperty("worker"),
@@ -462,13 +462,12 @@ public sealed class CodingSubAgentOutputTests
         var original = new CopilotChatSession(CreateStorage());
         await using var agent = new CodingAgent();
         await (await new Scenario().StartAsync(agent, session: original)).CompletionTask;
-        var attachment = original.AdditionalInfo.Single();
         var loaded = new CopilotChatSession(original.AdditionalInfo.Storage);
-        loaded.AdditionalInfo.Set(attachment.Key,
-            new JsonSessionAdditionalInfo(await attachment.Value.SerializeAsync(original.AdditionalInfo.Storage)));
+        loaded.AdditionalInfo.Set(CodingSessionsKey,
+            new JsonSessionAdditionalInfo(await original.AdditionalInfo[CodingSessionsKey].SerializeAsync(original.AdditionalInfo.Storage)));
         await (await new Scenario().StartAsync(agent, session: loaded)).CompletionTask;
 
-        var state = await loaded.AdditionalInfo[attachment.Key].SerializeAsync(loaded.AdditionalInfo.Storage);
+        var state = await loaded.AdditionalInfo[CodingSessionsKey].SerializeAsync(loaded.AdditionalInfo.Storage);
         var restored = await ReadChildAsync(loaded, state);
         restored.TryGetInMemoryChatHistory(out var messages);
 

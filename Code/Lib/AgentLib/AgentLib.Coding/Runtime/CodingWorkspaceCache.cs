@@ -45,8 +45,6 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
 
     public WorkspaceToolProvider? WorkspaceTools { get; private init; }
 
-    public DotNetCliTools? DotNetCliTools { get; private init; }
-
     public DotNetApiTools? DotNetApiTools { get; private init; }
 
     public CodingWorkspaceContentTools? ContentTools { get; private init; }
@@ -59,31 +57,28 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
 
     public ToolRegistrationRegistry ToolRegistrationRegistry { get; }
 
-    public CodingRunWorkspaceContext CreateRunContext(
-        IReadOnlyList<ToolRegistration> additionalToolRegistrations,
-        bool enableDotNetRun = false)
+    public CodingRunWorkspaceContext CreateRunContext(IReadOnlyList<ToolRegistration> additionalToolRegistrations)
     {
         ArgumentNullException.ThrowIfNull(additionalToolRegistrations);
-        ToolRegistration[] optionalRegistrations = enableDotNetRun
-            ? [DotNetCliTools!.CreateRunToolRegistration()]
-            : [];
-        if (additionalToolRegistrations.Count == 0 && optionalRegistrations.Length == 0)
+        if (additionalToolRegistrations.Count == 0)
         {
             return _runContext;
         }
 
         ToolRegistration[] registrations =
-            [.. ToolRegistrations, .. optionalRegistrations, .. additionalToolRegistrations];
+            [.. ToolRegistrations, .. additionalToolRegistrations];
         return new CodingRunWorkspaceContext(WorkspacePath, Array.AsReadOnly(registrations));
     }
 
     public Task<bool> StopLanguageServerAsync() =>
         RoslynTools?.StopLanguageServerAsync() ?? Task.FromResult(false);
 
-    public static CodingWorkspaceCache Create(
+    public static CodingWorkspaceCache Create
+    (
         string workspacePath,
         string languageServerCommand,
-        IWorkspaceFileChangeRecorder? fileChangeRecorder = null)
+        IWorkspaceFileChangeRecorder? fileChangeRecorder = null
+    )
     {
         if (string.IsNullOrWhiteSpace(workspacePath))
         {
@@ -112,7 +107,6 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
             workspaceTools.ExcludedDirectoryNames.Add(directoryName);
         }
 
-        var dotNetCliTools = new DotNetCliTools(fullWorkspacePath);
         var dotNetApiTools = new DotNetApiTools(fullWorkspacePath);
         var contentTools = new CodingWorkspaceContentTools(fullWorkspacePath);
         var roslynTools = new RoslynAgentTools(fullWorkspacePath, languageServerCommand);
@@ -120,14 +114,12 @@ internal sealed class CodingWorkspaceCache : IAsyncDisposable
         [
             .. roslynTools.AsToolRegistrations(),
             .. workspaceTools.CreateDefaultToolRegistrations(),
-            .. dotNetCliTools.AsToolRegistrations(),
             .. dotNetApiTools.AsToolRegistrations(),
             .. contentTools.AsToolRegistrations(),
         ];
         return new CodingWorkspaceCache(fullWorkspacePath, registrations, roslynTools)
         {
             WorkspaceTools = workspaceTools,
-            DotNetCliTools = dotNetCliTools,
             DotNetApiTools = dotNetApiTools,
             ContentTools = contentTools,
             RoslynTools = roslynTools,

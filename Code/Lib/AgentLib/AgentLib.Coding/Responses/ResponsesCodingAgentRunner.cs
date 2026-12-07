@@ -247,13 +247,28 @@ internal sealed class ResponsesCodingAgentRunner
     private async Task ExecuteToolsAsync(IReadOnlyList<FunctionCallResponseItem> calls,
         IReadOnlyDictionary<string, AIFunction> functions)
     {
-        foreach (FunctionCallResponseItem call in calls)
+        var outputs = await Task.WhenAll(calls.Select(ExecuteToolAsync)).ConfigureAwait(false);
+        CancellationToken.ThrowIfCancellationRequested();
+
+        foreach (var output in outputs)
+        {
+            Conversation.AppendItem(output);
+        }
+
+        await DispatchAsync(() =>
+        {
+            foreach (var output in outputs)
+            {
+                MessageContext.AssistantChatMessage.ResponseInfo.AppendToolResult(output);
+            }
+        }).ConfigureAwait(false);
+
+        async Task<FunctionCallOutputResponseItem> ExecuteToolAsync(FunctionCallResponseItem call)
         {
             CancellationToken.ThrowIfCancellationRequested();
-            FunctionCallOutputResponseItem output;
             try
             {
-                output = await ResponsesToolHelper
+                return await ResponsesToolHelper
                     .InvokeAsync(functions[call.FunctionName], call, CancellationToken).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (CancellationToken.IsCancellationRequested)
@@ -263,13 +278,10 @@ internal sealed class ResponsesCodingAgentRunner
             catch (Exception exception)
             {
                 string exceptionType = exception.GetType().FullName ?? exception.GetType().Name;
-                output = ResponsesToolHelper.CreateOutput(call.CallId, $"{exceptionType}: {exception.Message}");
                 await MessageContext.Logger.LogDiagnosticAsync("工具调用",
                     $"Responses 工具调用失败。工具={call.FunctionName}；调用Id={call.CallId}。", exception).ConfigureAwait(false);
+                return ResponsesToolHelper.CreateOutput(call.CallId, $"{exceptionType}: {exception.Message}");
             }
-            Conversation.AppendItem(output);
-            await DispatchAsync(() => MessageContext.AssistantChatMessage.ResponseInfo
-                .AppendToolResult(output)).ConfigureAwait(false);
         }
     }
 

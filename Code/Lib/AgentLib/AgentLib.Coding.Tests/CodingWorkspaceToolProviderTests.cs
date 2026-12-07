@@ -8,7 +8,7 @@ namespace AgentLib.Coding.Tests;
 [TestClass]
 public sealed class CodingWorkspaceCacheTests
 {
-    [TestMethod(DisplayName = "工作区缓存应装配文件、Roslyn、CLI 和内容工具")]
+    [TestMethod(DisplayName = "工作区缓存应装配共享工具，不缓存有状态的 CLI 工具")]
     [Timeout(15000)]
     public async Task CreateShouldComposeWorkspaceTools()
     {
@@ -22,8 +22,7 @@ public sealed class CodingWorkspaceCacheTests
 
         CollectionAssert.Contains(names, "code_search");
         CollectionAssert.Contains(names, nameof(WorkspaceToolProvider.ListDirectory));
-        CollectionAssert.Contains(names, "run_build");
-        CollectionAssert.DoesNotContain(names, "RunDotNetRun");
+        CollectionAssert.DoesNotContain(names, "run_build");
         CollectionAssert.Contains(names, "ListDotNetApi");
         CollectionAssert.Contains(names, "load_image");
     }
@@ -112,28 +111,6 @@ public sealed class CodingWorkspaceCacheTests
         Assert.IsNull(original.ToolRegistrationRegistry.CreatePresentation(call));
         Assert.AreSame(original.Tools, next.Tools);
         CollectionAssert.DoesNotContain(next.Tools.Select(tool => tool.Name).ToArray(), "child_tool");
-    }
-
-    [TestMethod(DisplayName = "dotnet run 开关变化不应污染已有上下文或基础缓存")]
-    public async Task CreateRunContextWhenDotNetRunIsToggledShouldKeepIndependentSnapshots()
-    {
-        string workspacePath = CreateTestDirectory();
-        string invalidLanguageServerPath = CreateInvalidLanguageServerFile(workspacePath);
-        await using CodingWorkspaceCache cache = CodingWorkspaceCache.Create(workspacePath, invalidLanguageServerPath);
-
-        CodingRunWorkspaceContext before = cache.CreateRunContext([]);
-        CodingRunWorkspaceContext enabled = cache.CreateRunContext([], enableDotNetRun: true);
-        CodingRunWorkspaceContext after = cache.CreateRunContext([]);
-        var call = new FunctionCallContent("call", "RunDotNetRun");
-
-        CollectionAssert.Contains(enabled.Tools.Select(tool => tool.Name).ToArray(), "RunDotNetRun");
-        CollectionAssert.DoesNotContain(before.Tools.Select(tool => tool.Name).ToArray(), "RunDotNetRun");
-        CollectionAssert.DoesNotContain(after.Tools.Select(tool => tool.Name).ToArray(), "RunDotNetRun");
-        Assert.IsNotNull(enabled.ToolRegistrationRegistry.CreatePresentation(call));
-        Assert.IsNull(before.ToolRegistrationRegistry.CreatePresentation(call));
-        Assert.IsNull(after.ToolRegistrationRegistry.CreatePresentation(call));
-        Assert.AreSame(before.Tools, after.Tools);
-        Assert.AreSame(before.ToolRegistrationRegistry, after.ToolRegistrationRegistry);
     }
 
     [TestMethod(DisplayName = "释放工作区缓存应释放其拥有的资源一次")]
