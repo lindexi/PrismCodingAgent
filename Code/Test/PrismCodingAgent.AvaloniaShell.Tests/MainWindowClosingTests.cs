@@ -135,9 +135,10 @@ public sealed class MainWindowClosingTests
         string root = Path.Join(Path.GetTempPath(), "PrismExitTests", Guid.NewGuid().ToString("N"));
         var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(
             CodingChatRoomPaths.Create(root), new ImmediateDispatcher());
-        await using var model = new MainViewModel();
-        model.WorkTasks.Add(MainViewModel.CreateRuntimeTask(runtime,
-            new WorkTaskRecord(Guid.NewGuid(), "offline", null, null, null), null));
+        var first = new WorkTaskItemViewModel("first", new ChatViewModel(), new SessionListViewModel());
+        var runningTask = MainViewModel.CreateRuntimeTask(runtime,
+            new WorkTaskRecord(Guid.NewGuid(), "offline", null, null, null));
+        await using var model = MainViewModel.CreateForTests(first, runningTask);
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -195,10 +196,9 @@ public sealed class MainWindowClosingTests
     [TestMethod]
     public async Task WhenCleanupFailsThenRetrySkipsPreviouslyDisposedTask()
     {
-        await using var model = new MainViewModel();
-        WorkTaskItemViewModel first = model.ActiveWorkTask;
+        var first = new WorkTaskItemViewModel("first", new ChatViewModel(), new SessionListViewModel());
         var second = new WorkTaskItemViewModel("second", new ChatViewModel(), new SessionListViewModel());
-        model.WorkTasks.Add(second);
+        await using var model = MainViewModel.CreateForTests(first, second);
         System.Collections.Specialized.NotifyCollectionChangedEventHandler fail = (_, _) =>
             throw new InvalidOperationException("Offline cleanup failure.");
         second.Chat.Messages.CollectionChanged += fail;

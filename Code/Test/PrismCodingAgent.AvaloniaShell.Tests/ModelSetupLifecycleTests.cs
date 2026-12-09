@@ -16,8 +16,10 @@ public sealed class ModelSetupLifecycleTests
         Console.WriteLine(paths.RootDirectory);
         await using var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher());
         var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
-        var task = MainViewModel.CreateRuntimeTask(runtime, new WorkTaskRecord(Guid.NewGuid(), "Task 1", null, null, null), abilities);
-        var main = MainViewModel.Create([task], [], runtime.SettingsService, new WorkTaskStore(paths),
+        var record = new WorkTaskRecord(Guid.NewGuid(), "Task 1", null, null, null);
+        var task = MainViewModel.CreateRuntimeTask(runtime, record, abilities);
+        var manager = new WorkTaskManager([record], new WorkTaskStore(paths));
+        var main = MainViewModel.Create([task], manager, runtime.SettingsService,
             () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher()), abilities, paths);
         await main.InitializeSettingsAsync();
         var settings = main.SettingsViewModel ?? throw new InvalidOperationException();

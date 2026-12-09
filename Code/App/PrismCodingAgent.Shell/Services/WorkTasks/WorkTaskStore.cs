@@ -133,15 +133,15 @@ internal sealed class WorkTaskStore
     {
         ArgumentNullException.ThrowIfNull(tasks);
         _paths.EnsureDirectories();
-        await using FileStream stream = new
-        (
-            _paths.WorkTasksFile.FullName,
-            FileMode.Create,
-            FileAccess.Write,
-            FileShare.None,
-            4096,
-            FileOptions.Asynchronous
-        );
-        await JsonSerializer.SerializeAsync(stream, tasks, s_jsonOptions, cancellationToken).ConfigureAwait(false);
+        string filePath = _paths.WorkTasksFile.FullName;
+        string tempPath = Path.Join(_paths.RootDirectory, $".{_paths.WorkTasksFile.Name}.{Guid.NewGuid():N}.tmp");
+        await using (FileStream stream = new(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 4096,
+            FileOptions.Asynchronous))
+        {
+            await JsonSerializer.SerializeAsync(stream, tasks, s_jsonOptions, cancellationToken).ConfigureAwait(false);
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        File.Move(tempPath, filePath, overwrite: true);
     }
 }

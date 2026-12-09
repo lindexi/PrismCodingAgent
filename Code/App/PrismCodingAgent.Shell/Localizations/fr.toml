@@ -351,6 +351,7 @@ TaskDeleteArchiveFailed = "Échec de la suppression de la tâche archivée : {0}
 TaskDeleteFailed = "Échec de la suppression de la tâche : {0}"
 LogOpenFailed = "Échec de l'ouverture des journaux : {0}"
 TaskSaveFailed = "Échec de l'enregistrement de la tâche : {0}"
+TaskCleanupFailed = "La tâche « {0} » a été mise à jour, mais ses ressources n'ont pas pu être libérées : {1}"
 OperationFailed = "Échec de l'opération : {0}"
 ModelReadFailed = "Impossible de lire la configuration actuelle des modèles : {0}"
 SettingsSaveFailed = "Échec de l'enregistrement des paramètres : {0}"

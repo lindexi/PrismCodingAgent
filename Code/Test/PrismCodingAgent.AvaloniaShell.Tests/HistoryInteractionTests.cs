@@ -70,9 +70,9 @@ public sealed class HistoryInteractionTests
             CodingChatApplicationTestFactory.CreateApplication(secondManager, secondStore));
         await firstSessions.LoadAsync();
         await secondSessions.LoadAsync();
-        var shell = MainViewModel.CreateForTests(firstSessions, new ChatViewModel());
+        var firstTask = new WorkTaskItemViewModel("First", new ChatViewModel(), firstSessions);
         var secondTask = new WorkTaskItemViewModel("Second", new ChatViewModel(), secondSessions);
-        shell.WorkTasks.Add(secondTask);
+        var shell = MainViewModel.CreateForTests(firstTask, secondTask);
         shell.ActivateWorkTaskCommand.Execute(secondTask);
         Guid firstSessionId = firstManager.SelectedSession.SessionId;
         SessionItemViewModel targetSession = secondSessions.Sessions.Single(

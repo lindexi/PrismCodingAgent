@@ -7,9 +7,9 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
+using DotNetCampus.Localizations;
 using PrismCodingAgent.CodingShell.Abilities;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Localizations;
@@ -22,11 +22,14 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 {
     private readonly SettingsViewModel? _settingsViewModel;
-    private readonly WorkTaskStore? _workTaskStore;
+    private readonly WorkTaskManager _workTaskManager;
+    private readonly ObservableCollection<WorkTaskItemViewModel> _workTasks = [];
+    private readonly ObservableCollection<ArchivedWorkTaskItemViewModel> _archivedWorkTasks = [];
+    private readonly HashSet<WorkTaskItemViewModel> _ownedTasks = [];
+    private readonly HashSet<Task> _configurationSaves = [];
     private readonly Func<Task<CodingWorkTaskRuntime>>? _createRuntimeAsync;
     private readonly AbilityCatalog? _abilityCatalog;
     private readonly CodingChatRoomPaths? _paths;
-    private readonly SemaphoreSlim _saveGate = new(1, 1);
     private WorkTaskItemViewModel _activeWorkTask;
     private string? _errorMessage;
     private bool _isSettingsOpen;
@@ -35,22 +38,21 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private bool _isDisposed;
     private Task? _disposeTask;
     private bool _settingsDisposed;
-    private Task? _createWorkTask;
-    private readonly HashSet<WorkTaskItemViewModel> _disposedTasks = [];
+    private Task _taskOperation = Task.CompletedTask;
+    private bool _isChangingWorkTasks;
     private string _workTaskSearchText = string.Empty;
 
     /// <summary>创建未连接模型的设计期界面。</summary>
     public MainViewModel()
-        : this([CreatePlaceholderTask()], [], null, null, null, null)
+        : this([CreatePlaceholderTask()], null, null, null, null)
     {
     }
 
     private MainViewModel
     (
         IReadOnlyList<WorkTaskItemViewModel> tasks,
-        IReadOnlyList<WorkTaskRecord> archivedTasks,
+        WorkTaskManager? workTaskManager,
         CodingChatSettingsService? settingsService,
-        WorkTaskStore? workTaskStore,
         Func<Task<CodingWorkTaskRuntime>>? createRuntimeAsync,
         AbilityCatalog? abilityCatalog,
         string? initialMessage = null,
@@ -58,7 +60,6 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     )
     {
         ArgumentNullException.ThrowIfNull(tasks);
-        ArgumentNullException.ThrowIfNull(archivedTasks);
         if (tasks.Count == 0)
         {
             throw new ArgumentException("至少需要一个工作任务。", nameof(tasks));
@@ -72,7 +73,11 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             _settingsViewModel.SettingsSaved += OnSettingsSaved;
         }
 
-        _workTaskStore = workTaskStore;
+        _workTaskManager = workTaskManager ?? new WorkTaskManager(tasks.Select(task =>
+            new WorkTaskRecord(task.Id, task.DisplayName, task.Chat.NextRunWorkspacePath,
+                task.Chat.SelectedModel?.DisplayName, task.Chat.RunOptions.ReasoningEffort)).ToArray());
+        WorkTasks = new(_workTasks);
+        ArchivedWorkTasks = new(_archivedWorkTasks);
         _createRuntimeAsync = createRuntimeAsync;
         _abilityCatalog = abilityCatalog;
         _paths = paths;
@@ -82,13 +87,13 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
         foreach (WorkTaskItemViewModel task in tasks)
         {
-            WorkTasks.Add(task);
-            Subscribe(task);
+            _workTasks.Add(task);
+            AttachTask(task);
         }
 
-        foreach (WorkTaskRecord record in archivedTasks)
+        foreach (WorkTaskRecord record in _workTaskManager.Records.Where(record => record.IsArchived))
         {
-            ArchivedWorkTasks.Add(new ArchivedWorkTaskItemViewModel(record));
+            _archivedWorkTasks.Add(new ArchivedWorkTaskItemViewModel(record));
         }
 
         RefreshWorkTaskFilter();
@@ -124,7 +129,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         );
         CreateWorkTaskCommand = new SimpleAsyncCommand
         (
-            CreateWorkTaskAsync, () => _createRuntimeAsync is not null,
+            CreateWorkTaskAsync, () => CanChangeWorkTasks && _createRuntimeAsync is not null,
             exceptionHandler: HandleCommandException
         );
         ActivateWorkTaskCommand = new SimpleCommand<WorkTaskItemViewModel>
@@ -137,43 +142,45 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         PinWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             MoveTaskToTopAsync,
-            task => task is not null && WorkTasks.Contains(task),
+            task => CanChangeWorkTasks && task is not null && WorkTasks.Contains(task),
             HandleCommandException
         );
         SaveWorkTaskNameCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             SaveTaskNameAsync,
-            task => task is not null && !string.IsNullOrWhiteSpace(task.EditedDisplayName),
+            task => CanChangeWorkTasks && task is not null && WorkTasks.Contains(task)
+                && !string.IsNullOrWhiteSpace(task.EditedDisplayName),
             HandleCommandException
         );
         ArchiveWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             ArchiveTaskAsync,
-            task => task is not null && !task.IsWorking && WorkTasks.Count > 1,
+            CanRemoveActiveTask,
             HandleCommandException
         );
         DeleteWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             DeleteTaskAsync,
-            task => task is not null && !task.IsWorking && WorkTasks.Count > 1,
+            CanRemoveActiveTask,
             HandleCommandException
         );
         RestoreWorkTaskCommand = new SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>
         (
             RestoreTaskAsync,
-            item => item is not null && _createRuntimeAsync is not null,
+            item => CanChangeWorkTasks && item is not null && ArchivedWorkTasks.Contains(item)
+                && _createRuntimeAsync is not null,
             HandleCommandException
         );
         DeleteArchivedWorkTaskCommand = new SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>
-            (DeleteArchivedTaskAsync, exceptionHandler: HandleCommandException);
+            (DeleteArchivedTaskAsync, item => CanChangeWorkTasks && item is not null && ArchivedWorkTasks.Contains(item),
+                HandleCommandException);
     }
 
     internal static MainViewModel Create
     (
         IReadOnlyList<WorkTaskItemViewModel> tasks,
-        IReadOnlyList<WorkTaskRecord> archivedTasks,
+        WorkTaskManager workTaskManager,
         CodingChatSettingsService settingsService,
-        WorkTaskStore workTaskStore,
         Func<Task<CodingWorkTaskRuntime>> createRuntimeAsync,
         AbilityCatalog abilityCatalog,
         CodingChatRoomPaths paths,
@@ -181,13 +188,12 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     )
     {
         ArgumentNullException.ThrowIfNull(settingsService);
-        ArgumentNullException.ThrowIfNull(workTaskStore);
+        ArgumentNullException.ThrowIfNull(workTaskManager);
         ArgumentNullException.ThrowIfNull(createRuntimeAsync);
         ArgumentNullException.ThrowIfNull(abilityCatalog);
         ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(archivedTasks);
         return new MainViewModel
-            (tasks, archivedTasks, settingsService, workTaskStore, createRuntimeAsync, abilityCatalog, initialMessage, paths);
+            (tasks, workTaskManager, settingsService, createRuntimeAsync, abilityCatalog, initialMessage, paths);
     }
 
     internal static MainViewModel CreateForTests
@@ -199,25 +205,21 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(chat);
-        return new MainViewModel
-        (
-            [new WorkTaskItemViewModel(GetTaskName(1), chat, sessions)],
-            [],
-            settingsService,
-            null,
-            null,
-            null
-        );
+        return new MainViewModel([new WorkTaskItemViewModel(GetTaskName(1), chat, sessions)],
+            null, settingsService, null, null);
     }
+
+    internal static MainViewModel CreateForTests(params WorkTaskItemViewModel[] tasks)
+        => new(tasks, null, null, null, null);
 
     /// <summary>获取应用级的收藏提示词文件。</summary>
     public FileInfo? PromptsFile => _paths?.PromptsFile;
 
     /// <summary>获取工作任务列表。</summary>
-    public ObservableCollection<WorkTaskItemViewModel> WorkTasks { get; } = [];
+    public ReadOnlyObservableCollection<WorkTaskItemViewModel> WorkTasks { get; }
 
     /// <summary>获取已存档工作任务。</summary>
-    public ObservableCollection<ArchivedWorkTaskItemViewModel> ArchivedWorkTasks { get; } = [];
+    public ReadOnlyObservableCollection<ArchivedWorkTaskItemViewModel> ArchivedWorkTasks { get; }
 
     /// <summary>获取与侧栏搜索匹配的活动任务。</summary>
     public ObservableCollection<WorkTaskItemViewModel> FilteredWorkTasks { get; } = [];
@@ -319,7 +321,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>编辑任务名。</summary>
     public ICommand RenameWorkTaskCommand { get; }
 
-    /// <summary>将工作任务移到当前列表顶部，不保存显示顺序。</summary>
+    /// <summary>将工作任务移到列表顶部并保存顺序。</summary>
     public ICommand PinWorkTaskCommand { get; }
 
     /// <summary>确认任务名称并退出编辑。</summary>
@@ -365,15 +367,15 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         AbilityCatalog? abilityCatalog = null
     )
     {
+        return CreateRuntimeTask(runtime, record, new ChatViewModel(runtime, abilityCatalog));
+    }
+
+    private static WorkTaskItemViewModel CreateRuntimeTask(CodingWorkTaskRuntime runtime, WorkTaskRecord record,
+        ChatViewModel chat)
+    {
         runtime.Controller.SetWorkTask(record.Id, record.DisplayName);
-        return new WorkTaskItemViewModel
-        (
-            record.DisplayName,
-            new ChatViewModel(runtime, abilityCatalog),
-            new SessionListViewModel(runtime.Controller),
-            runtime,
-            record.Id
-        );
+        return new WorkTaskItemViewModel(record.DisplayName, chat, new SessionListViewModel(runtime.Controller),
+            runtime, record.Id);
     }
 
     private static WorkTaskItemViewModel CreatePlaceholderTask()
@@ -389,8 +391,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         task.IsEditing = true;
     }
 
-    private void Subscribe(WorkTaskItemViewModel task)
+    private void AttachTask(WorkTaskItemViewModel task)
     {
+        _ownedTasks.Add(task);
         task.PropertyChanged += OnTaskPropertyChanged;
         task.Sessions.PropertyChanged += OnSessionListPropertyChanged;
     }
@@ -413,27 +416,49 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async void OnTaskPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        (ArchiveWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
-        (DeleteWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
-        if (e.PropertyName == nameof(WorkTaskItemViewModel.EditedDisplayName))
+        if (e.PropertyName == nameof(WorkTaskItemViewModel.IsWorking))
+        {
+            RaiseRemoveTaskCanExecuteChanged();
+        }
+        else if (e.PropertyName == nameof(WorkTaskItemViewModel.EditedDisplayName))
         {
             (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
         }
-
-        if (e.PropertyName is nameof(WorkTaskItemViewModel.DisplayName)
-            or nameof(ChatViewModel.NextRunWorkspacePath)
-            or nameof(ChatViewModel.SelectedModel)
-            or nameof(ChatViewModel.SelectedReasoningEffort))
+        else if (e.PropertyName is nameof(WorkTaskItemViewModel.DisplayName) or nameof(ChatViewModel.NextRunWorkspacePath))
         {
-            try
-            {
-                RefreshWorkTaskFilter();
-                await SaveTasksAndReportAsync().ConfigureAwait(true);
-            }
-            catch (Exception exception)
-            {
-                ReportError(Localizations.Lang.Format(Lang.Current.TaskUpdateFailed, exception.Message), exception);
-            }
+            RefreshWorkTaskFilter();
+        }
+
+        if (_isDisposed || sender is not WorkTaskItemViewModel task || !WorkTasks.Contains(task)
+            || e.PropertyName is not (nameof(ChatViewModel.NextRunWorkspacePath) or nameof(ChatViewModel.SelectedModel)
+                or nameof(ChatViewModel.SelectedReasoningEffort)))
+        {
+            return;
+        }
+
+        Task save = SaveTaskConfigurationAsync(task);
+        _configurationSaves.Add(save);
+        try
+        {
+            await save.ConfigureAwait(true);
+        }
+        finally
+        {
+            _configurationSaves.Remove(save);
+        }
+    }
+
+    private async Task SaveTaskConfigurationAsync(WorkTaskItemViewModel task)
+    {
+        try
+        {
+            ChatViewModel chat = task.Chat;
+            await _workTaskManager.UpdateConfigurationAsync(task.Id, chat.NextRunWorkspacePath,
+                chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true);
+        }
+        catch (Exception exception)
+        {
+            ReportError(Lang.Format(Lang.Current.TaskSaveFailed, exception.Message), exception);
         }
     }
 
@@ -459,190 +484,138 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private Task CreateWorkTaskAsync()
+    private bool CanChangeWorkTasks => !_isDisposed && !_isChangingWorkTasks;
+
+    private bool CanRemoveActiveTask(WorkTaskItemViewModel? task) => CanChangeWorkTasks && task is not null
+        && WorkTasks.Contains(task) && !task.IsWorking && _workTaskManager.CanRemove(task.Id);
+
+    private Task RunTaskOperationAsync(Func<Task> operation, LocalizedString<object> errorMessage)
     {
-        if (_isDisposed) return Task.CompletedTask;
-        return _createWorkTask = CreateWorkTaskCoreAsync();
+        if (!CanChangeWorkTasks) return Task.CompletedTask;
+        return _taskOperation = RunTaskOperationCoreAsync(operation, errorMessage);
     }
 
-    private async Task CreateWorkTaskCoreAsync()
+    private async Task RunTaskOperationCoreAsync(Func<Task> operation, LocalizedString<object> errorMessage)
     {
-        if (_createRuntimeAsync is null) return;
+        _isChangingWorkTasks = true;
+        RaiseTaskCommandCanExecuteChanged();
         ErrorMessage = null;
-        CodingWorkTaskRuntime? runtime = null;
-        WorkTaskItemViewModel? task = null;
         try
         {
-            runtime = await _createRuntimeAsync().ConfigureAwait(true);
-            var record = new WorkTaskRecord
-            (
-                Guid.NewGuid(),
-                GetTaskName(WorkTasks.Count + 1),
-                null,
-                runtime.ModelDisplayName,
-                null
-            );
-            task = CreateRuntimeTask(runtime, record, _abilityCatalog);
-            Task saveTask = AddWorkTaskToTopAsync(task);
-            Activate(task);
-            await saveTask.ConfigureAwait(true);
+            await operation().ConfigureAwait(true);
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
+        catch (Exception exception)
         {
-            if (task is not null && WorkTasks.Contains(task))
-            {
-                Unsubscribe(task);
-                task.Chat.Dispose();
-                task.Sessions.Dispose();
-                WorkTasks.Remove(task);
-            }
-
-            if (runtime is not null)
-            {
-                await runtime.DisposeAsync().ConfigureAwait(true);
-            }
-
-            ReportError(Localizations.Lang.Format(Lang.Current.TaskCreateFailed, exception.Message), exception);
-        }
-    }
-
-    private async Task SaveTaskNameAsync(WorkTaskItemViewModel? task)
-    {
-        if (task is null || string.IsNullOrWhiteSpace(task.EditedDisplayName)) return;
-        string previousName = task.DisplayName;
-        task.PropertyChanged -= OnTaskPropertyChanged;
-        task.DisplayName = task.EditedDisplayName;
-        try
-        {
-            await SaveTasksAsync().ConfigureAwait(true);
-            task.IsEditing = false;
-            RefreshWorkTaskFilter();
-            ErrorMessage = null;
-        }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
-        {
-            task.DisplayName = previousName;
-            ReportError(Lang.Format(Lang.Current.TaskRenameFailed, exception.Message), exception);
+            ReportError(Lang.Format(errorMessage, exception.Message), exception);
         }
         finally
         {
-            task.PropertyChanged += OnTaskPropertyChanged;
+            _isChangingWorkTasks = false;
+            RaiseTaskCommandCanExecuteChanged();
         }
     }
 
-    private async Task AddWorkTaskToTopAsync(WorkTaskItemViewModel task)
+    private void RaiseTaskCommandCanExecuteChanged()
     {
-        WorkTasks.Insert(0, task);
-        Subscribe(task);
-        RefreshWorkTaskFilter();
-        await SaveTasksAndReportAsync().ConfigureAwait(true);
+        (CreateWorkTaskCommand as SimpleAsyncCommand)?.RaiseCanExecuteChanged();
+        (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+        (PinWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+        (RestoreWorkTaskCommand as SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+        (DeleteArchivedWorkTaskCommand as SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+        RaiseRemoveTaskCanExecuteChanged();
     }
 
-    private async Task MoveTaskToTopAsync(WorkTaskItemViewModel? task)
+    private void RaiseRemoveTaskCanExecuteChanged()
     {
-        if (task is null || !WorkTasks.Contains(task)) return;
-        ErrorMessage = null;
-        WorkTasks.Move(WorkTasks.IndexOf(task), 0);
-        RefreshWorkTaskFilter();
-        await SaveTasksAndReportAsync().ConfigureAwait(true);
+        (ArchiveWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+        (DeleteWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
     }
 
-    private async Task ArchiveTaskAsync(WorkTaskItemViewModel? task)
+    private Task CreateWorkTaskAsync() => RunTaskOperationAsync(async () =>
     {
-        if (task is null || task.IsWorking || WorkTasks.Count <= 1) return;
-        ErrorMessage = null;
-        var archivedItem = new ArchivedWorkTaskItemViewModel(CreateRecord(task, true));
-        try
+        WorkTaskItemViewModel task = await PrepareTaskAsync().ConfigureAwait(true);
+        ShowNewTask(task);
+    }, Lang.Current.TaskCreateFailed);
+
+    private Task SaveTaskNameAsync(WorkTaskItemViewModel? task) => RunTaskOperationAsync(async () =>
+    {
+        if (task is null) return;
+        WorkTaskRecord record = await _workTaskManager.RenameAsync(task.Id, task.EditedDisplayName).ConfigureAwait(true);
+        task.DisplayName = record.DisplayName;
+        task.IsEditing = false;
+    }, Lang.Current.TaskRenameFailed);
+
+    private void ShowNewTask(WorkTaskItemViewModel task)
+    {
+        AttachTask(task);
+        _workTasks.Insert(0, task);
+        RefreshWorkTaskFilter();
+        Activate(task);
+    }
+
+    private Task MoveTaskToTopAsync(WorkTaskItemViewModel? task) => RunTaskOperationAsync(async () =>
+    {
+        if (task is null) return;
+        await _workTaskManager.MoveToTopAsync(task.Id).ConfigureAwait(true);
+        int index = _workTasks.IndexOf(task);
+        if (index > 0)
         {
-            await SaveTasksAsync
-            (
-                WorkTasks.Where(item => !ReferenceEquals(item, task)),
-                [.. ArchivedWorkTasks.Select(item => item.Record), archivedItem.Record]
-            ).ConfigureAwait(true);
-            await DisposeTaskAsync(task).ConfigureAwait(true);
-            WorkTasks.Remove(task);
-            ArchivedWorkTasks.Add(archivedItem);
+            _workTasks.Move(index, 0);
             RefreshWorkTaskFilter();
-            OnPropertyChanged(nameof(IsArchiveEmpty));
-            if (ReferenceEquals(task, _activeWorkTask)) Activate(WorkTasks[0]);
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
-        {
-            ReportError(Localizations.Lang.Format(Lang.Current.TaskArchiveFailed, exception.Message), exception);
-        }
-    }
+    }, Lang.Current.OperationFailed);
 
-    private async Task RestoreTaskAsync(ArchivedWorkTaskItemViewModel? item)
+    private Task ArchiveTaskAsync(WorkTaskItemViewModel? task) => RunTaskOperationAsync(async () =>
     {
-        if (item is null || _createRuntimeAsync is null) return;
-        ErrorMessage = null;
-        CodingWorkTaskRuntime? runtime = null;
-        WorkTaskItemViewModel? task = null;
-        try
-        {
-            runtime = await _createRuntimeAsync().ConfigureAwait(true);
-            task = CreateRuntimeTask(runtime, item.Record with { IsArchived = false }, _abilityCatalog);
-            await RestoreTaskConfigurationAsync(task, runtime, item.Record).ConfigureAwait(true);
-            ArchivedWorkTasks.Remove(item);
-            Task saveTask = AddWorkTaskToTopAsync(task);
-            OnPropertyChanged(nameof(IsArchiveEmpty));
-            Activate(task);
-            await saveTask.ConfigureAwait(true);
-        }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
-        {
-            if (task is not null)
-            {
-                task.Chat.Dispose();
-                task.Sessions.Dispose();
-            }
+        if (task is null) return;
+        ChatViewModel chat = task.Chat;
+        WorkTaskRecord record = await _workTaskManager.ArchiveAsync(task.Id, chat.NextRunWorkspacePath,
+            chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true);
+        _archivedWorkTasks.Add(new ArchivedWorkTaskItemViewModel(record));
+        OnPropertyChanged(nameof(IsArchiveEmpty));
+        await RemoveTaskFromViewAsync(task).ConfigureAwait(true);
+    }, Lang.Current.TaskArchiveFailed);
 
-            if (runtime is not null)
-            {
-                await runtime.DisposeAsync().ConfigureAwait(true);
-            }
-
-            ReportError(Lang.Format(Lang.Current.TaskRestoreFailed, exception.Message), exception);
-        }
-    }
-
-    private async Task DeleteArchivedTaskAsync(ArchivedWorkTaskItemViewModel? item)
+    private Task RestoreTaskAsync(ArchivedWorkTaskItemViewModel? item) => RunTaskOperationAsync(async () =>
     {
         if (item is null) return;
-        ErrorMessage = null;
-        try
-        {
-            await SaveTasksAsync
-            (
-                WorkTasks, ArchivedWorkTasks
-                    .Where(archived => !ReferenceEquals(archived, item))
-                    .Select(archived => archived.Record)
-            ).ConfigureAwait(true);
-            ArchivedWorkTasks.Remove(item);
-            RefreshWorkTaskFilter();
-            OnPropertyChanged(nameof(IsArchiveEmpty));
-        }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
-        {
-            ReportError(Localizations.Lang.Format(Lang.Current.TaskDeleteArchiveFailed, exception.Message), exception);
-        }
-    }
+        WorkTaskRecord record = _workTaskManager.Find(item.Id)
+            ?? throw new InvalidOperationException($"Cannot restore work task {item.Id}: the task does not exist.");
+        WorkTaskItemViewModel task = await PrepareTaskAsync(record).ConfigureAwait(true);
+        _archivedWorkTasks.Remove(item);
+        OnPropertyChanged(nameof(IsArchiveEmpty));
+        ShowNewTask(task);
+    }, Lang.Current.TaskRestoreFailed);
 
-    private async Task DeleteTaskAsync(WorkTaskItemViewModel? task)
+    private Task DeleteArchivedTaskAsync(ArchivedWorkTaskItemViewModel? item) => RunTaskOperationAsync(async () =>
     {
-        if (task is null || task.IsWorking || WorkTasks.Count <= 1) return;
-        ErrorMessage = null;
+        if (item is null) return;
+        await _workTaskManager.DeleteAsync(item.Id).ConfigureAwait(true);
+        _archivedWorkTasks.Remove(item);
+        RefreshWorkTaskFilter();
+        OnPropertyChanged(nameof(IsArchiveEmpty));
+    }, Lang.Current.TaskDeleteArchiveFailed);
+
+    private Task DeleteTaskAsync(WorkTaskItemViewModel? task) => RunTaskOperationAsync(async () =>
+    {
+        if (task is null) return;
+        await _workTaskManager.DeleteAsync(task.Id).ConfigureAwait(true);
+        await RemoveTaskFromViewAsync(task).ConfigureAwait(true);
+    }, Lang.Current.TaskDeleteFailed);
+
+    private async Task RemoveTaskFromViewAsync(WorkTaskItemViewModel task)
+    {
+        _workTasks.Remove(task);
+        RefreshWorkTaskFilter();
+        if (ReferenceEquals(task, _activeWorkTask)) Activate(_workTasks[0]);
+
         try
         {
-            await SaveTasksAsync(WorkTasks.Where(item => !ReferenceEquals(item, task))).ConfigureAwait(true);
-            await DisposeTaskAsync(task).ConfigureAwait(true);
-            WorkTasks.Remove(task);
-            RefreshWorkTaskFilter();
-            if (ReferenceEquals(task, _activeWorkTask)) Activate(WorkTasks[0]);
+            await DisposeOwnedTaskAsync(task).ConfigureAwait(true);
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
+        catch (Exception exception)
         {
-            ReportError(Localizations.Lang.Format(Lang.Current.TaskDeleteFailed, exception.Message), exception);
+            ReportError(Lang.Format(Lang.Current.TaskCleanupFailed, task.DisplayName, exception.Message), exception);
         }
     }
 
@@ -802,100 +775,71 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private async Task SaveTasksAndReportAsync()
+    private async Task<WorkTaskItemViewModel> PrepareTaskAsync(WorkTaskRecord? archivedRecord = null)
     {
+        var createRuntime = _createRuntimeAsync ?? throw new InvalidOperationException("No work task runtime factory is configured.");
+        CodingWorkTaskRuntime runtime = await createRuntime().ConfigureAwait(true);
+        ChatViewModel? chat = null;
         try
         {
-            await SaveTasksAsync().ConfigureAwait(true);
-            ErrorMessage = null;
+            chat = new ChatViewModel(runtime, _abilityCatalog);
+            if (archivedRecord is not null)
+            {
+                await RestoreTaskConfigurationAsync(chat, runtime, archivedRecord, validatePath: false).ConfigureAwait(true);
+            }
+
+            WorkTaskRecord committed = archivedRecord is null
+                ? await _workTaskManager.CreateAsync(GetTaskName(WorkTasks.Count + 1), chat.NextRunWorkspacePath,
+                    chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true)
+                : await _workTaskManager.RestoreAsync(archivedRecord.Id, chat.NextRunWorkspacePath,
+                    chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true);
+            return CreateRuntimeTask(runtime, committed, chat);
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
+        catch (Exception exception)
         {
-            ReportError(Localizations.Lang.Format(Lang.Current.TaskSaveFailed, exception.Message), exception);
+            try
+            {
+                await runtime.DisposeAsync().ConfigureAwait(true);
+            }
+            catch (Exception cleanupError)
+            {
+                exception.Data["WorkTaskRuntimeCleanupError"] = cleanupError;
+            }
+
+            try
+            {
+                chat?.Dispose();
+            }
+            catch (Exception cleanupError)
+            {
+                exception.Data["WorkTaskChatCleanupError"] = cleanupError;
+            }
+            throw;
         }
     }
 
-    private Task SaveTasksAsync
-    (
-        IEnumerable<WorkTaskItemViewModel>? tasks = null,
-        IEnumerable<WorkTaskRecord>? archivedTasks = null
-    )
-        => SaveTasksCoreAsync
-        (
-            (tasks ?? WorkTasks).ToArray(),
-            (archivedTasks ?? ArchivedWorkTasks.Select(item => item.Record)).ToArray()
-        );
-
-    private async Task SaveTasksCoreAsync
-    (
-        IReadOnlyList<WorkTaskItemViewModel> tasks,
-        IReadOnlyList<WorkTaskRecord> archivedTasks
-    )
+    internal static async Task RestoreTaskConfigurationAsync(ChatViewModel chat, CodingWorkTaskRuntime runtime,
+        WorkTaskRecord record, bool validatePath)
     {
-        if (_workTaskStore is null) return;
-        await _saveGate.WaitAsync().ConfigureAwait(true);
-        try
+        if (!validatePath || !string.IsNullOrWhiteSpace(record.WorkspacePath))
         {
-            WorkTaskRecord[] records =
-            [
-                .. tasks.Select(task => CreateRecord(task, false)),
-                .. archivedTasks.Select(record => record with { IsArchived = true }),
-            ];
-            await _workTaskStore.SaveAsync(records).ConfigureAwait(true);
+            await runtime.WorkspaceController.ChangeWorkspaceAsync(record.WorkspacePath, validatePath: validatePath)
+                .ConfigureAwait(true);
         }
-        finally
-        {
-            _saveGate.Release();
-        }
-    }
 
-    private static WorkTaskRecord CreateRecord(WorkTaskItemViewModel task, bool isArchived)
-        => new
-        (
-            task.Id,
-            task.DisplayName,
-            task.Chat.NextRunWorkspacePath,
-            task.Chat.SelectedModel?.DisplayName,
-            task.Chat.SelectedReasoningEffort?.Value,
-            isArchived
-        );
-
-    private static async Task RestoreTaskConfigurationAsync
-    (
-        WorkTaskItemViewModel task,
-        CodingWorkTaskRuntime runtime,
-        WorkTaskRecord record
-    )
-    {
-        await runtime.WorkspaceController
-            .ChangeWorkspaceAsync(record.WorkspacePath, validatePath: false)
-            .ConfigureAwait(true);
-
-        LanguageModelOptionViewModel? model = task.Chat.AvailableModels.FirstOrDefault
+        LanguageModelOptionViewModel? model = chat.AvailableModels.FirstOrDefault
             (option => string.Equals(option.DisplayName, record.ModelReference, StringComparison.Ordinal));
         if (model is not null)
         {
-            task.Chat.SelectedModel = model;
+            chat.SelectedModel = model;
         }
 
-        ReasoningEffortOptionViewModel? reasoningEffort = task.Chat.AvailableReasoningEfforts.FirstOrDefault
+        ReasoningEffortOptionViewModel? reasoningEffort = chat.AvailableReasoningEfforts.FirstOrDefault
             (option => option.Value == record.ReasoningEffort);
         if (reasoningEffort is not null)
         {
-            task.Chat.SelectedReasoningEffort = reasoningEffort;
+            chat.SelectedReasoningEffort = reasoningEffort;
         }
-    }
-
-    private async Task DisposeTaskAsync(WorkTaskItemViewModel task)
-    {
-        if (task.Runtime is not null)
-        {
-            await task.Runtime.DisposeAsync().ConfigureAwait(true);
-        }
-
-        Unsubscribe(task);
-        task.Chat.Dispose();
-        task.Sessions.Dispose();
     }
 
     private void ReportError(string message, Exception exception)
@@ -925,10 +869,8 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private async Task DisposeCoreAsync()
     {
         _isDisposed = true;
-        if (_createWorkTask is not null)
-        {
-            await _createWorkTask.ConfigureAwait(true);
-        }
+        await _taskOperation.ConfigureAwait(true);
+        await Task.WhenAll(_configurationSaves).ConfigureAwait(true);
 
         if (_settingsViewModel is not null && !_settingsDisposed)
         {
@@ -937,8 +879,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             _settingsDisposed = true;
         }
 
-        WorkTaskItemViewModel[] tasks = WorkTasks.Where(task => !_disposedTasks.Contains(task)).ToArray();
-        Task[] cleanup = tasks.Select(DisposeOwnedTaskAsync).ToArray();
+        Task[] cleanup = _ownedTasks.ToArray().Select(DisposeOwnedTaskAsync).ToArray();
         Task allCleanup = Task.WhenAll(cleanup);
         try
         {
@@ -949,8 +890,6 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             // WhenAll waits for every runtime, including those after a failed cleanup.
             throw allCleanup.Exception ?? throw new InvalidOperationException();
         }
-
-        _saveGate.Dispose();
     }
 
     private async Task DisposeOwnedTaskAsync(WorkTaskItemViewModel task)
@@ -963,6 +902,6 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         Unsubscribe(task);
         task.Chat.Dispose();
         task.Sessions.Dispose();
-        _disposedTasks.Add(task);
+        _ownedTasks.Remove(task);
     }
 }

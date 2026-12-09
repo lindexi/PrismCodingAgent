@@ -351,6 +351,7 @@ TaskDeleteArchiveFailed = "Löschen der archivierten Aufgabe fehlgeschlagen: {0}
 TaskDeleteFailed = "Löschen der Aufgabe fehlgeschlagen: {0}"
 LogOpenFailed = "Öffnen der Protokolle fehlgeschlagen: {0}"
 TaskSaveFailed = "Speichern der Aufgabe fehlgeschlagen: {0}"
+TaskCleanupFailed = "Die Aufgabe „{0}“ wurde geändert, aber ihre Ressourcen konnten nicht freigegeben werden: {1}"
 OperationFailed = "Vorgang fehlgeschlagen: {0}"
 ModelReadFailed = "Die vorhandene Modellkonfiguration konnte nicht gelesen werden: {0}"
 SettingsSaveFailed = "Speichern der Einstellungen fehlgeschlagen: {0}"

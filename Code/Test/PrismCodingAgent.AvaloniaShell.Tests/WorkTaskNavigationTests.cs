@@ -38,13 +38,15 @@ public sealed class WorkTaskNavigationTests
     }
 
     [TestMethod]
-    public void ConfirmingTaskNameShouldSaveTrimmedName()
+    public async Task ConfirmingTaskNameShouldSaveTrimmedName()
     {
         var shell = new MainViewModel();
         var task = shell.ActiveWorkTask;
         shell.RenameWorkTaskCommand.Execute(task);
         task.EditedDisplayName = "  New task  ";
-        shell.SaveWorkTaskNameCommand.Execute(task);
+
+        await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.SaveWorkTaskNameCommand).ExecuteAsync(task);
+
         Assert.AreEqual("New task", task.DisplayName);
     }
 
@@ -64,12 +66,15 @@ public sealed class WorkTaskNavigationTests
     }
 
     [TestMethod]
-    public void ConfirmingTaskNameShouldCloseEditor()
+    public async Task ConfirmingTaskNameShouldCloseEditor()
     {
         var shell = new MainViewModel();
-        shell.RenameWorkTaskCommand.Execute(shell.ActiveWorkTask);
-        shell.SaveWorkTaskNameCommand.Execute(shell.ActiveWorkTask);
-        Assert.IsFalse(shell.ActiveWorkTask.IsEditing);
+        var task = shell.ActiveWorkTask;
+        shell.RenameWorkTaskCommand.Execute(task);
+
+        await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.SaveWorkTaskNameCommand).ExecuteAsync(task);
+
+        Assert.IsFalse(task.IsEditing);
     }
 
     [TestMethod]
@@ -85,10 +90,9 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public void SwitchingTasksShouldPreserveTheOriginalDraft()
     {
-        var shell = new MainViewModel();
-        var original = shell.ActiveWorkTask;
-        var other = new MainViewModel().ActiveWorkTask;
-        shell.WorkTasks.Add(other);
+        var original = new WorkTaskItemViewModel("Original", new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel("Other", new ChatViewModel(), new SessionListViewModel());
+        var shell = MainViewModel.CreateForTests(original, other);
         original.Chat.InputText = "original draft";
 
         shell.ActivateWorkTaskCommand.Execute(other);
@@ -109,22 +113,25 @@ public sealed class WorkTaskNavigationTests
     }
 
     [TestMethod]
-    public void RenamingTaskShouldNotRenameItsSession()
+    public async Task RenamingTaskShouldNotRenameItsSession()
     {
         var shell = new MainViewModel();
-        string title = shell.ChatViewModel.CurrentSessionTitle;
+        var task = shell.ActiveWorkTask;
+        string title = task.Chat.CurrentSessionTitle;
+        shell.RenameWorkTaskCommand.Execute(task);
+        task.EditedDisplayName = "Independent task name";
 
-        shell.ActiveWorkTask.DisplayName = "Independent task name";
+        await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.SaveWorkTaskNameCommand).ExecuteAsync(task);
 
-        Assert.AreEqual(title, shell.ChatViewModel.CurrentSessionTitle);
+        Assert.AreEqual(("Independent task name", title), (task.DisplayName, task.Chat.CurrentSessionTitle));
     }
 
     [TestMethod]
     public void SwitchingTasksShouldProjectTheSelectedChatInstance()
     {
-        var shell = new MainViewModel();
-        var other = new MainViewModel().ActiveWorkTask;
-        shell.WorkTasks.Add(other);
+        var first = new WorkTaskItemViewModel("First", new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel("Other", new ChatViewModel(), new SessionListViewModel());
+        var shell = MainViewModel.CreateForTests(first, other);
 
         shell.ActivateWorkTaskCommand.Execute(other);
 

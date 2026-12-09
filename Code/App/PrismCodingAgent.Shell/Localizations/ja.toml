@@ -351,6 +351,7 @@ TaskDeleteArchiveFailed = "アーカイブ済みの作業タスクの削除に�
 TaskDeleteFailed = "作業タスクの削除に失敗しました：{0}"
 LogOpenFailed = "ログを開けませんでした：{0}"
 TaskSaveFailed = "作業タスクの保存に失敗しました：{0}"
+TaskCleanupFailed = "作業タスク「{0}」は更新されましたが、リソースを解放できませんでした：{1}"
 OperationFailed = "操作に失敗しました：{0}"
 ModelReadFailed = "既存のモデル設定を読み取れません：{0}"
 SettingsSaveFailed = "設定の保存に失敗しました：{0}"

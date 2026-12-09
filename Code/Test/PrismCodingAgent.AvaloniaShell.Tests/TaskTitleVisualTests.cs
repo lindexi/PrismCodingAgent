@@ -27,7 +27,7 @@ public sealed class TaskTitleVisualTests
     }
 
     [TestMethod]
-    public void RenamingActiveTaskShouldUpdateWindowTitle()
+    public void ChangingActiveTaskDisplayNameShouldUpdateWindowTitle()
     {
         var model = new MainViewModel();
         var window = new CodingShell.MainWindow { DataContext = model };
@@ -43,10 +43,9 @@ public sealed class TaskTitleVisualTests
     [TestMethod]
     public void SwitchingTaskShouldUpdateWindowTitle()
     {
-        var model = new MainViewModel();
-        var other = new MainViewModel().ActiveWorkTask;
-        other.DisplayName = "Other task";
-        model.WorkTasks.Add(other);
+        var first = new WorkTaskItemViewModel("First task", new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel("Other task", new ChatViewModel(), new SessionListViewModel());
+        var model = MainViewModel.CreateForTests(first, other);
         var window = new CodingShell.MainWindow { DataContext = model };
         try
         {

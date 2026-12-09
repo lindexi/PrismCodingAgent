@@ -351,6 +351,7 @@ TaskDeleteArchiveFailed = "De gearchiveerde taak kon niet worden verwijderd: {0}
 TaskDeleteFailed = "De taak kon niet worden verwijderd: {0}"
 LogOpenFailed = "Het logboek kon niet worden geopend: {0}"
 TaskSaveFailed = "De taak kon niet worden opgeslagen: {0}"
+TaskCleanupFailed = "Taak '{0}' is gewijzigd, maar de resources konden niet worden vrijgegeven: {1}"
 OperationFailed = "Bewerking mislukt: {0}"
 ModelReadFailed = "De bestaande modelconfiguratie kon niet worden gelezen: {0}"
 SettingsSaveFailed = "De instellingen konden niet worden opgeslagen: {0}"

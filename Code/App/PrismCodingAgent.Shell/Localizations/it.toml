@@ -351,6 +351,7 @@ TaskDeleteArchiveFailed = "Eliminazione dell'attività archiviata non riuscita: 
 TaskDeleteFailed = "Eliminazione dell'attività non riuscita: {0}"
 LogOpenFailed = "Apertura del log non riuscita: {0}"
 TaskSaveFailed = "Salvataggio dell'attività non riuscito: {0}"
+TaskCleanupFailed = "L'attività «{0}» è stata aggiornata, ma non è stato possibile liberarne le risorse: {1}"
 OperationFailed = "Operazione non riuscita: {0}"
 ModelReadFailed = "Impossibile leggere la configurazione dei modelli esistente: {0}"
 SettingsSaveFailed = "Salvataggio delle impostazioni non riuscito: {0}"

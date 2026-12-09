@@ -32,17 +32,17 @@ internal static class ShellStartup
             await abilityCatalog.RefreshAsync().ConfigureAwait(true);
             var workTaskStore = new WorkTaskStore(paths);
             IReadOnlyList<WorkTaskRecord> records = await workTaskStore.LoadAsync().ConfigureAwait(true);
-            WorkTaskRecord[] activeRecords = records.Where(record => !record.IsArchived).ToArray();
-            WorkTaskRecord[] archivedRecords = records.Where(record => record.IsArchived).ToArray();
+            var workTaskManager = new WorkTaskManager(records, workTaskStore);
+            WorkTaskRecord[] activeRecords = workTaskManager.Records.Where(record => !record.IsArchived).ToArray();
 
             if (activeRecords.Length == 0)
             {
                 CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntimeFactory
                     .InitializeAsync(paths, dispatcher, fileLogger, processLogger).ConfigureAwait(true);
                 runtimes.Add(runtime);
-                tasks.Add(MainViewModel.CreateRuntimeTask(runtime,
-                    new WorkTaskRecord(Guid.NewGuid(), $"{Lang.Current.WorkTaskText} 1", null,
-                        runtime.ModelDisplayName, null), abilityCatalog));
+                WorkTaskRecord record = await workTaskManager.CreateAsync($"{Lang.Current.WorkTaskText} 1",
+                    null, runtime.PrimaryModel is null ? null : runtime.ModelDisplayName, null).ConfigureAwait(true);
+                tasks.Add(MainViewModel.CreateRuntimeTask(runtime, record, abilityCatalog));
             }
             else
             {
@@ -53,26 +53,28 @@ internal static class ShellStartup
                     runtimes.Add(runtime);
                     WorkTaskItemViewModel task = MainViewModel.CreateRuntimeTask(runtime, record, abilityCatalog);
                     tasks.Add(task);
-                    await RestoreTaskConfigurationAsync(task, runtime, record).ConfigureAwait(true);
+                    await MainViewModel.RestoreTaskConfigurationAsync(task.Chat, runtime, record, validatePath: true)
+                        .ConfigureAwait(true);
                 }
             }
 
-            mainViewModel = MainViewModel.Create(tasks, archivedRecords, runtimes[0].SettingsService, workTaskStore,
+            mainViewModel = MainViewModel.Create(tasks, workTaskManager, runtimes[0].SettingsService,
                 () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher, fileLogger, processLogger),
                 abilityCatalog, paths, FormatWorkTaskRecoveryMessage(workTaskStore.LastRecoveryInfo));
-            if (activeRecords.Length == 0)
-            {
-                WorkTaskItemViewModel task = tasks[0];
-                await workTaskStore.SaveAsync([new WorkTaskRecord(task.Id, task.DisplayName,
-                    task.Chat.NextRunWorkspacePath, task.Chat.SelectedModel?.DisplayName,
-                    task.Chat.SelectedReasoningEffort?.Value, false), .. archivedRecords]).ConfigureAwait(true);
-            }
             await mainViewModel.InitializeSettingsAsync().ConfigureAwait(true);
             return mainViewModel;
         }
         catch
         {
-            await DisposeStartupStateAsync(mainViewModel, tasks, runtimes).ConfigureAwait(true);
+            try
+            {
+                await DisposeStartupStateAsync(mainViewModel, tasks, runtimes).ConfigureAwait(true);
+            }
+            catch (Exception cleanupError)
+            {
+                await processLogger.TryLogDiagnosticAsync("[App][Startup]", "启动失败后释放资源失败。", cleanupError);
+            }
+
             throw;
         }
     }
@@ -93,21 +95,6 @@ internal static class ShellStartup
             task.Sessions.Dispose();
         }
         await Task.WhenAll(runtimes.Select(runtime => runtime.DisposeAsync().AsTask())).ConfigureAwait(true);
-    }
-
-    private static async Task RestoreTaskConfigurationAsync(WorkTaskItemViewModel task,
-        CodingWorkTaskRuntime runtime, WorkTaskRecord record)
-    {
-        if (!string.IsNullOrWhiteSpace(record.WorkspacePath))
-        {
-            await runtime.WorkspaceController.ChangeWorkspaceAsync(record.WorkspacePath).ConfigureAwait(true);
-        }
-        LanguageModelOptionViewModel? model = task.Chat.AvailableModels.FirstOrDefault
-            (option => string.Equals(option.DisplayName, record.ModelReference, StringComparison.Ordinal));
-        if (model is not null) task.Chat.SelectedModel = model;
-        ReasoningEffortOptionViewModel? effort = task.Chat.AvailableReasoningEfforts.FirstOrDefault
-            (option => option.Value == record.ReasoningEffort);
-        if (effort is not null) task.Chat.SelectedReasoningEffort = effort;
     }
 
     private static string? FormatWorkTaskRecoveryMessage(WorkTaskRecoveryInfo? recoveryInfo)

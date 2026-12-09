@@ -59,9 +59,10 @@ internal sealed class ShellScreenshotSession : IAsyncDisposable
         var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
         var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
         await abilities.RefreshAsync();
-        var task = MainViewModel.CreateRuntimeTask(runtime,
-            new WorkTaskRecord(Guid.NewGuid(), Lang.Current.IetfLanguageTag == "en" ? "Task 1" : "工作任务 1", null, null, null), abilities);
-        var model = MainViewModel.Create([task], [], runtime.SettingsService, new WorkTaskStore(paths),
+        var record = new WorkTaskRecord(Guid.NewGuid(), Lang.Current.IetfLanguageTag == "en" ? "Task 1" : "工作任务 1", null, null, null);
+        var task = MainViewModel.CreateRuntimeTask(runtime, record, abilities);
+        var manager = new WorkTaskManager([record], new WorkTaskStore(paths));
+        var model = MainViewModel.Create([task], manager, runtime.SettingsService,
             () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher), abilities, paths);
         await model.InitializeSettingsAsync();
         var window = new CodingShell.MainWindow { DataContext = model };

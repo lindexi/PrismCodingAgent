@@ -94,6 +94,23 @@ public sealed class WorkTaskStoreTests
         Assert.IsEmpty(loaded);
     }
 
+    [TestMethod]
+    public async Task CancelledSaveShouldPreserveTheOriginalFile()
+    {
+        CodingChatRoomPaths paths = CodingChatRoomPaths.Create(CreateRootDirectory());
+        var store = new WorkTaskStore(paths);
+        var original = new WorkTaskRecord(Guid.NewGuid(), "Original", null, null, null);
+        await store.SaveAsync([original]);
+        byte[] originalBytes = await File.ReadAllBytesAsync(paths.WorkTasksFile.FullName);
+        using var cancellation = new CancellationTokenSource();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            store.SaveAsync([original with { DisplayName = "Replacement" }], cancellation.Token));
+
+        CollectionAssert.AreEqual(originalBytes, await File.ReadAllBytesAsync(paths.WorkTasksFile.FullName));
+    }
+
     private static string CreateRootDirectory()
         => Path.Join(Path.GetTempPath(), $"CodingChatRoom.WorkTasks.{Guid.NewGuid():N}");
 }
