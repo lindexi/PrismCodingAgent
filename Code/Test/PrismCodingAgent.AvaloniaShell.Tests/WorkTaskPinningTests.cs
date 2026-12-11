@@ -210,6 +210,45 @@ public sealed class WorkTaskPinningTests
         Assert.AreEqual((false, archived with { IsArchived = false }), (closedBeforeRuntimeReady, records[0]));
     }
 
+    [TestMethod]
+    public async Task CreatingTaskByNameShouldNotChangeSelection()
+    {
+        await using var shell = await CreateShellAsync();
+        var original = shell.ActiveWorkTask;
+
+        var created = await shell.CreateWorkTaskAsync("  New task  ");
+
+        Assert.AreEqual((original, created, "New task"),
+            (shell.ActiveWorkTask, shell.FindActiveWorkTask(created.Id), shell.WorkTaskRecords[0].DisplayName));
+    }
+
+    [TestMethod]
+    public async Task RestoringTaskByIdShouldNotChangeSelection()
+    {
+        await using var shell = await CreateShellAsync();
+        var original = shell.ActiveWorkTask;
+        var task = await shell.CreateWorkTaskAsync();
+        await shell.ArchiveWorkTaskAsync(task.Id);
+
+        var restored = await shell.RestoreWorkTaskAsync(task.Id);
+
+        Assert.AreEqual((original, task.Id, restored, true),
+            (shell.ActiveWorkTask, restored.Id, shell.FindActiveWorkTask(task.Id), shell.IsArchiveEmpty));
+    }
+
+    [TestMethod]
+    public async Task ArchivingLastTaskByIdShouldPropagateFailureWithoutChangingViews()
+    {
+        await using var shell = new MainViewModel();
+        var original = shell.ActiveWorkTask;
+        var records = shell.WorkTaskRecords;
+
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => shell.ArchiveWorkTaskAsync(original.Id));
+
+        Assert.AreEqual((original, original, records, true, (string?)null),
+            (shell.ActiveWorkTask, shell.WorkTasks.Single(), shell.WorkTaskRecords, shell.IsArchiveEmpty, shell.ErrorMessage));
+    }
+
     private static WorkTaskItemViewModel CreateTask(string name)
         => new(name, new ChatViewModel(), new SessionListViewModel());
 

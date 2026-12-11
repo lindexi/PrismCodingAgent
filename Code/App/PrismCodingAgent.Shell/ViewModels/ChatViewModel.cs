@@ -5,6 +5,7 @@ using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using AgentLib;
@@ -590,7 +591,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         CopilotChatSession? session = _subscribedSession;
         try
         {
-            await _workspaceController.ChangeWorkspaceAsync(WorkspaceInput).ConfigureAwait(true);
+            await ChangeWorkspaceAsync(WorkspaceInput).ConfigureAwait(true);
         }
         catch (OperationCanceledException)
         {
@@ -605,6 +606,16 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 (session, Localizations.Lang.Format(Lang.Current.WorkspaceFailed, exception.Message)).ConfigureAwait
                 (true);
         }
+    }
+
+    internal Task<WorkspaceChangeResult> ChangeWorkspaceAsync(string? path, CancellationToken cancellationToken = default)
+    {
+        if (!CanApplyWorkspace || _workspaceController is null)
+        {
+            throw new InvalidOperationException("当前无法应用工作路径。");
+        }
+
+        return _workspaceController.ChangeWorkspaceAsync(path, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -705,9 +716,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(StatusText));
         try
         {
-            ICodingChatRunner runner = IsResponsesApiEnabled
-                ? (_runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
-                : _runtime?.CodingRunner ?? _workTaskController.CodingRunner;
+            ICodingChatRunner runner = SelectRunner(_workTaskController);
             if (!await _workTaskController.CompressConversationAsync(compressionRequest, runner).ConfigureAwait(true))
             {
                 _runStatusText = Lang.Current.CompactUnavailable;
@@ -765,29 +774,24 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         bool isInterruption = IsRunning;
         bool runLoopIteration = LoopOptions.IsEnabled && !isInterruption;
 
-        ICodingChatRunner runner = IsResponsesApiEnabled
-            ? (_runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
-            : _runtime?.CodingRunner ?? _workTaskController.CodingRunner;
         InputText = string.Empty;
         PendingImages.Clear();
         SelectProgrammingAbility();
         _runStatusText = isInterruption ? Lang.Current.InterruptSubmitting : Lang.Current.Running;
         OnPropertyChanged(nameof(StatusText));
-        RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
         try
         {
             MessageSending?.Invoke(this, EventArgs.Empty);
             if (runLoopIteration)
             {
+                RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
                 await _workTaskController
-                    .RunLoopIterationAsync(loopPrompt, RunOptions, LoopOptions, runner: runner)
+                    .RunLoopIterationAsync(loopPrompt, RunOptions, LoopOptions, runner: SelectRunner(_workTaskController))
                     .ConfigureAwait(true);
             }
             else
             {
-                await _workTaskController
-                    .SendMessageAsync(contents, RunOptions, runner: runner)
-                    .ConfigureAwait(true);
+                await SendMessageAsync(contents).ConfigureAwait(true);
 
                 if (!isInterruption && session is not null
                     && _runtime?.SettingsService.AppliedShellSettings.IsAutomaticSessionTitleEnabled == true)
@@ -824,6 +828,17 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             await SendPendingAppendAsync().ConfigureAwait(true);
         }
     }
+
+    internal Task SendMessageAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken = default)
+    {
+        var controller = _workTaskController ?? throw new InvalidOperationException("任务运行时尚未初始化。");
+        RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
+        return controller.SendMessageAsync(contents, RunOptions, SelectRunner(controller), cancellationToken);
+    }
+
+    private ICodingChatRunner SelectRunner(CodingWorkTaskController controller) => IsResponsesApiEnabled
+        ? (_runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
+        : _runtime?.CodingRunner ?? controller.CodingRunner;
 
     private Task SendPendingAppendAsync()
     {

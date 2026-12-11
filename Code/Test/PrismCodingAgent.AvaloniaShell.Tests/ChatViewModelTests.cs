@@ -489,6 +489,22 @@ public sealed class ChatViewModelTests
     }
 
     [TestMethod]
+    public async Task SendingExplicitContentShouldPreserveTheDesktopDraft()
+    {
+        var manager = CreateManager();
+        var runner = new ImmediateRunner(manager);
+        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
+        await application.InitializeAsync();
+        using var model = new ChatViewModel(manager, application, "test") { InputText = "desktop draft" };
+        AIContent[] content = [new TextContent("request"), new DataContent(new byte[] { 1, 2, 3 }, "image/png")];
+
+        await model.SendMessageAsync(content);
+
+        Assert.AreEqual("desktop draft", model.InputText);
+        CollectionAssert.AreEqual(content, runner.ObservedContents?.ToArray());
+    }
+
+    [TestMethod]
     [Timeout(5000)]
     public async Task SendingMessageShouldNotifyBeforeRunnerStarts()
     {
@@ -914,6 +930,21 @@ public sealed class ChatViewModelTests
         Assert.AreEqual(Path.GetFullPath(workspacePath), viewModel.NextRunWorkspacePath);
         Assert.AreEqual($"工作路径：{Path.GetFullPath(workspacePath)}", viewModel.WorkspaceStatusText);
         Assert.IsTrue(viewModel.CanApplyWorkspace);
+    }
+
+    [TestMethod]
+    public async Task ChangingWorkspaceShouldUseTheSuppliedPathInsteadOfTheDraft()
+    {
+        string workspacePath = CreateTestDirectory();
+        var manager = CreateManager();
+        var workspaceController = new CodingWorkspaceController(new ImmediateMainThreadDispatcher());
+        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(),
+            workspaceController: workspaceController);
+        using var model = new ChatViewModel(manager, application, workspaceController, "test") { WorkspaceInput = "draft" };
+
+        await model.ChangeWorkspaceAsync(workspacePath);
+
+        Assert.AreEqual(Path.GetFullPath(workspacePath), model.NextRunWorkspacePath);
     }
 
     [TestMethod(DisplayName = "工作路径失败应在聊天列表中显示系统消息")]
