@@ -106,6 +106,7 @@ public partial class SettingsView : UserControl
             startInfo.ArgumentList.Add("update");
             startInfo.ArgumentList.Add("-g");
             startInfo.ArgumentList.Add(LanguageServerInstallCommand.ToolName);
+            startInfo.ArgumentList.Add(LanguageServerInstallCommand.PrereleaseArgument);
             using Process process = Process.Start(startInfo)
                 ?? throw new InvalidOperationException(Lang.Current.LanguageServerInstallFailed);
             await process.WaitForExitAsync();

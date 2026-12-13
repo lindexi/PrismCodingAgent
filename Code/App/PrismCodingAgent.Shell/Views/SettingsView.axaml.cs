@@ -108,6 +108,7 @@ public partial class SettingsView : UserControl
             startInfo.ArgumentList.Add("update");
             startInfo.ArgumentList.Add("-g");
             startInfo.ArgumentList.Add(Services.LanguageServerInstallCommand.ToolName);
+            startInfo.ArgumentList.Add(Services.LanguageServerInstallCommand.PrereleaseArgument);
 
             using Process? process = Process.Start(startInfo);
             if (process is not null)

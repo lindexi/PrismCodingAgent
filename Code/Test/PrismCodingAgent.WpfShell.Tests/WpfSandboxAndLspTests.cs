@@ -79,7 +79,7 @@ public sealed class WpfSandboxAndLspTests
             Assert.IsTrue(clickHandled, "The real mouse Click was not handled.");
             string actual = WpfInput.ReadClipboard(TestContext);
             Record($"Before assertion: {ClipboardState()}; textLength={actual.Length}");
-            Assert.AreEqual("dotnet tool update -g roslyn-language-server", actual);
+            Assert.AreEqual("dotnet tool update -g roslyn-language-server --prerelease", actual);
             Assert.AreEqual(Lang.Current.InstallOrUpdateLanguageServerText, ((Button)view.FindName("InstallLanguageServerButton")).Content);
             Assert.IsFalse(model.SettingsViewModel.IsSandboxConnectionTestRunning);
             window.UpdateLayout();
