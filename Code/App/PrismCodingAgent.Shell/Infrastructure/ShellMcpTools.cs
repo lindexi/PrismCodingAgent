@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -135,37 +136,42 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
             return Task.FromResult<string>(Lang.Current.McpOperationCompleted);
         }, cancellationToken);
 
-    /// <summary>向活动任务发送文本或内嵌图片；运行中按现有规则插话。可另行查询任务状态和会话输出。</summary>
+    /// <summary>向活动任务发送文本或本地图片；运行中按现有规则插话。可另行查询任务状态和会话输出。</summary>
     /// <param name="taskId">工作任务 ID。</param>
     /// <param name="cancellationToken">调用取消令牌。</param>
     /// <param name="text">消息文本。</param>
-    /// <param name="images">图片，每项包含 MIME 类型和 Base64 内容。</param>
+    /// <param name="imagePaths">PrismCodingAgent 所在机器上的图片文件绝对路径。</param>
     [McpServerTool(Name = "send_work_task_message", Destructive = true)]
     public Task<string> SendWorkTaskMessageAsync(Guid taskId, CancellationToken cancellationToken,
-        string? text = null, McpImage[]? images = null) => OnUiAsync<string>(taskId, async () =>
+        string? text = null, string[]? imagePaths = null) => OnUiAsync<string>(taskId, async () =>
     {
         ChatViewModel chat = RequireActiveTask(taskId).Chat;
         var contents = new List<AIContent>();
         if (text is not null) contents.Add(new TextContent(text));
-        if (images is not null)
+
+        foreach (string path in imagePaths ?? [])
         {
-            foreach (McpImage image in images)
+            if (path is null || !Path.IsPathFullyQualified(path))
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (image is null || image.MimeType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true
-                    || image.Base64 is null)
-                {
-                    throw new McpToolUsageException(Lang.Current.McpInvalidImage);
-                }
-                try
-                {
-                    contents.Add(new DataContent(Convert.FromBase64String(image.Base64), image.MimeType));
-                }
-                catch (FormatException exception)
-                {
-                    throw new McpToolUsageException(Lang.Current.McpInvalidImage, exception);
-                }
+                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageUnsupported, path));
             }
+
+            DataContent image;
+            try
+            {
+                image = await DataContent.LoadFromAsync(path, cancellationToken: cancellationToken);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageAttachFailed, path, exception.Message), exception);
+            }
+
+            if (image.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
+            {
+                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageUnsupported, path));
+            }
+
+            contents.Add(image);
         }
         await chat.SendMessageAsync(contents, cancellationToken);
         return Lang.Current.McpOperationCompleted;

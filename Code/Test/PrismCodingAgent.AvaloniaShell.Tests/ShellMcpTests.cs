@@ -85,6 +85,33 @@ public sealed class ShellMcpTests
         }
     }
 
+    [TestMethod]
+    public async Task MissingImagePathShouldBeReportedByTheSendToolAsync()
+    {
+        string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
+        string imagePath = Path.Combine(root, "missing.png");
+        var dispatcher = new AvaloniaMainThreadDispatcher();
+        await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(root), dispatcher);
+        var host = new ShellMcpHost(shell, dispatcher, null);
+        try
+        {
+            McpConnectionInfo connection = await host.StartAsync();
+            await using var client = new McpClientBuilder("PrismCodingAgent.Tests", "1.0.0")
+                .WithHttp(connection.HttpUrl).Build();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+            var arguments = JsonSerializer.SerializeToElement(new { taskId = shell.ActiveWorkTask.Id, imagePaths = new[] { imagePath } });
+
+            CallToolResult result = await client.CallToolAsync("send_work_task_message", arguments, timeout.Token);
+
+            Assert.IsTrue(result.IsError == true);
+            StringAssert.Contains(result.Content.OfType<TextContentBlock>().Single().Text, imagePath);
+        }
+        finally
+        {
+            await host.StopAsync();
+        }
+    }
+
     private static async Task<JsonElement> CallStructuredAsync(McpClient client, string toolName, object? arguments,
         CancellationToken cancellationToken)
     {

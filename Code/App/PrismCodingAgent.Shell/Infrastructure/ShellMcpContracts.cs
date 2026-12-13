@@ -11,12 +11,11 @@ internal sealed record McpWorkTaskList(McpWorkTask[] Tasks);
 internal sealed record McpModelList(string[] Models);
 internal sealed record McpSessionMessages(Guid SessionId, McpSessionMessage[] Messages);
 internal sealed record McpSessionMessage(string Role, string Text);
-internal sealed record McpImage(string MimeType, string Base64);
 
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase)]
 [JsonSerializable(typeof(McpWorkTask))]
 [JsonSerializable(typeof(McpWorkTaskList))]
 [JsonSerializable(typeof(McpModelList))]
 [JsonSerializable(typeof(McpSessionMessages))]
-[JsonSerializable(typeof(McpImage[]))]
+[JsonSerializable(typeof(string[]))]
 internal sealed partial class ShellMcpJsonContext : JsonSerializerContext;
