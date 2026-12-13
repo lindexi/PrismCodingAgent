@@ -231,6 +231,17 @@
                 </Border>
                 <Border Style="{StaticResource SettingsCard}">
                     <StackPanel>
+                        <TextBlock Text="{Binding GitHubTokenText, Source={x:Static l:Lang.Current}}" FontSize="15"
+                                   FontWeight="SemiBold" Margin="0,0,0,12" />
+                        <views:SecretInput x:Name="GitHubTokenInput" Height="32"
+                                           Text="{Binding GitHubToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <TextBlock Style="{StaticResource SettingsHint}"
+                                   Text="{Binding GitHubTokenHint, Source={x:Static l:Lang.Current}}"
+                                   TextWrapping="Wrap" Margin="0,12,0,0" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource SettingsCard}">
+                    <StackPanel>
                         <TextBlock Text="{Binding DeepSeekApiKeyText, Source={x:Static l:Lang.Current}}" FontSize="15"
                                    FontWeight="SemiBold" Margin="0,0,0,12" />
                         <views:SecretInput x:Name="DeepSeekApiKeyInput" Height="32"

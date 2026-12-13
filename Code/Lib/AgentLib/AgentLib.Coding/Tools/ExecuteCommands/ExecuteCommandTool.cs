@@ -17,6 +17,7 @@ internal sealed class ExecuteCommandTool
         _handlers =
         [
             new GitCommand(context.Session.Logger),
+            new GitHub.GitHubCommand(context.HttpClient, context.Settings?.GitHubToken),
             new WinRemoteShellCommand(context),
             new DotNetCommand(context.Session.Logger),
             new SubAgentListCommand(context.Session),

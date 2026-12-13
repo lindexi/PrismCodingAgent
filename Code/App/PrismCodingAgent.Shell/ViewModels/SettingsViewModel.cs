@@ -58,6 +58,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     private string? _sandboxConnectionStatusMessage;
     private bool _isSandboxConnectionStatusError;
     private bool _isSandboxConnectionTestRunning;
+    private string? _gitHubToken;
     private string? _deepSeekApiKey;
     private bool _hasExplicitDeepSeekApiKey;
     private bool _isLoading;
@@ -159,6 +160,13 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
                 _testWindowsSandboxConnectionCommand.RaiseCanExecuteChanged();
             }
         }
+    }
+
+    /// <summary>获取或设置 GitHub 个人访问令牌。</summary>
+    public string? GitHubToken
+    {
+        get => _gitHubToken;
+        set => SetField(ref _gitHubToken, value);
     }
 
     /// <summary>获取或设置 DeepSeek 官方网络工具使用的 API 密钥。</summary>
@@ -295,6 +303,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     {
         _isLoading = true;
         Quotas.Load(snapshot.ShellSettings.CpaQuotaServices);
+        GitHubToken = snapshot.ShellSettings.GitHubToken;
         DeepSeekApiKey = snapshot.ShellSettings.DeepSeekApiKey;
         LanguageTag = snapshot.ShellSettings.LanguageTag ?? ShellLanguage.GetDefault();
         IsWindowsSandboxEnabled = snapshot.ShellSettings.IsWindowsSandboxEnabled;
@@ -413,6 +422,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
             var shellSettings = ShellSettings with
             {
                 CpaQuotaServices = Quotas.ToConfiguration(),
+                GitHubToken = string.IsNullOrWhiteSpace(GitHubToken) ? null : GitHubToken.Trim(),
                 DeepSeekApiKey = DeepSeekApiKeyResolver.Resolve(DeepSeekApiKey, modelConfiguration),
                 LanguageTag = LanguageTag,
                 IsWindowsSandboxEnabled = IsWindowsSandboxEnabled,

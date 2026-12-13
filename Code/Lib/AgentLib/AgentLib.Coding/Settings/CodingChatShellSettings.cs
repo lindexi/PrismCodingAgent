@@ -12,6 +12,9 @@ public record CodingChatShellSettings
 
     public string? DeepSeekApiKey { get; init; }
 
+    /// <summary>GitHub 只读查询使用的个人访问令牌。</summary>
+    public string? GitHubToken { get; init; }
+
     public bool IsNetworkProxyEnabled { get; init; }
     public string? NetworkProxyAddress { get; init; }
     public bool BypassProxyOnLocal { get; init; } = true;
