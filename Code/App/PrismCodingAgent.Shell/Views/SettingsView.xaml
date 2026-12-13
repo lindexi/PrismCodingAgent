@@ -241,6 +241,23 @@
                     </StackPanel>
                 </Border>
                 <Border Style="{StaticResource SettingsCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition /><ColumnDefinition Width="16" /><ColumnDefinition />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <TextBlock Text="{Binding McpHttpAddress, Source={x:Static l:Lang.Current}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBox Text="{Binding McpHttpUrl, Mode=OneWay}" IsReadOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="{Binding McpIpcService, Source={x:Static l:Lang.Current}}"
+                                       FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+                            <TextBox Text="{Binding McpIpcServiceName, Mode=OneWay}" IsReadOnly="True" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+                <Border Style="{StaticResource SettingsCard}">
                     <StackPanel>
                         <Grid Margin="0,0,0,20">
                             <Grid.ColumnDefinitions>

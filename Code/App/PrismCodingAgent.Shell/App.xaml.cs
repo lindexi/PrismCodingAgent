@@ -41,7 +41,9 @@ public partial class App : Application
         {
             paths = CodingChatStartupOptions.FromArguments(arguments).Paths;
             var logger = InitializeLogging(paths);
-            var model = await ShellStartup.InitializeAsync(paths, new WpfMainThreadDispatcher(), logger, ProcessLogger);
+            var dispatcher = new WpfMainThreadDispatcher();
+            var model = await ShellStartup.InitializeAsync(paths, dispatcher, logger, ProcessLogger);
+            await ShellStartup.StartMcpAsync(model, dispatcher, ProcessLogger);
             var window = new MainWindow(ProcessLogger) { DataContext = model };
             window.Show();
             return window;

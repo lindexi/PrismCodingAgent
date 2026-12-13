@@ -33,7 +33,9 @@ public partial class App : Application
         {
             paths = CodingChatStartupOptions.FromArguments(desktop.Args).Paths;
             var logger = InitializeLogging(paths);
-            MainViewModel model = await ShellStartup.InitializeAsync(paths, new AvaloniaMainThreadDispatcher(), logger, ProcessLogger);
+            var dispatcher = new AvaloniaMainThreadDispatcher();
+            MainViewModel model = await ShellStartup.InitializeAsync(paths, dispatcher, logger, ProcessLogger);
+            await ShellStartup.StartMcpAsync(model, dispatcher, ProcessLogger);
             var window = new MainWindow(ProcessLogger) { DataContext = model };
             desktop.MainWindow = window;
             window.Show();

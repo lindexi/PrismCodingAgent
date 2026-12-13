@@ -149,6 +149,19 @@
                 </Border>
 
                 <Border Classes="SettingsCard" Padding="24">
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="{Binding McpHttpAddress, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                            <TextBox Text="{Binding McpHttpUrl, Mode=OneWay}" IsReadOnly="True" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="{Binding McpIpcService, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                            <TextBox Text="{Binding McpIpcServiceName, Mode=OneWay}" IsReadOnly="True" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Classes="SettingsCard" Padding="24">
                     <StackPanel Spacing="20">
                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                             <Border Classes="SectionIcon SandboxIcon">

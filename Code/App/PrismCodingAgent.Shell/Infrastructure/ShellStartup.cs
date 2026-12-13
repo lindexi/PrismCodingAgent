@@ -79,6 +79,33 @@ internal static class ShellStartup
         }
     }
 
+    internal static async Task StartMcpAsync(MainViewModel shell, IMainThreadDispatcher dispatcher,
+        ISessionCopilotChatLogger? logger)
+    {
+        var host = new ShellMcpHost(shell, dispatcher, logger);
+        try
+        {
+            McpConnectionInfo connection = await host.StartAsync();
+            if (shell.SettingsViewModel is { } settings)
+            {
+                settings.McpHttpUrl = connection.HttpUrl;
+                settings.McpIpcServiceName = connection.IpcServiceName;
+            }
+        }
+        catch (Exception exception)
+        {
+            await logger.TryLogDiagnosticAsync("[ShellMcp][Startup]", "MCP 服务启动失败。", exception);
+            try
+            {
+                await host.StopAsync();
+            }
+            catch (Exception cleanupError)
+            {
+                await logger.TryLogDiagnosticAsync("[ShellMcp][Startup]", "MCP 启动失败后释放资源失败。", cleanupError);
+            }
+        }
+    }
+
     internal static async Task DisposeStartupStateAsync(MainViewModel? mainViewModel,
         IReadOnlyList<WorkTaskItemViewModel> tasks, IReadOnlyList<CodingWorkTaskRuntime> runtimes)
     {

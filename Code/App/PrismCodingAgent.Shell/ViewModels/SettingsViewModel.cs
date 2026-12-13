@@ -28,6 +28,12 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         await Quotas.DisposeAsync();
     }
 
+    /// <summary>获取当前 MCP HTTP 地址。</summary>
+    public string? McpHttpUrl { get; internal set; }
+
+    /// <summary>获取当前 MCP IPC 服务名。</summary>
+    public string? McpIpcServiceName { get; internal set; }
+
     private readonly CodingChatSettingsService? _settingsService;
     private readonly IWindowsSandboxConnectionTester? _windowsSandboxConnectionTester;
     private readonly Action? _backAction;
