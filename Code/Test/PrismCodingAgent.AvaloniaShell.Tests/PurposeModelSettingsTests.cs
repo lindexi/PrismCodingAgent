@@ -66,7 +66,7 @@ public sealed class PurposeModelSettingsTests
         Assert.DoesNotContain(customPurpose, vm.PurposeModels);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("")]
     [DataRow("  ")]
     [DataRow("DocumentGeneration")]
@@ -214,7 +214,7 @@ public sealed class PurposeModelSettingsTests
             (restored.SelectedModel?.ModelReference, restored.SelectedReasoningEffort.Value));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(" ")]
     [DataRow("DocumentGeneration")]
     public async Task InvalidPurposeShouldBlockSave(string key)

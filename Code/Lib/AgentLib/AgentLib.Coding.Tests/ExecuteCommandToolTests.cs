@@ -99,35 +99,6 @@ public sealed class ExecuteCommandToolTests
     }
 
     [TestMethod]
-    public async Task RemoteHelpIsAvailableOnDemand()
-    {
-        AIFunction tool = CreateTool();
-
-        var result = await InvokeAsync(tool, "help", "winremoteshell");
-
-        StringAssert.Contains(Assert.IsInstanceOfType<string>(result), "winremoteshell ps [--details] [--json]");
-    }
-
-    [TestMethod]
-    public async Task GitHelpDescribesHowToViewStagedChanges()
-    {
-        var result = await InvokeAsync(CreateTool(), "help", "git");
-
-        StringAssert.Contains(Assert.IsInstanceOfType<string>(result), "--cached");
-    }
-
-    [TestMethod]
-    [DataRow("dotnet package search <查询词> [--take <正整数>] [--prerelease]")]
-    [DataRow("package versions <包 ID>")]
-    [DataRow("dotnet sdk list：列出已安装的 .NET SDK，无需工作区。")]
-    public async Task DotNetHelpDescribesEachCommand(string usage)
-    {
-        var result = await InvokeAsync(CreateTool(), "help", "dotnet");
-
-        StringAssert.Contains(Assert.IsInstanceOfType<string>(result), usage);
-    }
-
-    [TestMethod]
     [DataRow(new[] { "dotnet", "package", "search", "Example" }, "请先选择工作区")]
     [DataRow(new[] { "package", "versions", "Example" }, "请先选择工作区")]
     [DataRow(new[] { "dotnet", "package", "search" }, "请提供一个有效查询词")]

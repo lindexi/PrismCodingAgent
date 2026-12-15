@@ -21,14 +21,14 @@ public sealed class PurposeLocalizationTests
         CollectionAssert.AreEquivalent(Languages.Select(row => (string)row[0]).ToArray(), Lang.SupportedLanguageTags.ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public void ResourceKeysShouldMatchChinese(string language)
     {
         CollectionAssert.AreEquivalent(ReadResources("zh-Hans").Keys.ToArray(), ReadResources(language).Keys.ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public void PurposePlaceholdersShouldMatchChinese(string language)
     {
@@ -39,7 +39,7 @@ public sealed class PurposeLocalizationTests
         }
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public void PurposeResourcesShouldNotExposeTechnicalNamesOrEnglishPlaceholders(string language)
     {
@@ -57,7 +57,7 @@ public sealed class PurposeLocalizationTests
         CollectionAssert.AreEqual(Array.Empty<string>(), untranslated, language);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public void ExistingPurposeRowsShouldRefreshAllDisplayTextWithoutChangingReferences(string language)
     {
@@ -108,7 +108,7 @@ public sealed class PurposeLocalizationTests
         }
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public async Task InvalidDraftShouldKeepSavedCustomPurposeAcrossLanguages(string language)
     {

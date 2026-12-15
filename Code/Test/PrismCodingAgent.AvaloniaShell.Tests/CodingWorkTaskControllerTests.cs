@@ -52,7 +52,7 @@ public sealed class CodingWorkTaskControllerTests
         Assert.AreEqual(Path.GetFullPath(restored.WorkspacePath), workspace.NextRunWorkspacePath);
         Assert.AreEqual(2, store.SaveCount);
         Assert.AreSame(previous, store.LastSavedSession);
-        Assert.IsFalse(manager.ChatSessions.Contains(previous));
+        Assert.DoesNotContain(previous, manager.ChatSessions);
         Assert.HasCount(0, store.SavedSnapshotIds);
     }
 

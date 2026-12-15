@@ -56,7 +56,7 @@ public sealed class WpfChatSettingsTests
             model.IsResponsesApiEnabled = false;
             await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
             Assert.IsTrue(toggle.IsEnabled);
-            Assert.AreEqual(false, toggle.IsChecked);
+            Assert.IsFalse(toggle.IsChecked);
         });
 
     [TestMethod]

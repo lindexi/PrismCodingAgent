@@ -225,7 +225,7 @@ public sealed class ResponsesApiControlTests
             var sendOrigin = send.TranslatePoint(default, view)!.Value;
             Assert.IsTrue(loopOrigin.X >= 0 && loopOrigin.X + loop.Bounds.Width <= sendOrigin.X);
             Assert.AreEqual(sendOrigin.Y + send.Bounds.Height / 2, loopOrigin.Y + loop.Bounds.Height / 2, 0.5);
-            Assert.IsTrue(entryOrigin.Y < compressOrigin.Y);
+            Assert.IsLessThan(compressOrigin.Y, entryOrigin.Y);
             Assert.AreEqual(32d, entry.Width);
         }
         finally { window.Close(); }

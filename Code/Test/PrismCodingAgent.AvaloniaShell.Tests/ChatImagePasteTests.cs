@@ -16,7 +16,7 @@ public sealed class ChatImagePasteTests
     {
         using var image = new Avalonia.Media.Imaging.RenderTargetBitmap(new Avalonia.PixelSize(1, 1));
         using var imageStream = new MemoryStream();
-        image.Save(imageStream);
+        image.Save(imageStream, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
         byte[] png = imageStream.ToArray();
         var clipboardData = new DataTransfer();
         clipboardData.Add(DataTransferItem.CreateFile(CreateFile("notes.txt", [])));

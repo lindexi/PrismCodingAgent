@@ -18,7 +18,7 @@ public sealed class LanguageSettingsTests
         CollectionAssert.AreEquivalent(Lang.SupportedLanguageTags.ToArray(), vm.LanguageTags);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DynamicData(nameof(Languages))]
     public async Task WhenSavingLanguageThenNewSettingsRestoreIt(string language)
     {
@@ -76,7 +76,7 @@ public sealed class LanguageSettingsTests
         }
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("EN", "en")]
     [DataRow("pt-br", "pt-BR")]
     [DataRow("ZH-hANT", "zh-Hant")]

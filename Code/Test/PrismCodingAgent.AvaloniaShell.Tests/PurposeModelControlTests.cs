@@ -13,7 +13,7 @@ public sealed class PurposeModelControlTests
 {
     public TestContext TestContext { get; set; } = null!;
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(480, 1)]
     [DataRow(720, 1)]
     [DataRow(1120, 2)]
@@ -45,9 +45,9 @@ public sealed class PurposeModelControlTests
                 Assert.AreEqual(positions[i % columns].X, positions[i].X, 1);
                 Assert.AreEqual(labelPosition.Y + label.Bounds.Height / 2, positions[i].Y + 18, 1);
                 Assert.AreEqual(36, selectors[i].Bounds.Height, 1);
-                Assert.IsTrue(label.TextLayout.Width <= 64);
+                Assert.IsLessThanOrEqualTo(64d, label.TextLayout.Width);
                 Assert.AreEqual(positions[i].Y, effortSelector.TranslatePoint(default, list)!.Value.Y, 1);
-                Assert.IsTrue(effortSelector.TranslatePoint(default, list)!.Value.X + effortSelector.Bounds.Width <= list.Bounds.Width + 1);
+                Assert.IsLessThanOrEqualTo(list.Bounds.Width + 1, effortSelector.TranslatePoint(default, list)!.Value.X + effortSelector.Bounds.Width);
             }
             Assert.AreEqual(8, positions[columns].Y - positions[0].Y - 36, 1);
             model.AddPurposeModelCommand.Execute(null);
@@ -72,15 +72,17 @@ public sealed class PurposeModelControlTests
                 Assert.AreEqual(new Thickness(0), border.BorderThickness);
                 Assert.AreEqual(input.Bounds.Center.Y, remove.Bounds.Center.Y, 1);
                 Assert.AreEqual(width == 1120 ? 0 : 2, Grid.GetRow(selector));
-                Assert.IsTrue(remove.Bounds.Left - (width == 1120 ? selector.Bounds.Right : input.Bounds.Right) <= 16);
+                Assert.IsLessThanOrEqualTo(16d, remove.Bounds.Left - (width == 1120 ? selector.Bounds.Right : input.Bounds.Right));
                 foreach (var error in fields.Children.OfType<TextBlock>().Where(text => text.IsVisible && Grid.GetRow(text) > 0))
                 {
                     var control = Grid.GetColumn(error) == 0 && Grid.GetRow(error) == 1 ? (Control)input : selector;
-                    Assert.IsTrue(error.Bounds.Top >= control.Bounds.Bottom - 1);
+                    Assert.IsGreaterThanOrEqualTo(control.Bounds.Bottom - 1, error.Bounds.Top);
                 }
             }
             for (int i = 1; i < customRows.Length; i++)
-                Assert.IsTrue(customRows[i].TranslatePoint(default, list)!.Value.Y >= customRows[i - 1].TranslatePoint(default, list)!.Value.Y + customRows[i - 1].Bounds.Height);
+                Assert.IsGreaterThanOrEqualTo(
+                    customRows[i - 1].TranslatePoint(default, list)!.Value.Y + customRows[i - 1].Bounds.Height,
+                    customRows[i].TranslatePoint(default, list)!.Value.Y);
             Capture($"purpose-expanded-{width}.png");
             Capture($"purpose-error-{width}.png");
             expander.IsExpanded = false;
@@ -174,7 +176,7 @@ public sealed class PurposeModelControlTests
             var remove = view.GetVisualDescendants().OfType<Button>().Single(control => control.DataContext == row && control.IsVisible);
             remove.Command!.Execute(remove.CommandParameter);
             Dispatcher.UIThread.RunJobs();
-            Assert.IsFalse(model.PurposeModels.Contains(row));
+            Assert.DoesNotContain(row, model.PurposeModels);
         });
     }
 

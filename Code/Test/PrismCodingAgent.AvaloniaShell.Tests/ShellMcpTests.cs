@@ -31,7 +31,7 @@ public sealed class ShellMcpTests
             await client.CallToolAsync("set_work_task_workspace", JsonSerializer.SerializeToElement(new { taskId, path = "" }), ct);
             var effort = await client.CallToolAsync("set_work_task_reasoning_effort",
                 JsonSerializer.SerializeToElement(new { taskId, effort = "high" }), ct);
-            Assert.IsFalse(effort.IsError == true, effort.ToString());
+            Assert.AreNotEqual(true, effort.IsError, effort.ToString());
             JsonElement active = await CallStructuredAsync(client, "get_work_task", new { taskId }, ct);
             JsonElement messages = await CallStructuredAsync(client, "get_work_task_messages", new { taskId }, ct);
             await client.CallToolAsync("archive_work_task", JsonSerializer.SerializeToElement(new { taskId }), ct);
@@ -103,7 +103,7 @@ public sealed class ShellMcpTests
 
             CallToolResult result = await client.CallToolAsync("send_work_task_message", arguments, timeout.Token);
 
-            Assert.IsTrue(result.IsError == true);
+            Assert.IsTrue(result.IsError);
             StringAssert.Contains(result.Content.OfType<TextContentBlock>().Single().Text, imagePath);
         }
         finally
@@ -117,7 +117,7 @@ public sealed class ShellMcpTests
     {
         CallToolResult result = await client.CallToolAsync(toolName,
             arguments is null ? null : JsonSerializer.SerializeToElement(arguments), cancellationToken);
-        Assert.IsFalse(result.IsError == true, $"{toolName}: {result}");
+        Assert.AreNotEqual(true, result.IsError, $"{toolName}: {result}");
         return result.StructuredContent ?? throw new AssertFailedException($"{toolName}: missing structured content.");
     }
 }

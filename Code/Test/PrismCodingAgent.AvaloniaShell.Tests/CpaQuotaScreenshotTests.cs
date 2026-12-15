@@ -80,11 +80,11 @@ public sealed class CpaQuotaScreenshotTests
         Assert.AreEqual(Avalonia.Media.FontWeight.Normal, tooltipText.FontWeight);
         Assert.Contains("alexander.montgomery+production.quota.monitoring@engineering.example.com", tooltipText.Text!);
         Assert.AreEqual(Avalonia.Media.TextWrapping.NoWrap, tooltipText.TextWrapping);
-        Assert.AreEqual(tooltipText.Text!.Split('\n').Length, tooltipText.TextLayout.TextLines.Count);
+        Assert.HasCount(tooltipText.Text!.Split('\n').Length, tooltipText.TextLayout.TextLines);
         double longestLine = tooltipText.TextLayout.TextLines.Max(line => line.WidthIncludingTrailingWhitespace);
         TestContext.WriteLine($"Quota tooltip: text={tooltipText.Bounds}, border={tooltip.Bounds}, longestLine={longestLine}");
-        Assert.IsTrue(tooltipText.Bounds.Width + 1 >= longestLine, "The longest quota line must fit in the arranged text bounds.");
-        Assert.IsTrue(tooltip.Bounds.Width + 1 >= longestLine + tooltip.Padding.Left + tooltip.Padding.Right,
+        Assert.IsGreaterThanOrEqualTo(longestLine, tooltipText.Bounds.Width + 1, "The longest quota line must fit in the arranged text bounds.");
+        Assert.IsGreaterThanOrEqualTo(longestLine + tooltip.Padding.Left + tooltip.Padding.Right, tooltip.Bounds.Width + 1,
             "The tooltip border must include the full text width and padding.");
         using var tooltipFrame = session.Window.CaptureRenderedFrame();
         Assert.IsNotNull(tooltipFrame);

@@ -207,9 +207,9 @@ public sealed class ShellControlStyleTests
             var changes = view.GetVisualDescendants().OfType<Expander>().Single(e => e.Classes.Contains("WorkspaceChanges"));
             var header = changes.GetVisualDescendants().OfType<Avalonia.Controls.Primitives.ToggleButton>().First();
             var position = header.TranslatePoint(default, panel)!.Value;
-            Assert.IsTrue(position.Y + header.Bounds.Height <= 0);
+            Assert.IsLessThanOrEqualTo(0d, position.Y + header.Bounds.Height);
             Assert.AreEqual(panel.Bounds.Width, header.Bounds.Width, 1);
-            Assert.IsTrue(changes.Bounds.Height <= 26, $"Collapsed height: {changes.Bounds.Height}; header {header.Name}: {header.Bounds.Height}, padding {header.Padding}; min height {changes.MinHeight}");
+            Assert.IsLessThanOrEqualTo(26d, changes.Bounds.Height, $"Collapsed height: {changes.Bounds.Height}; header {header.Name}: {header.Bounds.Height}, padding {header.Padding}; min height {changes.MinHeight}");
             Assert.AreEqual(new Thickness(2), header.Padding);
         }
         finally { window.Close(); }

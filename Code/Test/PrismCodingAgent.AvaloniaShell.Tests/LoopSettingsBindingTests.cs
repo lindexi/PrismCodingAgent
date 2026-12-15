@@ -91,7 +91,7 @@ public sealed class LoopSettingsBindingTests
         Assert.IsTrue(toggle.IsChecked);
         toggle.IsChecked = false;
         Dispatcher.UIThread.RunJobs();
-        Assert.AreEqual(false, property.GetValue(model.RunOptions));
+        Assert.IsFalse(Assert.IsInstanceOfType<bool>(property.GetValue(model.RunOptions)));
         property.SetValue(model.RunOptions, true);
         Dispatcher.UIThread.RunJobs();
         Assert.IsTrue(toggle.IsChecked);

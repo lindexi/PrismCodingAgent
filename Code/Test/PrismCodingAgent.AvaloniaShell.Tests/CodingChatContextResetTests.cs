@@ -213,7 +213,7 @@ public sealed class CodingChatContextResetTests
         CollectionAssert.AreEqual(snapshotMessageIds,
             restored.ChatMessages.Select(message => message.SessionSnapshotId).ToArray());
         Assert.AreNotSame(source.ChatMessages[0], restored.ChatMessages[0]);
-        Assert.AreEqual(snapshotEntryCount, restored.Entries.Count);
+        Assert.HasCount(snapshotEntryCount, restored.Entries);
         if (responses)
             Assert.AreNotSame(source.ResponsesSession, restored.ResponsesSession);
         else
@@ -224,10 +224,10 @@ public sealed class CodingChatContextResetTests
         StringAssert.Contains(fixture.Requests[2], "previous-user");
         StringAssert.Contains(fixture.Requests[2], "previous-assistant");
         Assert.IsFalse(fixture.Requests[2].Contains("after-snapshot-user", StringComparison.Ordinal));
-        Assert.AreEqual(sourceMessageCount, source.ChatMessages.Count);
+        Assert.HasCount(sourceMessageCount, source.ChatMessages);
         await store.SaveSessionAsync(restored);
         var loaded = await store.LoadSessionAsync(restored.SessionId);
-        Assert.AreEqual(restored.ChatMessages.Count, loaded.ChatMessages.Count);
+        Assert.HasCount(restored.ChatMessages.Count, loaded.ChatMessages);
         var snapshot = await SessionSnapshots.Get(loaded).ReadSnapshotAsync(loaded, snapshotId);
         Assert.AreEqual(!responses, snapshot.AgentState.HasValue);
     }
