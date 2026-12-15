@@ -21,7 +21,7 @@ You need the .NET 10 SDK.
 Semantic queries rely on `roslyn-language-server`, which one command installs:
 
 ```sh
-dotnet tool update -g roslyn-language-server
+dotnet tool update -g roslyn-language-server --prerelease
 ```
 
 You can also install it with the button on the LSP coding service settings page.

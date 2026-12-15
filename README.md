@@ -23,7 +23,7 @@
 语义查询依赖 `roslyn-language-server`，执行一条命令装好：
 
 ```sh
-dotnet tool update -g roslyn-language-server
+dotnet tool update -g roslyn-language-server --prerelease
 ```
 
 也可以在设置页的「LSP 编程服务」里点按钮一键安装。
