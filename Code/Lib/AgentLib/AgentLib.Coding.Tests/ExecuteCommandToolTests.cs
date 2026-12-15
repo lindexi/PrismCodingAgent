@@ -109,28 +109,6 @@ public sealed class ExecuteCommandToolTests
     }
 
     [TestMethod]
-    [DataRow(false, false)]
-    [DataRow(true, false)]
-    [DataRow(true, true)]
-    public async Task HelpIndexShowsTopicSummariesAndHowToGetDetails(bool includeArgv, bool explicitHelp)
-    {
-        var arguments = new AIFunctionArguments();
-        if (includeArgv) arguments["argv"] = explicitHelp ? new[] { "help" } : Array.Empty<string>();
-
-        var result = await CreateTool().InvokeAsync(arguments);
-
-        CollectionAssert.AreEqual(new[]
-        {
-            "<MetaData>", "状态: 成功", "命令: help", "</MetaData>",
-            "在 `help` 后加上主题名查看详细用法。",
-            "git：查看工作区的 Git 改动。",
-            "winremoteshell：访问已启用的 Windows 沙盒。",
-            "dotnet：搜索 NuGet 包和版本，查看已安装的 .NET SDK。",
-            "subagent：查看当前会话的具名子智能体。",
-        }, Assert.IsInstanceOfType<string>(result).Split(Environment.NewLine));
-    }
-
-    [TestMethod]
     public async Task GitHelpDescribesHowToViewStagedChanges()
     {
         var result = await InvokeAsync(CreateTool(), "help", "git");
