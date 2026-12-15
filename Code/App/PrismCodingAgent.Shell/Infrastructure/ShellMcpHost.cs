@@ -6,7 +6,11 @@ using System.Threading.Tasks;
 using AgentLib;
 using AgentLib.Logging;
 using DotNetCampus.ModelContextProtocol.Servers;
+#if USE_AVALONIA
+using DotNetCampus.ModelContextProtocol.Transports.TouchSocket;
+#else
 using DotNetCampus.ModelContextProtocol.Transports.Http;
+#endif
 using PrismCodingAgent.CodingShell.ViewModels;
 
 namespace PrismCodingAgent.CodingShell.Infrastructure;
@@ -21,22 +25,33 @@ internal sealed class ShellMcpHost(MainViewModel shell, IMainThreadDispatcher di
     private const string Route = "/mcp";
     private McpServer? _server;
 
-    internal async Task<McpConnectionInfo> StartAsync()
+    internal async Task<McpConnectionInfo> StartAsync(string ipcServiceName = ServiceName)
     {
         int port = SelectPort(IPAddress.Loopback);
         _server = new McpServerBuilder(ServiceName, "1.0.0")
             .WithJsonSerializer(ShellMcpJsonContext.Default)
             .WithTools(tools => tools.WithTool(() => new ShellMcpTools(shell, dispatcher, logger)))
+            // The SDK cannot dispose an unstarted IPC provider if HTTP startup throws synchronously.
+            .WithDotNetCampusIpc(ipcServiceName)
+#if USE_AVALONIA
+            // HttpListener's fixed IPv6 prefix is not portable to Unix.
+            .WithTouchSocketHttp(new TouchSocketHttpServerTransportOptions
+            {
+                Listen = [$"{IPAddress.Loopback}:{port}"],
+                EndPoint = Route,
+                IsCompatibleWithSse = false,
+            })
+#else
             .WithLocalHostHttp(new LocalHostHttpServerTransportOptions
             {
                 Port = port,
                 EndPoint = Route,
                 IsCompatibleWithSse = false,
             })
-            .WithDotNetCampusIpc(ServiceName)
+#endif
             .Build();
         await _server.StartAsync();
-        return new McpConnectionInfo($"http://{IPAddress.Loopback}:{port}{Route}", ServiceName);
+        return new McpConnectionInfo($"http://{IPAddress.Loopback}:{port}{Route}", ipcServiceName);
     }
 
     internal async Task StopAsync()
@@ -63,7 +78,7 @@ internal sealed class ShellMcpHost(MainViewModel shell, IMainThreadDispatcher di
             socket.Listen(1);
             return PreferredPort;
         }
-        catch (SocketException exception) when (exception.SocketErrorCode == SocketError.AddressAlreadyInUse)
+        catch (SocketException exception) when (exception.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
         {
             using var ephemeral = new Socket(SocketType.Stream, ProtocolType.Tcp);
             ephemeral.Bind(new IPEndPoint(ip, 0));

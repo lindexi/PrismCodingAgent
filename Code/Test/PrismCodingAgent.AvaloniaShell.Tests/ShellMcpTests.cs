@@ -20,7 +20,7 @@ public sealed class ShellMcpTests
         var host = new ShellMcpHost(shell, dispatcher, null);
         try
         {
-            McpConnectionInfo connection = await host.StartAsync();
+            McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));
             await using var client = new McpClientBuilder("PrismCodingAgent.Tests", "1.0.0")
                 .WithHttp(connection.HttpUrl).Build();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -68,7 +68,7 @@ public sealed class ShellMcpTests
         var host = new ShellMcpHost(shell, dispatcher, null);
         try
         {
-            McpConnectionInfo connection = await host.StartAsync();
+            McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));
             var builder = new McpClientBuilder("PrismCodingAgent.Tests", "1.0.0");
             await using var client = (transport == "HTTP"
                 ? builder.WithHttp(connection.HttpUrl)
@@ -95,7 +95,7 @@ public sealed class ShellMcpTests
         var host = new ShellMcpHost(shell, dispatcher, null);
         try
         {
-            McpConnectionInfo connection = await host.StartAsync();
+            McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));
             await using var client = new McpClientBuilder("PrismCodingAgent.Tests", "1.0.0")
                 .WithHttp(connection.HttpUrl).Build();
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
