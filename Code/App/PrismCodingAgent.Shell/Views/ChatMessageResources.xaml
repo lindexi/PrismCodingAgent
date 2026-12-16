@@ -131,6 +131,7 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
             <TextBlock Grid.Column="1" Margin="8,0,0,0" Text="{Binding PrimaryText}"
@@ -139,6 +140,18 @@
             <TextBlock Grid.Column="2" Margin="8,0,0,0" MaxWidth="240" Text="{Binding SecondaryText}"
                        TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"
                        Visibility="{Binding HasSecondaryText, Converter={StaticResource BooleanVisibility}}" />
+            <TextBlock Grid.Column="3" Margin="8,0,0,0" Foreground="{StaticResource TextSecondaryBrush}"
+                       Text="{Binding WorkingText, Source={x:Static l:Lang.Current}, StringFormat='{}{0}...'}">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasOutputText}" Value="True">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
         </Grid>
     </DataTemplate>
     <ControlTemplate x:Key="MessageToolExpanderTemplate" TargetType="Expander">

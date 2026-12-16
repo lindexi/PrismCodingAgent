@@ -18,7 +18,7 @@
             <converters:ReplaceStringInFileConverter x:Key="ReplaceFilePreview" />
             <converters:MultiReplaceStringInFileConverter x:Key="BatchReplaceFilePreview" />
             <DataTemplate x:Key="MessageToolHeader" x:DataType="model:CopilotChatToolItem">
-                <Grid ColumnDefinitions="Auto,*,Auto"
+                <Grid ColumnDefinitions="Auto,*,Auto,Auto"
                       ColumnSpacing="8"
                       ToolTip.Tip="{Binding ToolTipText}">
                     <TextBlock Grid.Column="0"
@@ -34,6 +34,9 @@
                                TextTrimming="CharacterEllipsis"
                                Foreground="{StaticResource TextSecondaryBrush}"
                                IsVisible="{Binding HasSecondaryText}" />
+                    <TextBlock Grid.Column="3" Foreground="{StaticResource TextSecondaryBrush}"
+                               Text="{Binding WorkingText, Source={x:Static localizations:Lang.Current}, StringFormat='{}{0}...'}"
+                               IsVisible="{Binding !HasOutputText}" />
                 </Grid>
             </DataTemplate>
         </ResourceDictionary>
