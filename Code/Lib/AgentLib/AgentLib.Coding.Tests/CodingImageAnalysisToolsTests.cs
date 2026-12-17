@@ -27,7 +27,7 @@ public sealed class CodingImageAnalysisToolsTests
                 value => capturedTools ??= value,
                 cancellationToken),
         };
-        var tools = new CodingImageAnalysisTools(CreateChatManager(client));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(client), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([imagePath], "提取图片内容");
 
@@ -41,6 +41,27 @@ public sealed class CodingImageAnalysisToolsTests
         Assert.AreEqual(ChatRole.User, capturedMessages[1].Role);
         Assert.IsInstanceOfType<TextContent>(capturedMessages[1].Contents[0]);
         Assert.IsInstanceOfType<DataContent>(capturedMessages[1].Contents[1]);
+    }
+
+    [TestMethod]
+    public async Task AnalyzeImageAsyncShouldResolveRelativePathsAgainstWorkspace()
+    {
+        string workspace = Directory.CreateTempSubdirectory().FullName;
+        string relativePath = Path.Combine("Screenshots", "comparison.png");
+        Directory.CreateDirectory(Path.Combine(workspace, "Screenshots"));
+        string absolutePath = await CreateImageFileAsync();
+        File.Copy(absolutePath, Path.Combine(workspace, relativePath));
+        var invocation = 0;
+        var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (messages, options, cancellationToken) => RespondAsync(
+                ++invocation, messages, options, _ => { }, _ => { }, cancellationToken),
+        };
+        var tools = new CodingImageAnalysisTools(CreateChatManager(client), workspace);
+
+        string result = await tools.AnalyzeImageAsync([relativePath, absolutePath], "Compare images");
+
+        Assert.AreEqual("分析完成", result);
     }
 
     [TestMethod]
@@ -58,7 +79,7 @@ public sealed class CodingImageAnalysisToolsTests
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([primaryModel]));
         manager.AgentApiEndpointManager.PrimaryModel = primaryModel;
         manager.AgentApiEndpointManager.SetModelForPurpose(ModelPurposes.ImageAnalysis, "image-model");
-        var tools = new CodingImageAnalysisTools(manager);
+        var tools = new CodingImageAnalysisTools(manager, Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([imagePath], "Describe the image");
 
@@ -68,7 +89,7 @@ public sealed class CodingImageAnalysisToolsTests
     [TestMethod]
     public async Task AnalyzeImageAsyncWhenInstructionIsEmptyShouldReturnFailureReason()
     {
-        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync(["image.png"], " ");
 
@@ -79,7 +100,7 @@ public sealed class CodingImageAnalysisToolsTests
     public async Task AnalyzeImageAsyncWhenFileDoesNotExistShouldReturnFailureReason()
     {
         string imagePath = Path.Join(Path.GetTempPath(), $"missing-image-{Guid.NewGuid():N}.png");
-        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([imagePath], "描述图片");
 
@@ -92,7 +113,7 @@ public sealed class CodingImageAnalysisToolsTests
     {
         string filePath = Path.Join(Path.GetTempPath(), $"coding-image-analysis-{Guid.NewGuid():N}.txt");
         await File.WriteAllTextAsync(filePath, "not an image");
-        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(new FakeChatClient()), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([filePath], "描述图片");
 
@@ -108,7 +129,7 @@ public sealed class CodingImageAnalysisToolsTests
             OnGetStreamingResponseAsync = (_, _, cancellationToken) =>
                 ThrowingStreamAsync(cancellationToken),
         };
-        var tools = new CodingImageAnalysisTools(CreateChatManager(client));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(client), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([imagePath], "描述图片");
 
@@ -130,7 +151,7 @@ public sealed class CodingImageAnalysisToolsTests
                 value => secondRunMessages = value,
                 cancellationToken),
         };
-        var tools = new CodingImageAnalysisTools(CreateChatManager(client));
+        var tools = new CodingImageAnalysisTools(CreateChatManager(client), Path.GetTempPath());
 
         string result = await tools.AnalyzeImageAsync([imagePath], "描述图片");
 

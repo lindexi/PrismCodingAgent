@@ -26,11 +26,13 @@ internal sealed class CodingImageAnalysisTools
     private const string RequireSubmissionPrompt = "你尚未调用 SubmitImageAnalysisResult。必须立即调用该工具提交最终完整结论；普通文本不会返回给上一级智能体。";
 
     private readonly CopilotChatManager _chatManager;
+    private readonly string _workspacePath;
 
-    internal CodingImageAnalysisTools(CopilotChatManager chatManager)
+    internal CodingImageAnalysisTools(CopilotChatManager chatManager, string workspacePath)
     {
         ArgumentNullException.ThrowIfNull(chatManager);
         _chatManager = chatManager;
+        _workspacePath = workspacePath;
     }
 
     internal IReadOnlyList<ToolRegistration> AsToolRegistrations() =>
@@ -50,7 +52,7 @@ internal sealed class CodingImageAnalysisTools
     [Description("使用独立的多模态子智能体读取并分析一张或多张图片。")]
     internal async Task<string> AnalyzeImageAsync
     (
-        [Description("要分析的图片文件路径列表。路径按当前进程的文件路径语义直接读取。")]
+        [Description("要分析的图片文件路径列表。可传绝对路径，或相对于代码工作区的路径。")]
         IReadOnlyList<string> filePath,
         [Description("给图片分析子智能体的明确要求，包括需要观察、提取、比较或判断的内容以及期望输出格式。")]
         string analysisInstruction,
@@ -70,8 +72,7 @@ internal sealed class CodingImageAnalysisTools
             };
             foreach (string path in filePath)
             {
-                DataContent image = await DataContent.LoadFromAsync
-                        (path, cancellationToken: cancellationToken)
+                DataContent image = await CodingWorkspaceContentTools.LoadImageContentAsync(path, _workspacePath, cancellationToken)
                     .ConfigureAwait(false);
 
                 if (!image.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))

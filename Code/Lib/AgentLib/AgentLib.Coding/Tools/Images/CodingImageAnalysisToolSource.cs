@@ -20,6 +20,9 @@ public sealed class CodingImageAnalysisToolSource : ICodingWorkspaceToolSource
     }
 
     /// <inheritdoc />
-    public IReadOnlyList<ToolRegistration> CreateToolRegistrations(CodingRunContext context) =>
-        new CodingImageAnalysisTools(_chatManager).AsToolRegistrations();
+    public IReadOnlyList<ToolRegistration> CreateToolRegistrations(CodingRunContext context)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(context.WorkspacePath);
+        return new CodingImageAnalysisTools(_chatManager, context.WorkspacePath).AsToolRegistrations();
+    }
 }
