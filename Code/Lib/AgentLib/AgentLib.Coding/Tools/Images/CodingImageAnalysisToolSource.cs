@@ -22,7 +22,11 @@ public sealed class CodingImageAnalysisToolSource : ICodingWorkspaceToolSource
     /// <inheritdoc />
     public IReadOnlyList<ToolRegistration> CreateToolRegistrations(CodingRunContext context)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(context.WorkspacePath);
+        if (string.IsNullOrWhiteSpace(context.WorkspacePath))
+        {
+            throw new ArgumentException("图片分析工具需要工作区路径。", nameof(context));
+        }
+
         return new CodingImageAnalysisTools(_chatManager, context.WorkspacePath).AsToolRegistrations();
     }
 }

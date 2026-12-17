@@ -159,7 +159,7 @@ public sealed class DotNetCliTools
             return Task.FromResult("未找到已安装的 MSBuild.exe。支持查找 Visual Studio 2026、2022 和 2019，且同版本优先使用企业版、专业版、个人版。");
         }
 
-        var arguments = new List<string>(3);
+        var arguments = new List<string>(4) { "/restore" };
         AddMSBuildProperty(arguments, "Configuration", configuration);
         AddMSBuildProperty(arguments, "RuntimeIdentifier", runtimeIdentifier);
         AddMSBuildProperty(arguments, "TargetFramework", targetFramework);
