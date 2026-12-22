@@ -14,6 +14,7 @@
     <PackageReference Include="DotNetCampus.ModelContextProtocol" Version="0.1.0-alpha.41" />
     <PackageReference Include="DotNetCampus.ModelContextProtocol.Ipc" Version="0.1.0-alpha.41" />
     <PackageReference Include="DotNetCampus.SourceLocalizations" Version="0.1.1-alpha.6" />
+    <PackageReference Include="WpfLab.WpfRuntime" Version="1.1.2" />
     <ProjectReference Include="..\..\Lib\AgentLib\AgentLib.Coding\AgentLib.Coding.csproj" />
   </ItemGroup>
   <ItemGroup>
