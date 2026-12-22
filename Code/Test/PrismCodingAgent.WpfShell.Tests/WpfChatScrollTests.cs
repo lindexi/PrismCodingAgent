@@ -104,7 +104,14 @@ public sealed class WpfChatScrollTests
         ((Panel)viewer.Parent).Children.Remove(viewer);
         var window = new Window { Width = 820, Height = 520, Content = viewer };
         using var first = new MessageItemViewModel(new CopilotChatMessage(ChatRole.User, Lines(12)));
-        using var second = new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, Lines(80)));
+        var reply = new CopilotChatMessage(ChatRole.Assistant, Lines(18));
+        reply.MessageItems.Add(new CopilotChatToolItem("first", "展开长工具", "详情")
+        {
+            Details = new CopilotChatMessage(ChatRole.Tool, Lines(120))
+        });
+        reply.MessageItems.Add(new CopilotChatToolItem("second", "连续工具", "详情"));
+        reply.AppendText(Lines(40));
+        using var second = new MessageItemViewModel(reply);
         try
         {
             items.ItemsSource = new[] { first, second };
@@ -113,8 +120,17 @@ public sealed class WpfChatScrollTests
             var previous = (Button)viewer.Template.FindName("PreviousMessageButton", viewer);
             var next = (Button)viewer.Template.FindName("NextMessageButton", viewer);
             var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
-            Assert.AreEqual(bar.ActualWidth, previous.ActualWidth);
-            Assert.AreEqual(bar.ActualWidth, next.ActualWidth);
+            var up = (Button)viewer.Template.FindName("PreviousSectionButton", viewer);
+            var down = (Button)viewer.Template.FindName("NextSectionButton", viewer);
+            double buttonTop = bar.TranslatePoint(new Point(), viewer).Y + bar.ActualHeight;
+            foreach (var button in new[] { previous, up, down, next })
+            {
+                Assert.IsTrue(button.IsEnabled);
+                Assert.AreEqual(16d, button.ActualWidth);
+                Assert.AreEqual(24d, button.ActualHeight);
+                Assert.AreEqual(buttonTop, button.TranslatePoint(new Point(), viewer).Y, 1);
+                buttonTop += button.ActualHeight;
+            }
             Assert.AreEqual(viewer.ActualHeight, viewer.ViewportHeight, 1);
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             viewer.ScrollToTop();
@@ -126,6 +142,25 @@ public sealed class WpfChatScrollTests
             await WpfInput.WaitAsync(() => Math.Abs(container.TranslatePoint(new Point(), viewer).Y - viewer.ViewportHeight / 3) < 1, "Next message did not align.");
             using var screenshots = new WpfScreenshotSession(window, TestContext);
             await screenshots.CaptureAsync("message-navigation-next");
+            var parts = Descendants(container).OfType<ItemsControl>().First(control => control.Name == "TopLevelItems");
+            var tool = (UIElement)parts.ItemContainerGenerator.ContainerFromIndex(1);
+            var text = (UIElement)parts.ItemContainerGenerator.ContainerFromIndex(3);
+            async Task JumpAsync(Button button, UIElement target, string step)
+            {
+                await WpfInput.ClickAsync(button);
+                await WpfInput.WaitAsync(() => Math.Abs(target.TranslatePoint(new Point(), viewer).Y - viewer.ViewportHeight / 3) < 1, step);
+                await screenshots.CaptureAsync(step);
+            }
+
+            await JumpAsync(down, tool, "section-down-tools");
+            await JumpAsync(down, text, "section-down-skip-consecutive-tools");
+            await JumpAsync(up, tool, "section-up-tools");
+            await WpfInput.ClickAsync(Descendants(tool).OfType<ToggleButton>().First());
+            await WpfInput.WaitAsync(() => tool.RenderSize.Height > viewer.ViewportHeight * 2, "Long tool did not expand.");
+            await screenshots.CaptureAsync("section-expanded-tool");
+            await JumpAsync(down, text, "section-down-expanded-tool");
+            await JumpAsync(up, tool, "section-up-expanded-tool");
+            await JumpAsync(up, container, "section-up-message");
             await WpfInput.ClickAsync(previous);
             await WpfInput.WaitAsync(() => viewer.VerticalOffset == 0, "Previous message did not align.");
         }

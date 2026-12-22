@@ -13,6 +13,7 @@ using Avalonia.Interactivity;
 using Avalonia.Media.Imaging;
 using Avalonia.Platform.Storage;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Services.Shell;
 using PrismCodingAgent.CodingShell.ViewModels;
@@ -115,17 +116,33 @@ public partial class ChatView : UserControl
 
     private void OnNextMessage(object? sender, RoutedEventArgs e) => JumpToMessage(true);
 
-    private void JumpToMessage(bool forward)
+    private void OnPreviousSection(object? sender, RoutedEventArgs e) => JumpToMessage(false, includeSections: true);
+
+    private void OnNextSection(object? sender, RoutedEventArgs e) => JumpToMessage(true, includeSections: true);
+
+    private void JumpToMessage(bool forward, bool includeSections = false)
     {
         if (MessagesItemsControl.ItemsPanelRoot is not { } panel) return;
         var viewer = MessagesScrollViewer;
         const double tolerance = 4;
         double inset = viewer.Viewport.Height / 3;
-        double anchor = viewer.Offset.Y + inset;
-        var target = forward
-            ? panel.Children.FirstOrDefault(message => message.Bounds.Y > anchor + tolerance)
-            : panel.Children.LastOrDefault(message => message.Bounds.Y < anchor - tolerance);
+        double anchor = viewer.Offset.Y + inset + (forward ? tolerance : -tolerance);
+        var current = panel.Children.LastOrDefault(message => message.Bounds.Y < anchor);
+        var target = forward ? panel.Children.FirstOrDefault(message => message.Bounds.Y > anchor) : current;
         double offset = target?.Bounds.Y - inset ?? (forward ? viewer.ScrollBarMaximum.Y : 0);
+
+        if (includeSections && current?.GetVisualDescendants().OfType<ItemsControl>()
+            .FirstOrDefault(control => control.Name == "MessagePartsList") is { ItemsPanelRoot: { } parts } list)
+        {
+            for (int i = 1; i < parts.Children.Count; i++)
+            {
+                if ((list.Items[i - 1] is CopilotChatTextItem) == (list.Items[i] is CopilotChatTextItem)) continue;
+                if (parts.Children[i].TranslatePoint(default, panel) is not { } point) continue;
+                if (forward ? point.Y <= anchor : point.Y >= anchor) continue;
+                offset = point.Y - inset;
+                if (forward) break;
+            }
+        }
         viewer.Offset = new Vector(viewer.Offset.X, offset);
     }
 

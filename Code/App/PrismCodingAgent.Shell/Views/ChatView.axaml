@@ -449,7 +449,7 @@
                       VerticalScrollBarVisibility="Auto">
             <ScrollViewer.Styles>
                 <Style Selector="ScrollViewer#MessagesScrollViewer /template/ ScrollBar:vertical">
-                    <Setter Property="Margin" Value="8,0,8,64" />
+                    <Setter Property="Margin" Value="8,0,8,96" />
                 </Style>
             </ScrollViewer.Styles>
             <ItemsControl x:Name="MessagesItemsControl" Margin="32,0,16,0" HorizontalAlignment="Stretch"
@@ -485,7 +485,7 @@
                                                           Command="{Binding SpeakPlainlyCommand}" />
                                             </ContextMenu>
                                         </Border.ContextMenu>
-                                        <ItemsControl ItemsSource="{Binding MessageItems}" />
+                                        <ItemsControl x:Name="MessagePartsList" ItemsSource="{Binding MessageItems}" />
                                     </Border>
                                     <Border Classes="UsageSummaryBorder"
                                             HorizontalAlignment="Right"
@@ -521,7 +521,7 @@
                                                     CommandParameter="{Binding}" />
                                             </ContextMenu>
                                         </Border.ContextMenu>
-                                        <ItemsControl ItemsSource="{Binding MessageItems}">
+                                        <ItemsControl x:Name="MessagePartsList" ItemsSource="{Binding MessageItems}">
                                             <ItemsControl.DataTemplates>
                                                 <DataTemplate DataType="model:CopilotChatTextItem"
                                                               x:DataType="model:CopilotChatTextItem">
@@ -595,18 +595,30 @@
             <StackPanel.Styles>
                 <Style Selector="Button.Icon">
                     <Setter Property="Width" Value="16" />
+                    <Setter Property="MinHeight" Value="0" />
+                    <Setter Property="Height" Value="24" />
                     <Setter Property="Padding" Value="0" />
                 </Style>
             </StackPanel.Styles>
             <Button Classes="Icon" Click="OnPreviousMessage" x:Name="PreviousMessageButton"
                     ToolTip.Tip="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}"
                     AutomationProperties.Name="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}">
+                <PathIcon Width="9" Height="10" Data="M0,6 L6,0 L12,6 L11,7 L6,2 L1,7 Z M0,12 L6,6 L12,12 L11,13 L6,8 L1,13 Z" />
+            </Button>
+            <Button Classes="Icon" Click="OnPreviousSection" x:Name="PreviousSectionButton"
+                    ToolTip.Tip="{Binding PreviousSection, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding PreviousSection, Source={x:Static localizations:Lang.Current}}">
                 <PathIcon Width="9" Height="5" Data="M0,6 L6,0 L12,6 L11,7 L6,2 L1,7 Z" />
+            </Button>
+            <Button Classes="Icon" Click="OnNextSection" x:Name="NextSectionButton"
+                    ToolTip.Tip="{Binding NextSection, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding NextSection, Source={x:Static localizations:Lang.Current}}">
+                <PathIcon Width="9" Height="5" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z" />
             </Button>
             <Button Classes="Icon" Click="OnNextMessage" x:Name="NextMessageButton"
                     ToolTip.Tip="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}"
                     AutomationProperties.Name="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}">
-                <PathIcon Width="9" Height="5" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z" />
+                <PathIcon Width="9" Height="10" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z M0,7 L1,6 L6,11 L11,6 L12,7 L6,13 Z" />
             </Button>
         </StackPanel>
 

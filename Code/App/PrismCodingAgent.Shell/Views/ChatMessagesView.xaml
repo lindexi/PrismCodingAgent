@@ -31,15 +31,25 @@
             <ControlTemplate TargetType="ScrollViewer">
                 <DockPanel>
                     <DockPanel DockPanel.Dock="Right" Width="16">
-                        <Button x:Name="NextMessageButton" DockPanel.Dock="Bottom" Padding="0" Click="OnNextMessage"
+                        <Button x:Name="NextMessageButton" DockPanel.Dock="Bottom" MinHeight="24" Height="24" Padding="0" Click="OnNextMessage"
                                 ToolTip="{Binding NextMessage, Source={x:Static l:Lang.Current}}"
                                 AutomationProperties.Name="{Binding NextMessage, Source={x:Static l:Lang.Current}}">
+                            <Path Stroke="{StaticResource TextSecondaryBrush}" Data="M0,0 L4,4 L8,0 M0,5 L4,9 L8,5" />
+                        </Button>
+                        <Button x:Name="NextSectionButton" DockPanel.Dock="Bottom" MinHeight="24" Height="24" Padding="0" Click="OnNextSection"
+                                ToolTip="{Binding NextSection, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding NextSection, Source={x:Static l:Lang.Current}}">
                             <Path Stroke="{StaticResource TextSecondaryBrush}" Data="M0,0 L4,4 L8,0" />
                         </Button>
-                        <Button x:Name="PreviousMessageButton" DockPanel.Dock="Bottom" Padding="0" Click="OnPreviousMessage"
+                        <Button x:Name="PreviousSectionButton" DockPanel.Dock="Bottom" MinHeight="24" Height="24" Padding="0" Click="OnPreviousSection"
+                                ToolTip="{Binding PreviousSection, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding PreviousSection, Source={x:Static l:Lang.Current}}">
+                            <Path Stroke="{StaticResource TextSecondaryBrush}" Data="M0,4 L4,0 L8,4" />
+                        </Button>
+                        <Button x:Name="PreviousMessageButton" DockPanel.Dock="Bottom" MinHeight="24" Height="24" Padding="0" Click="OnPreviousMessage"
                                 ToolTip="{Binding PreviousMessage, Source={x:Static l:Lang.Current}}"
                                 AutomationProperties.Name="{Binding PreviousMessage, Source={x:Static l:Lang.Current}}">
-                            <Path Stroke="{StaticResource TextSecondaryBrush}" Data="M0,4 L4,0 L8,4" />
+                            <Path Stroke="{StaticResource TextSecondaryBrush}" Data="M0,4 L4,0 L8,4 M0,9 L4,5 L8,9" />
                         </Button>
                         <ScrollBar x:Name="PART_VerticalScrollBar" Width="Auto" Orientation="Vertical"
                                    Visibility="{TemplateBinding ComputedVerticalScrollBarVisibility}"

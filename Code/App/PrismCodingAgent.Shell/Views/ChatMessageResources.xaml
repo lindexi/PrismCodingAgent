@@ -422,7 +422,7 @@
                            Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center" />
             </StackPanel>
             <Border Background="Transparent" Padding="0,8" ContextMenu="{StaticResource MessageMenu}">
-                <ItemsControl ItemsSource="{Binding MessageItems}" ItemTemplateSelector="{StaticResource MessageParts}" />
+                <ItemsControl x:Name="TopLevelItems" ItemsSource="{Binding MessageItems}" ItemTemplateSelector="{StaticResource MessageParts}" />
             </Border>
             <Border HorizontalAlignment="Right" Margin="0,14,0,0" Padding="6,4"
                     Background="{StaticResource SurfaceVariantBrush}" CornerRadius="6"
@@ -440,7 +440,7 @@
             </StackPanel>
             <Border Background="#E6EDFC" BorderBrush="#E1E9F9" BorderThickness="1" Padding="12,8"
                     CornerRadius="12,12,4,12" ContextMenu="{StaticResource MessageMenu}">
-                <ItemsControl ItemsSource="{Binding MessageItems}" ItemTemplateSelector="{StaticResource MessageParts}" />
+                <ItemsControl x:Name="TopLevelItems" ItemsSource="{Binding MessageItems}" ItemTemplateSelector="{StaticResource MessageParts}" />
             </Border>
         </StackPanel>
     </DataTemplate>
