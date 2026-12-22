@@ -1,6 +1,8 @@
 using AgentLib.Model;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Microsoft.Extensions.AI;
@@ -15,6 +17,45 @@ public sealed class MessageNavigationScreenshotTests
     private const string Configuration = """{"PrimaryModel":"Offline","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline","ModelDefinitions":[{"ModelName":"Offline","ModelId":"offline","Provider":"openai"}]}]}""";
 
     public TestContext TestContext { get; set; } = null!;
+
+    /// <summary>点击顶部被裁剪的消息时保持阅读位置，避免鼠标轻微移动选中多行。</summary>
+    [TestMethod]
+    public async Task ClickingPartiallyVisibleMessageShouldKeepScrollOffsetAndCaretAsync()
+    {
+        await using var session = await ShellScreenshotSession.OpenAsync(TestContext, Configuration);
+        var window = session.Window;
+        var chat = window.GetVisualDescendants().OfType<ChatView>().Single();
+        var viewer = chat.FindControl<ScrollViewer>("MessagesScrollViewer")!;
+        var messages = session.Model.ChatViewModel.Messages;
+        var text = string.Join("\n", Enumerable.Range(1, 18).Select(i => $"Line {i} sample text for selection"));
+        messages.Add(new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, text)));
+        messages.Add(new MessageItemViewModel(new CopilotChatMessage(ChatRole.User, string.Join("\n", Enumerable.Repeat("More text", 120)))));
+        chat.DataContext = null;
+        chat.DataContext = session.Model.ChatViewModel;
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        chat.FindControl<TextBox>("MessageInputTextBox")!.Focus();
+        var box = viewer.GetVisualDescendants().OfType<TextBox>().Single(item => item.Text == text);
+        viewer.Offset += new Vector(0, box.TranslatePoint(default, viewer)!.Value.Y + 105);
+        window.UpdateLayout();
+        var offset = viewer.Offset;
+        var point = box.TranslatePoint(new Point(100, 160), window)!.Value;
+
+        window.MouseMove(point);
+        window.MouseDown(point, MouseButton.Left);
+        window.UpdateLayout();
+        Dispatcher.UIThread.RunJobs();
+        window.MouseMove(point + new Vector(1, 0), RawInputModifiers.LeftMouseButton);
+        window.MouseUp(point, MouseButton.Left);
+        window.UpdateLayout();
+
+        Assert.IsTrue(box.IsFocused);
+        Assert.AreEqual(offset, viewer.Offset);
+        Assert.AreEqual(box.SelectionStart, box.SelectionEnd);
+        window.KeyPressQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Shift);
+        window.KeyReleaseQwerty(PhysicalKey.ArrowRight, RawInputModifiers.Shift);
+        Assert.AreEqual(1, Math.Abs(box.SelectionEnd - box.SelectionStart));
+    }
 
     /// <summary>在真实聊天布局中验证上下跳转及消息顶部对齐。</summary>
     [TestMethod]

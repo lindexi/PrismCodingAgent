@@ -441,6 +441,7 @@
                        Classes="Subtitle" HorizontalAlignment="Center" Margin="0,8,0,0" />
         </StackPanel>
         <ScrollViewer x:Name="MessagesScrollViewer" IsVisible="{Binding !ShowWelcome}"
+                      BringIntoViewOnFocusChange="False"
                       Grid.Row="1"
                       Background="{StaticResource BackgroundBrush}"
                       Padding="0"
