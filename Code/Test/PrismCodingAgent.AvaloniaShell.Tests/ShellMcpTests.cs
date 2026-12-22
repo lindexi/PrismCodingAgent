@@ -86,6 +86,29 @@ public sealed class ShellMcpTests
     }
 
     [TestMethod]
+    public async Task SecondHostShouldAppendItsHttpPortToIpcServiceNameAsync()
+    {
+        string name = Guid.NewGuid().ToString("N");
+        var dispatcher = new AvaloniaMainThreadDispatcher();
+        await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(Path.Combine(Path.GetTempPath(), name)), dispatcher);
+        var first = new ShellMcpHost(shell, dispatcher, null);
+        var second = new ShellMcpHost(shell, dispatcher, null);
+        try
+        {
+            var primary = await first.StartAsync(name);
+            var secondary = await second.StartAsync(name);
+
+            int port = new Uri(primary.HttpUrl).Port;
+            Assert.AreEqual(port == 25993 ? name : name + port, primary.IpcServiceName);
+            Assert.AreEqual(name + new Uri(secondary.HttpUrl).Port, secondary.IpcServiceName);
+        }
+        finally
+        {
+            await Task.WhenAll(first.StopAsync(), second.StopAsync());
+        }
+    }
+
+    [TestMethod]
     public async Task MissingImagePathShouldBeReportedByTheSendToolAsync()
     {
         string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

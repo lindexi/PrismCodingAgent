@@ -28,6 +28,7 @@ internal sealed class ShellMcpHost(MainViewModel shell, IMainThreadDispatcher di
     internal async Task<McpConnectionInfo> StartAsync(string ipcServiceName = ServiceName)
     {
         int port = SelectPort(IPAddress.Loopback);
+        if (port != PreferredPort) ipcServiceName += port;
         _server = new McpServerBuilder(ServiceName, "1.0.0")
             .WithJsonSerializer(ShellMcpJsonContext.Default)
             .WithTools(tools => tools.WithTool(() => new ShellMcpTools(shell, dispatcher, logger)))
