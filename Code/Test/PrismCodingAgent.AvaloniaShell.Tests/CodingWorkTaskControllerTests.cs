@@ -50,8 +50,8 @@ public sealed class CodingWorkTaskControllerTests
         Assert.AreEqual(workTaskId, restored.WorkTaskId);
         Assert.AreEqual("current-task", restored.WorkTaskName);
         Assert.AreEqual(Path.GetFullPath(restored.WorkspacePath), workspace.NextRunWorkspacePath);
-        Assert.AreEqual(2, store.SaveCount);
-        Assert.AreSame(previous, store.LastSavedSession);
+        Assert.AreEqual(1, store.SaveCount);
+        Assert.AreSame(restored, store.LastSavedSession);
         Assert.DoesNotContain(previous, manager.ChatSessions);
         Assert.HasCount(0, store.SavedSnapshotIds);
     }
@@ -185,6 +185,35 @@ public sealed class CodingWorkTaskControllerTests
         await controller.CreateNewSessionAsync();
 
         Assert.HasCount(1, manager.SelectedSession.Entries.OfType<CopilotChatNotice>().ToArray());
+    }
+
+    [TestMethod]
+    public async Task OpenSessionShouldRemoveEmptySessionSummary()
+    {
+        var manager = CreateManager();
+        var target = CreateSession("history", "message", DateTimeOffset.Now);
+        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(target));
+
+        await controller.OpenSessionAsync(target.SessionId);
+
+        Assert.AreEqual(target.SessionId, controller.Sessions.Single().SessionId);
+    }
+
+    [TestMethod]
+    [DataRow(true, 0)]
+    [DataRow(false, 1)]
+    public async Task OpenSessionShouldSaveOnlyWhenPreviousSessionHasNonPresetMessages(bool isPreset, int expectedSaves)
+    {
+        var manager = CreateManager();
+        await manager.AppendMessageAsync(new CopilotChatMessage(ChatRole.Assistant, "welcome") { IsPresetInfo = true });
+        await manager.AppendMessageAsync(new CopilotChatMessage(ChatRole.User, "question") { IsPresetInfo = isPreset });
+        var target = CreateSession("history", "message", DateTimeOffset.Now);
+        var store = new TestSessionStore(target);
+        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store);
+
+        await controller.OpenSessionAsync(target.SessionId);
+
+        Assert.AreEqual(expectedSaves, store.SaveCount);
     }
 
     [TestMethod]

@@ -315,15 +315,23 @@ internal sealed class CodingWorkTaskController
 
     private async Task SaveAndUnloadSessionAsync(CopilotChatSession session)
     {
-        try
+        if (CopilotChatManager.IsEmptySession(session))
         {
-            await _sessionStore.SaveSessionAsync(session, CancellationToken.None);
+            var summary = Sessions.FirstOrDefault(item => item.SessionId == session.SessionId);
+            if (summary is not null) Sessions.Remove(summary);
         }
-        catch (Exception exception)
+        else
         {
-            await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveAndUnloadSession]", "保存会话失败。", exception);
-            await TryAddSessionOperationNoticeAsync();
-            return;
+            try
+            {
+                await _sessionStore.SaveSessionAsync(session, CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveAndUnloadSession]", "保存会话失败。", exception);
+                await TryAddSessionOperationNoticeAsync();
+                return;
+            }
         }
 
         if (!ReferenceEquals(session, _chatManager.SelectedSession))
