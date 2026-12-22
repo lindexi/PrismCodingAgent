@@ -858,10 +858,11 @@ public class CopilotChatManager : NotifyBase
         return ChatSessions.FirstOrDefault(IsEmptySession);
     }
 
-    private static bool IsEmptySession(CopilotChatSession session)
+    /// <summary>判断会话是否不含任何非预设消息。</summary>
+    public static bool IsEmptySession(CopilotChatSession session)
     {
         ArgumentNullException.ThrowIfNull(session);
-        return session.ChatMessages.Count < 2 && session.ChatMessages.All(chatMessage => chatMessage.IsPresetInfo);
+        return session.ChatMessages.All(message => message.IsPresetInfo);
     }
 
     /// <summary>
