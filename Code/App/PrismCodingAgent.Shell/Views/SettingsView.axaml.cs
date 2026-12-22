@@ -24,11 +24,29 @@ public partial class SettingsView : UserControl
 
     private SettingsViewModel? _purposeModel;
 
+    protected override void OnAttachedToVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        SetPurposeModel(DataContext as SettingsViewModel);
+    }
+
+    protected override void OnDetachedFromVisualTree(Avalonia.VisualTreeAttachmentEventArgs e)
+    {
+        SetPurposeModel(null);
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void OnPurposeListDataContextChanged(object? sender, EventArgs e)
     {
+        if (VisualRoot is not null) SetPurposeModel(DataContext as SettingsViewModel);
+    }
+
+    private void SetPurposeModel(SettingsViewModel? model)
+    {
+        if (ReferenceEquals(_purposeModel, model)) return;
         if (_purposeModel is not null)
             _purposeModel.PurposeModels.CollectionChanged -= OnPurposeCollectionChanged;
-        _purposeModel = DataContext as SettingsViewModel;
+        _purposeModel = model;
         if (_purposeModel is not null)
             _purposeModel.PurposeModels.CollectionChanged += OnPurposeCollectionChanged;
         RefreshPurposeOrder();

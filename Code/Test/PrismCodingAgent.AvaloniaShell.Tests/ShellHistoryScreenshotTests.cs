@@ -8,6 +8,7 @@ using ArchivedWorkTasksView = PrismCodingAgent.CodingShell.Views.ArchivedWorkTas
 using ChatView = PrismCodingAgent.CodingShell.Views.ChatView;
 using Lang = PrismCodingAgent.CodingShell.Localizations.Lang;
 using MainView = PrismCodingAgent.CodingShell.Views.MainView;
+using SettingsView = PrismCodingAgent.CodingShell.Views.SettingsView;
 using SessionListView = PrismCodingAgent.CodingShell.Views.SessionListView;
 
 namespace PrismCodingAgent.AvaloniaShell.Tests;
@@ -27,6 +28,13 @@ public sealed class ShellHistoryScreenshotTests
         session.Capture("chat-ready");
         Assert.IsTrue(session.Model.IsChatOpen);
         var chat = main.GetVisualDescendants().OfType<ChatView>().Single();
+        void AssertChatOnly()
+        {
+            Assert.AreSame(chat, main.GetVisualDescendants().OfType<ChatView>().Single());
+            Assert.IsFalse(main.GetVisualDescendants().Any(view => view is SessionListView or ArchivedWorkTasksView or SettingsView));
+        }
+
+        AssertChatOnly();
         Button taskHistory = chat.GetVisualDescendants().OfType<Button>()
             .Single(button => button.Name == "TaskHistoryButton");
         Assert.IsTrue(taskHistory.IsEffectivelyEnabled);
@@ -88,9 +96,16 @@ public sealed class ShellHistoryScreenshotTests
         Assert.IsTrue(session.Model.IsChatOpen);
         Assert.IsTrue(chat.IsEffectivelyVisible);
 
+        AssertChatOnly();
         await session.ClickAndWaitAsync(taskHistory);
         await WaitForHistoryAsync();
         session.Capture("current-task-history-initial-session");
+        var taskHistoryView = main.GetVisualDescendants().OfType<SessionListView>().Single();
+        Assert.AreNotSame(historyView, taskHistoryView);
+        historyView = taskHistoryView;
+        historyList = historyView.GetVisualDescendants().OfType<ListBox>().Single();
+        search = historyView.GetVisualDescendants().OfType<TextBox>()
+            .Single(box => box.PlaceholderText == Lang.Current.HistorySearchText);
         Assert.IsTrue(historyView.IsEffectivelyVisible);
         Assert.AreEqual(session.Model.ActiveWorkTask.Id.ToString(), search.Text);
         Assert.AreEqual(1, historyList.ItemCount);
@@ -111,6 +126,16 @@ public sealed class ShellHistoryScreenshotTests
         Assert.IsEmpty(session.Model.ArchivedWorkTasks);
         session.Click(BackButton());
         session.Capture("chat-after-archive");
+        AssertChatOnly();
+        await session.ClickAndWaitAsync(main.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "SettingsButton"));
+        var settings = main.GetVisualDescendants().OfType<SettingsView>().Single();
+        Assert.AreSame(session.Model.SettingsViewModel, settings.DataContext);
+        await session.ClickAndWaitAsync(main.GetVisualDescendants().OfType<Button>().Single(button => button.Name == "HistoryButton"));
+        await WaitForHistoryAsync();
+        Assert.IsFalse(main.GetVisualDescendants().Contains(settings));
+        session.Click(BackButton());
+        session.Window.UpdateLayout();
+        AssertChatOnly();
         Assert.IsTrue(session.Model.IsChatOpen);
         Assert.IsTrue(chat.IsEffectivelyVisible);
     }

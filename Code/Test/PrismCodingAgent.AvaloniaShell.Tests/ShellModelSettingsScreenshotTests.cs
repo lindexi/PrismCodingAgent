@@ -33,15 +33,18 @@ public sealed class ShellModelSettingsScreenshotTests
             .Single(button => button.Name == "SettingsButton");
         await session.ClickAndWaitAsync(navigation);
         session.Capture("settings-opened");
-        var settings = session.Window.GetVisualDescendants().OfType<SettingsView>().Single();
-        var editor = settings.GetVisualDescendants().OfType<ModelSettingsView>().Single();
-        var scroll = settings.GetVisualDescendants().OfType<ScrollViewer>().First();
+        (ModelSettingsView, ScrollViewer, Button, Button) GetSettingsControls()
+        {
+            var settings = session.Window.GetVisualDescendants().OfType<SettingsView>().Single();
+            return (settings.GetVisualDescendants().OfType<ModelSettingsView>().Single(),
+                settings.GetVisualDescendants().OfType<ScrollViewer>().First(),
+                settings.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("SaveSettings")),
+                settings.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("SettingsBack")));
+        }
+
+        var (editor, scroll, save, back) = GetSettingsControls();
         var connection = editor.GetVisualDescendants().OfType<ModelServiceConnectionView>().Single();
         var catalog = editor.GetVisualDescendants().OfType<OpenAIModelCatalogView>().Single();
-        var save = settings.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.Classes.Contains("SaveSettings"));
-        var back = settings.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.Classes.Contains("SettingsBack"));
 
         void ScrollTo(Control control)
         {
@@ -111,6 +114,7 @@ public sealed class ShellModelSettingsScreenshotTests
         session.Capture("chat-with-model");
 
         await session.ClickAndWaitAsync(navigation);
+        (editor, scroll, save, back) = GetSettingsControls();
         Button remove = editor.GetVisualDescendants().OfType<Button>()
             .Single(button => button.Classes.Contains("IconDanger"));
         ScrollTo(remove);

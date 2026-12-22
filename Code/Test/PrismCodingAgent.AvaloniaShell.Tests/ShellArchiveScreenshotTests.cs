@@ -108,6 +108,6 @@ public sealed class ShellArchiveScreenshotTests
         session.Click(restored);
         session.Capture("restored-task-in-main-list");
         Assert.AreEqual(original.DisplayName, session.Model.ActiveWorkTask.DisplayName);
-        Assert.IsFalse(archiveView.IsEffectivelyVisible);
+        Assert.IsFalse(session.Window.GetVisualDescendants().Contains(archiveView));
     }
 }

@@ -300,21 +300,35 @@
                         </Border>
                     </Border>
                 </Panel>
-                <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsArchiveOpen}">
-                    <Button Classes="Flat" Margin="24,16" HorizontalAlignment="Left"
+                <Grid RowDefinitions="Auto,*" IsVisible="{Binding !IsChatOpen}">
+                    <Button Classes="Flat" Margin="24,16" HorizontalAlignment="Left" IsVisible="{Binding !IsSettingsOpen}"
                             Content="{Binding BackToChatText, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding CloseHistoryCommand}" />
-                    <views:ArchivedWorkTasksView Grid.Row="1" />
+                    <ContentControl Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
+                                    Classes.Archive="{Binding IsArchiveOpen}" Classes.History="{Binding IsHistoryOpen}"
+                                    Classes.Settings="{Binding IsSettingsOpen}">
+                        <ContentControl.Styles>
+                            <Style Selector="ContentControl.Archive">
+                                <Setter Property="Content" Value="{Binding}" />
+                                <Setter Property="ContentTemplate">
+                                    <DataTemplate><views:ArchivedWorkTasksView /></DataTemplate>
+                                </Setter>
+                            </Style>
+                            <Style Selector="ContentControl.History">
+                                <Setter Property="Content" Value="{Binding SessionListViewModel}" />
+                                <Setter Property="ContentTemplate">
+                                    <DataTemplate><views:SessionListView /></DataTemplate>
+                                </Setter>
+                            </Style>
+                            <Style Selector="ContentControl.Settings">
+                                <Setter Property="Content" Value="{Binding SettingsViewModel}" />
+                                <Setter Property="ContentTemplate">
+                                    <DataTemplate><views:SettingsView /></DataTemplate>
+                                </Setter>
+                            </Style>
+                        </ContentControl.Styles>
+                    </ContentControl>
                 </Grid>
-                <Grid RowDefinitions="Auto,*" IsVisible="{Binding IsHistoryOpen}">
-                    <Button Classes="Flat" Margin="24,16" HorizontalAlignment="Left"
-                            Content="{Binding BackToChatText, Source={x:Static localizations:Lang.Current}}"
-                            Command="{Binding CloseHistoryCommand}" />
-                    <views:SessionListView Grid.Row="1" DataContext="{Binding SessionListViewModel}" />
-                </Grid>
-                <Panel IsVisible="{Binding IsSettingsOpen}">
-                    <views:SettingsView DataContext="{Binding SettingsViewModel}" />
-                </Panel>
             </Grid>
         </Border>
     </Grid>

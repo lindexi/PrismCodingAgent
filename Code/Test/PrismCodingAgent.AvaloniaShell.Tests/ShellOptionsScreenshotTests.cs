@@ -85,7 +85,7 @@ public sealed class ShellOptionsScreenshotTests
         async Task ReenterAsync()
         {
             session.Click(back);
-            Assert.IsFalse(settings.IsEffectivelyVisible);
+            Assert.IsFalse(session.Window.GetVisualDescendants().Contains(settings));
             session.Capture("main-after-leaving-settings");
             await session.ClickAndWaitAsync(navigation);
             settings = session.Window.GetVisualDescendants().OfType<SettingsView>().Single();
