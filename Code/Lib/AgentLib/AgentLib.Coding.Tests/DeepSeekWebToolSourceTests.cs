@@ -109,6 +109,35 @@ public sealed class DeepSeekWebToolSourceTests
     }
 
     [TestMethod]
+    [DataRow("https://github.com/a/b/issues", "gh issue list -R a/b")]
+    [DataRow("https://github.com/a/b/pulls/", "gh pr list -R a/b")]
+    [DataRow("https://github.com/a/b/issues/15?source=private#issuecomment-1", "gh issue view 15 -R a/b --comments")]
+    [DataRow("https://www.github.com/a/b/pull/2", "gh pr view 2 -R a/b --comments")]
+    [DataRow("https://github.com/a/b/pull/2/files", "gh pr diff 2 -R a/b")]
+    public async Task FetchShouldSuggestSupportedGitHubCommandAsync(string url, string command)
+    {
+        using var httpClient = new HttpClient(new OfflineHandler("{}"));
+        var fetch = CreateFunctions(httpClient, "offline-test-key").Single(tool => tool.Name == "Fetch");
+        var result = await fetch.InvokeAsync(new AIFunctionArguments { ["url"] = url });
+        string expected = $"改用 ExecuteCommand：{JsonSerializer.Serialize(new { argv = command.Split(' ') })}";
+        Assert.AreEqual(expected, Assert.IsInstanceOfType<JsonElement>(result).GetString());
+    }
+
+    [TestMethod]
+    [DataRow("https://github.com/a/b/pull/2/checks")]
+    [DataRow("https://github.com/a/b/issues/new")]
+    [DataRow("https://github.com/a/b/blob/main/README.md")]
+    [DataRow("https://github.com.example.org/a/b/issues/1")]
+    public async Task FetchShouldKeepOtherPagesAvailableAsync(string url)
+    {
+        const string response = "{\"title\":\"Offline\",\"content\":\"Body\"}";
+        using var httpClient = new HttpClient(new OfflineHandler(response));
+        var fetch = CreateFunctions(httpClient, "offline-test-key").Single(tool => tool.Name == "Fetch");
+        var result = await fetch.InvokeAsync(new AIFunctionArguments { ["url"] = url });
+        Assert.AreEqual(response, Assert.IsInstanceOfType<JsonElement>(result).GetString());
+    }
+
+    [TestMethod]
     public async Task InvokeAsyncShouldLeaveInjectedHttpClientUsableAsync()
     {
         const string response = "{\"results\":[]}";

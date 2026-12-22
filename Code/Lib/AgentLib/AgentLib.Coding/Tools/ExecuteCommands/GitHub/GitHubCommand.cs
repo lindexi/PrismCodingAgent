@@ -18,6 +18,39 @@ internal sealed class GitHubCommand(HttpClient? httpClient, string? token) : ICo
         示例：gh pr view https://github.com/dotnet/runtime/pull/123 --comments
         """;
 
+    internal static string[]? GetWebCommandArguments(string url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") ||
+            uri.Host is not ("github.com" or "www.github.com") || !uri.IsDefaultPort || uri.UserInfo.Length != 0)
+            return null;
+
+        var segments = uri.AbsolutePath.Trim('/').Split('/');
+        if (segments is not [var owner, var name, ..]) return null;
+        string repository = $"{owner}/{name}";
+        if (!IsRepository(repository)) return null;
+
+        if (segments.Length == 3)
+        {
+            return segments[2] switch
+            {
+                "issues" => ["gh", "issue", "list", "-R", repository],
+                "pulls" => ["gh", "pr", "list", "-R", repository],
+                _ => null,
+            };
+        }
+
+        if (segments.Length < 4 || !int.TryParse(segments[3], out int number) || number <= 0) return null;
+        return segments switch
+        {
+            [_, _, "issues", _] => ["gh", "issue", "view", number.ToString(), "-R", repository, "--comments"],
+            [_, _, "pull", _] => ["gh", "pr", "view", number.ToString(), "-R", repository, "--comments"],
+            [_, _, "pull", _, "files"] => ["gh", "pr", "diff", number.ToString(), "-R", repository],
+            _ => null,
+        };
+    }
+
+    private static bool IsRepository(string repository) => Regex.IsMatch(repository, @"\A[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+\z");
+
     public bool CanHandle(ReadOnlySpan<string> argv) => argv is ["gh", ..];
 
     public async Task<string> RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
@@ -101,7 +134,7 @@ internal sealed class GitHubCommand(HttpClient? httpClient, string? token) : ICo
             target = id;
         }
 
-        if (repository is null || !Regex.IsMatch(repository, @"\A[a-zA-Z0-9-]+/[a-zA-Z0-9_.-]+\z")) return null;
+        if (repository is null || !IsRepository(repository)) return null;
         if (action == "list")
         {
             if (state is not ("open" or "closed" or "all") && !(kind == "pr" && state == "merged")) return null;
