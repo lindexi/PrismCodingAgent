@@ -52,16 +52,17 @@ internal partial class ChatMessagesView : Grid
     {
         const double tolerance = 4;
         var viewer = MessagesScrollViewer;
-        double top = viewer.VerticalOffset;
+        double inset = viewer.ViewportHeight / 3;
+        double anchor = viewer.VerticalOffset + inset;
         double offset = forward ? viewer.ScrollableHeight : 0;
         for (int i = 0; i < HistoryMessages.Items.Count; i++)
         {
             int index = forward ? i : HistoryMessages.Items.Count - 1 - i;
             if (HistoryMessages.ItemContainerGenerator.ContainerFromIndex(index) is not UIElement message) continue;
             double y = message.TranslatePoint(new Point(), HistoryMessages).Y;
-            if (forward ? y > top + tolerance : y < top - tolerance)
+            if (forward ? y > anchor + tolerance : y < anchor - tolerance)
             {
-                offset = y;
+                offset = y - inset;
                 break;
             }
         }

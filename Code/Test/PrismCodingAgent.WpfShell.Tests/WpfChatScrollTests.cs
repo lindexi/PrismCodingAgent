@@ -103,7 +103,7 @@ public sealed class WpfChatScrollTests
         var items = (ItemsControl)resources.FindName("HistoryMessages");
         ((Panel)viewer.Parent).Children.Remove(viewer);
         var window = new Window { Width = 820, Height = 520, Content = viewer };
-        using var first = new MessageItemViewModel(new CopilotChatMessage(ChatRole.User, "请检查以下代码。"));
+        using var first = new MessageItemViewModel(new CopilotChatMessage(ChatRole.User, Lines(12)));
         using var second = new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, Lines(80)));
         try
         {
@@ -123,7 +123,7 @@ public sealed class WpfChatScrollTests
             Assert.AreEqual(0d, viewer.VerticalOffset);
             await WpfInput.ClickAsync(next);
             var container = (UIElement)items.ItemContainerGenerator.ContainerFromIndex(1);
-            await WpfInput.WaitAsync(() => Math.Abs(container.TranslatePoint(new Point(), viewer).Y) < 1, "Next message did not align.");
+            await WpfInput.WaitAsync(() => Math.Abs(container.TranslatePoint(new Point(), viewer).Y - viewer.ViewportHeight / 3) < 1, "Next message did not align.");
             using var screenshots = new WpfScreenshotSession(window, TestContext);
             await screenshots.CaptureAsync("message-navigation-next");
             await WpfInput.ClickAsync(previous);

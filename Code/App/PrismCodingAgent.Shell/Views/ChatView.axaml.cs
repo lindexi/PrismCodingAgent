@@ -120,11 +120,12 @@ public partial class ChatView : UserControl
         if (MessagesItemsControl.ItemsPanelRoot is not { } panel) return;
         var viewer = MessagesScrollViewer;
         const double tolerance = 4;
-        double top = viewer.Offset.Y;
+        double inset = viewer.Viewport.Height / 3;
+        double anchor = viewer.Offset.Y + inset;
         var target = forward
-            ? panel.Children.FirstOrDefault(message => message.Bounds.Y > top + tolerance)
-            : panel.Children.LastOrDefault(message => message.Bounds.Y < top - tolerance);
-        double offset = target?.Bounds.Y ?? (forward ? viewer.ScrollBarMaximum.Y : 0);
+            ? panel.Children.FirstOrDefault(message => message.Bounds.Y > anchor + tolerance)
+            : panel.Children.LastOrDefault(message => message.Bounds.Y < anchor - tolerance);
+        double offset = target?.Bounds.Y - inset ?? (forward ? viewer.ScrollBarMaximum.Y : 0);
         viewer.Offset = new Vector(viewer.Offset.X, offset);
     }
 

@@ -43,12 +43,18 @@ public sealed class MessageNavigationScreenshotTests
             .Single(bar => bar.TemplatedParent == viewer && bar.Orientation == Avalonia.Layout.Orientation.Vertical);
         Assert.AreEqual(scrollbar.Bounds.Width, previous.Bounds.Width);
         Assert.AreEqual(scrollbar.Bounds.Width, next.Bounds.Width);
+        double inset = viewer.Viewport.Height / 3;
+        var messages = items.ItemsPanelRoot!.Children;
+        var target = messages.First(message => message.Bounds.Y > inset + 4);
         session.Click(next);
         session.Capture("message-navigation-next");
-        Assert.AreEqual(items.ItemsPanelRoot!.Children[1].Bounds.Y, viewer.Offset.Y, 1);
+        Assert.AreEqual(inset, target.Bounds.Y - viewer.Offset.Y, 1);
+        session.Click(next);
         viewer.Offset += new Avalonia.Vector(0, 3);
         session.Click(previous);
         session.Capture("message-navigation-previous");
+        Assert.AreEqual(inset, target.Bounds.Y - viewer.Offset.Y, 1);
+        session.Click(previous);
         Assert.AreEqual(0d, viewer.Offset.Y, 1);
     }
 }
