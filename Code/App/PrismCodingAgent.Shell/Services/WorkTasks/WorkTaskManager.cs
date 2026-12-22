@@ -70,6 +70,19 @@ internal sealed class WorkTaskManager
         return record;
     });
 
+    internal Task SaveLastSessionsAsync(IReadOnlyDictionary<Guid, Guid> sessionIds) => CommitAsync(records =>
+    {
+        for (int i = 0; i < records.Count; i++)
+        {
+            var record = records[i];
+            if (sessionIds.TryGetValue(record.Id, out Guid sessionId))
+            {
+                records[i] = record with { LastSessionId = sessionId };
+            }
+        }
+        return true;
+    });
+
     internal Task UpdateConfigurationAsync
     (
         Guid id,

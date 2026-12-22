@@ -207,7 +207,8 @@ public sealed class WorkTaskPinningTests
         await Task.WhenAll(restore, close);
 
         var records = await store.LoadAsync();
-        Assert.AreEqual((false, archived with { IsArchived = false }), (closedBeforeRuntimeReady, records[0]));
+        var expected = archived with { IsArchived = false, LastSessionId = restoredRuntime.Controller.SelectedSessionId };
+        Assert.AreEqual((false, expected), (closedBeforeRuntimeReady, records[0]));
     }
 
     [TestMethod]
@@ -250,7 +251,7 @@ public sealed class WorkTaskPinningTests
     }
 
     private static WorkTaskItemViewModel CreateTask(string name)
-        => new(name, new ChatViewModel(), new SessionListViewModel());
+        => new(new WorkTaskRecord(Guid.NewGuid(), name, null, null, null), new ChatViewModel(), new SessionListViewModel());
 
     private static CodingChatRoomPaths CreatePaths()
     {

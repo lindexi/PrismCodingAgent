@@ -43,8 +43,8 @@ public sealed class TaskTitleVisualTests
     [TestMethod]
     public void SwitchingTaskShouldUpdateWindowTitle()
     {
-        var first = new WorkTaskItemViewModel("First task", new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel("Other task", new ChatViewModel(), new SessionListViewModel());
+        var first = new WorkTaskItemViewModel(new(Guid.NewGuid(), "First task", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other task", null, null, null), new ChatViewModel(), new SessionListViewModel());
         var model = MainViewModel.CreateForTests(first, other);
         var window = new CodingShell.MainWindow { DataContext = model };
         try

@@ -145,7 +145,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> SendWorkTaskMessageAsync(Guid taskId, CancellationToken cancellationToken,
         string? text = null, string[]? imagePaths = null) => OnUiAsync<string>(taskId, async () =>
     {
-        ChatViewModel chat = RequireActiveTask(taskId).Chat;
+        var task = RequireActiveTask(taskId);
         var contents = new List<AIContent>();
         if (text is not null) contents.Add(new TextContent(text));
 
@@ -173,20 +173,23 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
 
             contents.Add(image);
         }
-        await chat.SendMessageAsync(contents, cancellationToken);
+        await task.RestorePendingSessionAsync();
+        await task.Chat.SendMessageAsync(contents, cancellationToken);
         return Lang.Current.McpOperationCompleted;
     }, cancellationToken);
 
     /// <summary>读取活动任务当前会话中按顺序排列的消息文本，包括已流式输出的文本。</summary>
     [McpServerTool(Name = "get_work_task_messages", ReadOnly = true, OpenWorld = false, Structured = true)]
     public Task<McpSessionMessages> GetWorkTaskMessagesAsync(Guid taskId, CancellationToken cancellationToken) =>
-        OnUiAsync(taskId, () =>
+        OnUiAsync(taskId, async () =>
         {
-            var session = RequireActiveTask(taskId).Runtime!.ChatManager.SelectedSession;
+            var task = RequireActiveTask(taskId);
+            await task.RestorePendingSessionAsync();
+            var session = task.Runtime!.ChatManager.SelectedSession;
             var messages = session.Entries.OfType<CopilotChatMessage>()
                 .Select(message => new McpSessionMessage(message.Role.Value, message.Content))
                 .ToArray();
-            return Task.FromResult(new McpSessionMessages(session.SessionId, messages));
+            return new McpSessionMessages(session.SessionId, messages);
         }, cancellationToken);
 
     private WorkTaskItemViewModel RequireActiveTask(Guid taskId) => shell.FindActiveWorkTask(taskId)
@@ -202,7 +205,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         var controller = task.Runtime!.Controller;
         return new McpWorkTask(task.Id, task.DisplayName, false, chat.NextRunWorkspacePath,
             chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort?.ToString().ToLowerInvariant(),
-            new McpWorkTaskState(controller.SelectedSessionId, controller.IsRunActive,
+            new McpWorkTaskState(task.LastSessionId, controller.IsRunActive,
                 controller.IsCompressionActive, controller.IsFinalizing));
     }
 

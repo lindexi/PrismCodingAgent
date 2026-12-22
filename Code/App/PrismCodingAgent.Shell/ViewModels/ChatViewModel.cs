@@ -31,7 +31,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private readonly CodingWorkTaskController? _workTaskController;
     private readonly CodingWorkspaceController? _workspaceController;
     private readonly AbilityCatalog? _abilityCatalog;
-    private readonly CodingWorkTaskRuntime? _runtime;
+    internal CodingWorkTaskRuntime? Runtime { get; }
     private readonly WorkspaceChangedFilesProjection? _changedFiles;
     private string _modelStatusText;
     private CopilotChatSession? _subscribedSession;
@@ -152,7 +152,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             abilityCatalog
         )
     {
-        _runtime = runtime;
+        Runtime = runtime;
         _changedFiles = new WorkspaceChangedFilesProjection(runtime.CodingAgent.FileChangeRecorder);
         ClearWorkspaceChangesCommand = new SimpleCommand(_changedFiles.Reset);
     }
@@ -792,7 +792,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 await SendMessageAsync(contents).ConfigureAwait(true);
 
                 if (!isInterruption && session is not null
-                    && _runtime?.SettingsService.AppliedShellSettings.IsAutomaticSessionTitleEnabled == true)
+                    && Runtime?.SettingsService.AppliedShellSettings.IsAutomaticSessionTitleEnabled == true)
                 {
                     _ = _workTaskController.TryGenerateSessionTitleAsync(session);
                 }
@@ -835,8 +835,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     }
 
     private ICodingChatRunner SelectRunner(CodingWorkTaskController controller) => IsResponsesApiEnabled
-        ? (_runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
-        : _runtime?.CodingRunner ?? controller.CodingRunner;
+        ? (Runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
+        : Runtime?.CodingRunner ?? controller.CodingRunner;
 
     private Task SendPendingAppendAsync()
     {

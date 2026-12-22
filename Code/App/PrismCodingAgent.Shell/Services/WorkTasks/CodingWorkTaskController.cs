@@ -243,52 +243,58 @@ internal sealed class CodingWorkTaskController
     public async Task OpenSessionAsync(Guid sessionId, CancellationToken cancellationToken = default)
     {
         EnsureCanChangeSession();
-        if (_chatManager.SelectedSession.SessionId == sessionId)
-        {
-            return;
-        }
+        if (SelectedSessionId == sessionId) return;
 
-        CopilotChatSession previousSession = _chatManager.SelectedSession;
-        string? previousWorkspacePath = _workspaceController.NextRunWorkspacePath;
-        bool sessionAlreadyLoaded = _chatManager.ChatSessions.Any(session => session.SessionId == sessionId);
+        CopilotChatSession session;
         try
         {
-            CopilotChatSession targetSession;
-            if (sessionAlreadyLoaded)
-            {
-                targetSession = _chatManager.ChatSessions.Single(session => session.SessionId == sessionId);
-                _chatManager.SelectedSession = targetSession;
-            }
-            else
-            {
-                targetSession = await _sessionStore
-                    .LoadSessionAsync(sessionId, cancellationToken);
-                _chatManager.AddSession(targetSession, select: true);
-            }
-
-            ApplyWorkTaskMetadata(targetSession);
-            await _workspaceController
-                .ChangeWorkspaceAsync(targetSession.WorkspacePath, cancellationToken);
-            AddOrUpdateSummary(targetSession, insertAtTop: false);
-            OnStateChanged();
+            session = _chatManager.ChatSessions.FirstOrDefault(item => item.SessionId == sessionId)
+                ?? await _sessionStore.LoadSessionAsync(sessionId, cancellationToken);
+            await _workspaceController.ChangeWorkspaceAsync(session.WorkspacePath, cancellationToken);
         }
         catch
         {
-            _chatManager.SelectedSession = previousSession;
-            await _workspaceController
-                .ChangeWorkspaceAsync(previousWorkspacePath, CancellationToken.None);
-            if (!sessionAlreadyLoaded)
-            {
-                CopilotChatSession? targetSession = _chatManager.ChatSessions.FirstOrDefault(session => session.SessionId == sessionId);
-                if (targetSession is not null) _chatManager.RemoveSession(targetSession);
-            }
-            OnStateChanged();
             await TryAddSessionOperationNoticeAsync();
             throw;
         }
 
-        AddOrUpdateSummary(previousSession, insertAtTop: false);
-        await SaveAndUnloadSessionAsync(previousSession);
+        await SelectSessionAsync(session);
+    }
+
+    // 恢复任务时沿用任务的工作目录，而不是上次对话时的目录。
+    internal async Task ResumeSessionAsync(Guid sessionId)
+    {
+        CopilotChatSession session;
+        try
+        {
+            session = await _sessionStore.LoadSessionAsync(sessionId);
+        }
+        catch (System.IO.FileNotFoundException)
+        {
+            // 空会话没有历史文件，继续使用初始会话。
+            return;
+        }
+        catch (Exception exception)
+        {
+            await _chatManager.SelectedSession.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][ResumeSession]",
+                $"恢复会话失败，保留初始会话。WorkTaskId={_workTaskId} SessionId={sessionId}", exception);
+            return;
+        }
+
+        await SelectSessionAsync(session);
+    }
+
+    private async Task SelectSessionAsync(CopilotChatSession session)
+    {
+        var previous = _chatManager.SelectedSession;
+        if (previous.SessionId == session.SessionId) return;
+
+        AddOrUpdateSummary(previous, insertAtTop: false);
+        ApplyWorkTaskMetadata(session);
+        var selected = _chatManager.AddSession(session, select: true);
+        AddOrUpdateSummary(selected, insertAtTop: false);
+        OnStateChanged();
+        await SaveAndUnloadSessionAsync(previous);
     }
 
     internal Task<CopilotChatSession> LoadSessionAsync(Guid sessionId)

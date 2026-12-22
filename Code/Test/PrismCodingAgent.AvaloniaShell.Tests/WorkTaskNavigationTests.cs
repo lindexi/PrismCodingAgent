@@ -90,8 +90,8 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public void SwitchingTasksShouldPreserveTheOriginalDraft()
     {
-        var original = new WorkTaskItemViewModel("Original", new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel("Other", new ChatViewModel(), new SessionListViewModel());
+        var original = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Original", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
         var shell = MainViewModel.CreateForTests(original, other);
         original.Chat.InputText = "original draft";
 
@@ -129,8 +129,8 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public void SwitchingTasksShouldProjectTheSelectedChatInstance()
     {
-        var first = new WorkTaskItemViewModel("First", new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel("Other", new ChatViewModel(), new SessionListViewModel());
+        var first = new WorkTaskItemViewModel(new(Guid.NewGuid(), "First", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
         var shell = MainViewModel.CreateForTests(first, other);
 
         shell.ActivateWorkTaskCommand.Execute(other);

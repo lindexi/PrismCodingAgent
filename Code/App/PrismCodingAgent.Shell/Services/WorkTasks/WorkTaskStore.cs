@@ -17,7 +17,8 @@ internal sealed record WorkTaskRecord
     string? WorkspacePath,
     string? ModelReference,
     ReasoningEffort? ReasoningEffort,
-    bool IsArchived = false
+    bool IsArchived = false,
+    Guid? LastSessionId = null
 );
 
 internal sealed record WorkTaskRecoveryInfo

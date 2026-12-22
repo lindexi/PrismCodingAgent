@@ -1,5 +1,6 @@
 using System;
 using System.ComponentModel;
+using System.Threading.Tasks;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
 
@@ -10,20 +11,32 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 /// </summary>
 public sealed class WorkTaskItemViewModel : ViewModelBase
 {
+    private Guid? _pendingSessionId;
     private string _displayName;
     private bool _isActive;
     private bool _isEditing;
     private string _editedDisplayName = string.Empty;
 
-    internal WorkTaskItemViewModel(string name, ChatViewModel chat, SessionListViewModel sessions, CodingWorkTaskRuntime? runtime = null, Guid? id = null)
+    internal WorkTaskItemViewModel(WorkTaskRecord record, ChatViewModel chat, SessionListViewModel sessions)
     {
-        Id = id ?? Guid.NewGuid();
-        _displayName = name;
+        Id = record.Id;
+        _displayName = record.DisplayName;
+        _pendingSessionId = record.LastSessionId;
         Chat = chat;
         Sessions = sessions;
-        Runtime = runtime;
-        chat.PropertyChanged += OnChatChanged;
+        Runtime?.Controller.SetWorkTask(Id, DisplayName);
+        Chat.PropertyChanged += OnChatChanged;
         Lang.Current.PropertyChanged += OnLanguageChanged;
+    }
+
+    internal Guid LastSessionId => _pendingSessionId ?? Chat.CurrentSessionId;
+
+    internal Task RestorePendingSessionAsync()
+    {
+        if (_pendingSessionId is not Guid id || Runtime is null) return Task.CompletedTask;
+
+        _pendingSessionId = null;
+        return Runtime.Controller.ResumeSessionAsync(id);
     }
 
     /// <summary>获取任务标识。</summary>
@@ -54,7 +67,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     public bool IsWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
     /// <summary>获取任务当前状态文本。</summary>
     public string StatusText => IsWorking ? Lang.Current.WorkingText : Lang.Current.IdleText;
-    internal CodingWorkTaskRuntime? Runtime { get; }
+    internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
 
     internal void Detach()
     {

@@ -22,7 +22,7 @@ public sealed class StartupLifetimeTests
         Lang.SetCurrent("zh-Hans");
         MainViewModel? mainViewModel = hasMainViewModel ? new MainViewModel() : null;
         WorkTaskItemViewModel task = mainViewModel?.ActiveWorkTask
-            ?? new WorkTaskItemViewModel("Task", new ChatViewModel(), new SessionListViewModel());
+            ?? new WorkTaskItemViewModel(new(Guid.NewGuid(), "Task", null, null, null), new ChatViewModel(), new SessionListViewModel());
         var message = new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, "Reply"));
         task.Chat.Messages.Add(message);
         ViewModelBase observed = observedObject switch
@@ -61,7 +61,7 @@ public sealed class StartupLifetimeTests
     {
         MainViewModel? mainViewModel = hasMainViewModel ? new MainViewModel() : null;
         WorkTaskItemViewModel task = mainViewModel?.ActiveWorkTask
-            ?? new WorkTaskItemViewModel("Task", new ChatViewModel(), new SessionListViewModel());
+            ?? new WorkTaskItemViewModel(new(Guid.NewGuid(), "Task", null, null, null), new ChatViewModel(), new SessionListViewModel());
         task.Chat.Messages.Add(new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, "Reply")));
 
         try

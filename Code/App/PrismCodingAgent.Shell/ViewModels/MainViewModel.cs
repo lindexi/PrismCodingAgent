@@ -132,11 +132,11 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             CreateAndSelectWorkTaskAsync, () => CanChangeWorkTasks && _createRuntimeAsync is not null,
             exceptionHandler: HandleCommandException
         );
-        ActivateWorkTaskCommand = new SimpleCommand<WorkTaskItemViewModel>
-        (task =>
-            {
-                if (task is not null) Activate(task);
-            }
+        ActivateWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
+        (
+            task => RunTaskOperationAsync(() => ActivateAsync(task!)),
+            task => CanChangeWorkTasks && task is not null && WorkTasks.Contains(task),
+            HandleCommandException
         );
         RenameWorkTaskCommand = new SimpleCommand<WorkTaskItemViewModel>(StartRenamingTask);
         PinWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
@@ -211,7 +211,8 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(sessions);
         ArgumentNullException.ThrowIfNull(chat);
-        return new MainViewModel([new WorkTaskItemViewModel(GetTaskName(1), chat, sessions)],
+        var record = new WorkTaskRecord(Guid.NewGuid(), GetTaskName(1), null, null, null);
+        return new MainViewModel([new WorkTaskItemViewModel(record, chat, sessions)],
             null, settingsService, null, null);
     }
 
@@ -377,19 +378,12 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         AbilityCatalog? abilityCatalog = null
     )
     {
-        return CreateRuntimeTask(runtime, record, new ChatViewModel(runtime, abilityCatalog));
-    }
-
-    private static WorkTaskItemViewModel CreateRuntimeTask(CodingWorkTaskRuntime runtime, WorkTaskRecord record,
-        ChatViewModel chat)
-    {
-        runtime.Controller.SetWorkTask(record.Id, record.DisplayName);
-        return new WorkTaskItemViewModel(record.DisplayName, chat, new SessionListViewModel(runtime.Controller),
-            runtime, record.Id);
+        return new WorkTaskItemViewModel(record, new ChatViewModel(runtime, abilityCatalog),
+            new SessionListViewModel(runtime.Controller));
     }
 
     private static WorkTaskItemViewModel CreatePlaceholderTask()
-        => new(GetTaskName(1), new ChatViewModel(), new SessionListViewModel());
+        => new(new WorkTaskRecord(Guid.NewGuid(), GetTaskName(1), null, null, null), new ChatViewModel(), new SessionListViewModel());
 
     private static string GetTaskName(int number)
         => $"{Lang.Current.WorkTaskText} {number}";
@@ -472,8 +466,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private void Activate(WorkTaskItemViewModel task)
+    private async Task ActivateAsync(WorkTaskItemViewModel task)
     {
+        await task.RestorePendingSessionAsync();
         _activeWorkTask.IsActive = false;
         _activeWorkTask = task;
         task.IsActive = true;
@@ -557,6 +552,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private void RaiseTaskCommandCanExecuteChanged()
     {
+        (ActivateWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
         (CreateWorkTaskCommand as SimpleAsyncCommand)?.RaiseCanExecuteChanged();
         (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
         (PinWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
@@ -574,7 +570,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private Task CreateAndSelectWorkTaskAsync() => RunTaskCommandAsync(async () =>
     {
         WorkTaskItemViewModel task = await CreateWorkTaskAsync().ConfigureAwait(true);
-        if (!_isDisposed) Activate(task);
+        if (!_isDisposed) await ActivateAsync(task);
     }, Lang.Current.TaskCreateFailed);
 
     private Task SaveTaskNameAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(async () =>
@@ -600,7 +596,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         if (item is null) return;
         WorkTaskItemViewModel task = await RestoreWorkTaskAsync(item.Id).ConfigureAwait(true);
-        if (!_isDisposed) Activate(task);
+        if (!_isDisposed) await RunTaskOperationAsync(() => ActivateAsync(task));
     }, Lang.Current.TaskRestoreFailed);
 
     internal Task<WorkTaskItemViewModel> CreateWorkTaskAsync(string? displayName = null) => RunTaskOperationAsync(async () =>
@@ -690,7 +686,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         _workTasks.Remove(task);
         RefreshWorkTaskFilter();
-        if (ReferenceEquals(task, _activeWorkTask)) Activate(_workTasks[0]);
+        if (ReferenceEquals(task, _activeWorkTask)) await ActivateAsync(_workTasks[0]);
 
         try
         {
@@ -882,7 +878,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
                     chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true)
                 : await _workTaskManager.RestoreAsync(archivedRecord.Id, chat.NextRunWorkspacePath,
                     chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort).ConfigureAwait(true);
-            return CreateRuntimeTask(runtime, committed, chat);
+            return new WorkTaskItemViewModel(committed, chat, new SessionListViewModel(runtime.Controller));
         }
         catch (Exception exception)
         {
@@ -961,6 +957,15 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         // The operation caller handles failures; shutdown still waits before disposing owned runtimes.
         await _taskOperation.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
         await Task.WhenAll(_configurationSaves).ConfigureAwait(true);
+        try
+        {
+            await _workTaskManager.SaveLastSessionsAsync(WorkTasks.ToDictionary(task => task.Id, task => task.LastSessionId));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainViewModel][SaveLastSessions]",
+                $"无法保存工作任务的最后会话。FilePath={_paths?.WorkTasksFile.FullName}", exception);
+        }
 
         if (_settingsViewModel is not null && !_settingsDisposed)
         {

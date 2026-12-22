@@ -58,6 +58,7 @@ internal static class ShellStartup
                 }
             }
 
+            await tasks[0].RestorePendingSessionAsync();
             mainViewModel = MainViewModel.Create(tasks, workTaskManager, runtimes[0].SettingsService,
                 () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher, fileLogger, processLogger),
                 abilityCatalog, paths, FormatWorkTaskRecoveryMessage(workTaskStore.LastRecoveryInfo));
