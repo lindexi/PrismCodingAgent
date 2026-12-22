@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 using AgentLib.Model;
 using Avalonia;
@@ -108,6 +109,23 @@ public partial class ChatView : UserControl
         {
             ResetAndScrollToEnd();
         }
+    }
+
+    private void OnPreviousMessage(object? sender, RoutedEventArgs e) => JumpToMessage(false);
+
+    private void OnNextMessage(object? sender, RoutedEventArgs e) => JumpToMessage(true);
+
+    private void JumpToMessage(bool forward)
+    {
+        if (MessagesItemsControl.ItemsPanelRoot is not { } panel) return;
+        var viewer = MessagesScrollViewer;
+        const double tolerance = 4;
+        double top = viewer.Offset.Y;
+        var target = forward
+            ? panel.Children.FirstOrDefault(message => message.Bounds.Y > top + tolerance)
+            : panel.Children.LastOrDefault(message => message.Bounds.Y < top - tolerance);
+        double offset = target?.Bounds.Y ?? (forward ? viewer.ScrollBarMaximum.Y : 0);
+        viewer.Offset = new Vector(viewer.Offset.X, offset);
     }
 
     private void OnMessagesScrollChanged(object? sender, ScrollChangedEventArgs e)

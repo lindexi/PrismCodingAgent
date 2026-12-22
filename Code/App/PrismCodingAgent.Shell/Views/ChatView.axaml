@@ -447,6 +447,11 @@
                       AllowAutoHide="False"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
+            <ScrollViewer.Styles>
+                <Style Selector="ScrollViewer#MessagesScrollViewer /template/ ScrollBar:vertical">
+                    <Setter Property="Margin" Value="8,0,8,64" />
+                </Style>
+            </ScrollViewer.Styles>
             <ItemsControl x:Name="MessagesItemsControl" Margin="32,0,16,0" HorizontalAlignment="Stretch"
                           ItemsSource="{Binding Messages}">
                 <ItemsControl.ItemTemplate>
@@ -584,6 +589,26 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
+
+        <StackPanel Grid.Row="1" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    IsVisible="{Binding !ShowWelcome}" Margin="0,0,8,0">
+            <StackPanel.Styles>
+                <Style Selector="Button.Icon">
+                    <Setter Property="Width" Value="16" />
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+            </StackPanel.Styles>
+            <Button Classes="Icon" Click="OnPreviousMessage" x:Name="PreviousMessageButton"
+                    ToolTip.Tip="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}">
+                <PathIcon Width="9" Height="5" Data="M0,6 L6,0 L12,6 L11,7 L6,2 L1,7 Z" />
+            </Button>
+            <Button Classes="Icon" Click="OnNextMessage" x:Name="NextMessageButton"
+                    ToolTip.Tip="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}">
+                <PathIcon Width="9" Height="5" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z" />
+            </Button>
+        </StackPanel>
 
         <Grid Grid.Row="2" Margin="32,8,32,18" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
             <views:WorkspaceChangesView Grid.Row="0" />

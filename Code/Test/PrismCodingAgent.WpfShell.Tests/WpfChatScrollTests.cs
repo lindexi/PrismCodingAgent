@@ -90,6 +90,51 @@ public sealed class WpfChatScrollTests
         }
     });
 
+    /// <summary>验证消息跳转按钮与滚动条等宽，且跳转不改变视口高度。</summary>
+    [TestMethod]
+    public async Task ButtonsJumpBetweenMessagesAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
+    {
+        var resources = new MainWindow();
+        resources.Show();
+        resources.Close();
+        await WpfInput.ClickAsync((Button)resources.FindName("ConfirmExitButton"));
+        await WpfInput.WaitAsync(() => !resources.IsVisible, "Resource window did not close.");
+        var viewer = (ScrollViewer)resources.FindName("MessagesScrollViewer");
+        var items = (ItemsControl)resources.FindName("HistoryMessages");
+        ((Panel)viewer.Parent).Children.Remove(viewer);
+        var window = new Window { Width = 820, Height = 520, Content = viewer };
+        using var first = new MessageItemViewModel(new CopilotChatMessage(ChatRole.User, "请检查以下代码。"));
+        using var second = new MessageItemViewModel(new CopilotChatMessage(ChatRole.Assistant, Lines(80)));
+        try
+        {
+            items.ItemsSource = new[] { first, second };
+            window.Show();
+            await WpfInput.WaitAsync(() => viewer.ScrollableHeight > 0 && AtBottom(viewer), "Messages did not load.");
+            var previous = (Button)viewer.Template.FindName("PreviousMessageButton", viewer);
+            var next = (Button)viewer.Template.FindName("NextMessageButton", viewer);
+            var bar = (ScrollBar)viewer.Template.FindName("PART_VerticalScrollBar", viewer);
+            Assert.AreEqual(bar.ActualWidth, previous.ActualWidth);
+            Assert.AreEqual(bar.ActualWidth, next.ActualWidth);
+            Assert.AreEqual(viewer.ActualHeight, viewer.ViewportHeight, 1);
+            await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            viewer.ScrollToTop();
+            await WpfInput.WaitAsync(() => viewer.VerticalOffset == 0, "Could not reach the first message.");
+            await WpfInput.ClickAsync(previous);
+            Assert.AreEqual(0d, viewer.VerticalOffset);
+            await WpfInput.ClickAsync(next);
+            var container = (UIElement)items.ItemContainerGenerator.ContainerFromIndex(1);
+            await WpfInput.WaitAsync(() => Math.Abs(container.TranslatePoint(new Point(), viewer).Y) < 1, "Next message did not align.");
+            using var screenshots = new WpfScreenshotSession(window, TestContext);
+            await screenshots.CaptureAsync("message-navigation-next");
+            await WpfInput.ClickAsync(previous);
+            await WpfInput.WaitAsync(() => viewer.VerticalOffset == 0, "Previous message did not align.");
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     private static bool AtBottom(ScrollViewer viewer) => viewer.ScrollableHeight - viewer.VerticalOffset < 1;
     private static string Lines(int count) => string.Concat(Enumerable.Range(1, count).Select(index => $"Line {index:D2} / 长消息第{index:D2}行 — public projection, not model execution 公开投影非模型执行\n"));
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
