@@ -258,47 +258,51 @@
         <Border Grid.Column="1" Margin="0,8,8,8" CornerRadius="8" Background="{StaticResource BackgroundBrush}"
                 BorderBrush="#12000000" BorderThickness="1" ClipToBounds="True">
             <Grid>
+                <Grid.Resources>
+                    <DataTemplate x:Key="ModelSetupTemplate" x:DataType="vm:MainViewModel">
+                        <Border Background="#38000000" Padding="24,32" DataContext="{Binding SettingsViewModel}">
+                            <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
+                                    BorderThickness="1" CornerRadius="12" MaxWidth="1040" BoxShadow="0 8 28 0 #20000000">
+                                <Grid RowDefinitions="Auto,*,Auto" x:DataType="vm:SettingsViewModel">
+                                    <StackPanel Margin="24,20,24,16" Spacing="6">
+                                        <TextBlock Text="{Binding ModelSetupTitle, Source={x:Static localizations:Lang.Current}}"
+                                                   FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
+                                        <TextBlock Text="{Binding ModelSetupRequiredText, Source={x:Static localizations:Lang.Current}}"
+                                                   FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Border Grid.Row="1" Background="{StaticResource SettingsMutedSurfaceBrush}"
+                                            BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1">
+                                        <ScrollViewer x:Name="ModelSetupScrollViewer" HorizontalScrollBarVisibility="Disabled" Padding="0">
+                                            <Border Padding="20,12">
+                                                <views:ModelSettingsView />
+                                            </Border>
+                                        </ScrollViewer>
+                                    </Border>
+                                    <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="24,16">
+                                        <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                                        <Button Grid.Column="1"
+                                                Content="{Binding SaveModelSettingsText, Source={x:Static localizations:Lang.Current}}"
+                                                Command="{Binding SaveCommand}" Classes="Primary accent SaveSettings"
+                                                IsEnabled="{Binding !IsBusy}" />
+                                    </Grid>
+                                </Grid>
+                            </Border>
+                        </Border>
+                    </DataTemplate>
+                </Grid.Resources>
                 <Panel IsVisible="{Binding IsChatOpen}">
                     <Panel IsEnabled="{Binding !!ChatViewModel.AvailableModels.Count}">
                         <views:ChatView DataContext="{Binding ChatViewModel}" PromptsFile="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).PromptsFile}" />
                     </Panel>
-                    <Border IsVisible="{Binding !ChatViewModel.AvailableModels.Count}" Background="#38000000"
-                            Padding="24,32">
-                        <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
-                                BorderThickness="1"
-                                CornerRadius="12" MaxWidth="1040" BoxShadow="0 8 28 0 #20000000">
-                            <Grid RowDefinitions="Auto,*,Auto" DataContext="{Binding SettingsViewModel}"
-                                  x:DataType="vm:SettingsViewModel">
-                                <StackPanel Margin="24,20,24,16" Spacing="6">
-                                    <TextBlock
-                                        Text="{Binding ModelSetupTitle, Source={x:Static localizations:Lang.Current}}"
-                                        FontSize="20" FontWeight="SemiBold"
-                                        Foreground="{StaticResource TextPrimaryBrush}" />
-                                    <TextBlock
-                                        Text="{Binding ModelSetupRequiredText, Source={x:Static localizations:Lang.Current}}"
-                                        FontSize="13" Foreground="{StaticResource TextSecondaryBrush}"
-                                        TextWrapping="Wrap" />
-                                </StackPanel>
-                                <Border Grid.Row="1" Background="{StaticResource SettingsMutedSurfaceBrush}"
-                                        BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1">
-                                    <ScrollViewer x:Name="ModelSetupScrollViewer"
-                                                  HorizontalScrollBarVisibility="Disabled" Padding="0">
-                                        <Border Padding="20,12">
-                                            <views:ModelSettingsView />
-                                        </Border>
-                                    </ScrollViewer>
-                                </Border>
-                                <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="24,16">
-                                    <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap"
-                                               VerticalAlignment="Center" />
-                                    <Button Grid.Column="1"
-                                            Content="{Binding SaveModelSettingsText, Source={x:Static localizations:Lang.Current}}"
-                                            Command="{Binding SaveCommand}" Classes="Primary accent SaveSettings"
-                                            IsEnabled="{Binding !IsBusy}" />
-                                </Grid>
-                            </Grid>
-                        </Border>
-                    </Border>
+                    <ContentControl Classes.ModelSetup="{Binding !ChatViewModel.AvailableModels.Count}"
+                                    HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                        <ContentControl.Styles>
+                            <Style Selector="ContentControl.ModelSetup">
+                                <Setter Property="Content" Value="{Binding}" />
+                                <Setter Property="ContentTemplate" Value="{StaticResource ModelSetupTemplate}" />
+                            </Style>
+                        </ContentControl.Styles>
+                    </ContentControl>
                 </Panel>
                 <Grid RowDefinitions="Auto,*" IsVisible="{Binding !IsChatOpen}">
                     <Button Classes="Flat" Margin="24,16" HorizontalAlignment="Left" IsVisible="{Binding !IsSettingsOpen}"

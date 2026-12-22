@@ -112,6 +112,7 @@ public sealed class ShellModelSettingsScreenshotTests
         StringAssert.Contains(await File.ReadAllTextAsync(paths.ConfigurationFile.FullName), modelId);
         session.Click(back);
         session.Capture("chat-with-model");
+        Assert.IsEmpty(session.Window.GetVisualDescendants().OfType<ModelSettingsView>());
 
         await session.ClickAndWaitAsync(navigation);
         (editor, scroll, save, back) = GetSettingsControls();

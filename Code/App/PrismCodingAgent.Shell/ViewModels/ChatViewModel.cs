@@ -207,7 +207,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取当前进程可用的语言模型。
     /// </summary>
-    public ObservableCollection<LanguageModelOptionViewModel> AvailableModels { get; } = [];
+    public IReadOnlyList<LanguageModelOptionViewModel> AvailableModels { get; private set; } = [];
 
     /// <summary>
     /// 获取可选择的思考强度。
@@ -474,11 +474,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
 
         preferredModelDisplayName ??= _selectedModel?.DisplayName;
-        AvailableModels.Clear();
-        foreach (var model in _chatManager.AgentApiEndpointManager.GetSupportedModels())
-        {
-            AvailableModels.Add(new LanguageModelOptionViewModel(model));
-        }
+        AvailableModels = _chatManager.AgentApiEndpointManager.GetSupportedModels()
+            .Select(model => new LanguageModelOptionViewModel(model)).ToArray();
 
         LanguageModelOptionViewModel? selectedModel = AvailableModels.FirstOrDefault
             (option => string.Equals(option.DisplayName, preferredModelDisplayName, StringComparison.Ordinal));
@@ -496,6 +493,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             _modelStatusText = Lang.Current.NoModels;
         }
 
+        OnPropertyChanged(nameof(AvailableModels));
         OnPropertyChanged(nameof(SelectedModel));
         OnPropertyChanged(nameof(StatusText));
     }

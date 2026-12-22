@@ -498,19 +498,24 @@
                 </views:ChatSettingsView>
                 <views:FavoritePromptsView x:Name="FavoritePromptsPanel" Visibility="Collapsed" />
             </Grid>
-            <views:ModelSetupView x:Name="ModelGuide" DataContext="{Binding SettingsViewModel}">
-                <views:ModelSetupView.Style>
-                    <Style TargetType="views:ModelSetupView">
+            <ContentControl x:Name="ModelGuide" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl">
                         <Setter Property="Visibility" Value="Collapsed" />
                         <Style.Triggers>
-                            <DataTrigger Binding="{Binding DataContext.ChatViewModel.AvailableModels.Count, RelativeSource={RelativeSource AncestorType=Window}}"
-                                         Value="0">
+                            <DataTrigger Binding="{Binding ChatViewModel.AvailableModels.Count}" Value="0">
                                 <Setter Property="Visibility" Value="Visible" />
+                                <Setter Property="Content" Value="{Binding SettingsViewModel}" />
+                                <Setter Property="ContentTemplate">
+                                    <Setter.Value>
+                                        <DataTemplate><views:ModelSetupView /></DataTemplate>
+                                    </Setter.Value>
+                                </Setter>
                             </DataTrigger>
                         </Style.Triggers>
                     </Style>
-                </views:ModelSetupView.Style>
-            </views:ModelSetupView>
+                </ContentControl.Style>
+            </ContentControl>
             <views:ArchivedWorkTasksView x:Name="ArchivePage"
                                          Visibility="{Binding IsArchiveOpen, Converter={StaticResource BooleanVisibility}}" />
             <views:SessionListView x:Name="HistoryPage"

@@ -33,7 +33,8 @@ public sealed class WpfModelSettingsTests
             window.Width += 1440 - content.ActualWidth;
             window.Height += 900 - content.ActualHeight;
             await screenshots.CaptureAsync("without-model");
-            var guide = (UserControl)window.FindName("ModelGuide");
+            var guide = (ContentControl)window.FindName("ModelGuide");
+            Assert.HasCount(1, Descendants(guide).OfType<ModelSetupView>().ToArray());
             await WpfInput.ClickAsync((Button)window.FindName("SettingsButton"));
             await WpfInput.WaitAsync(() => model.IsSettingsOpen, "Settings did not open.");
             var settings = Descendants(window).OfType<SettingsView>().Single();
@@ -86,6 +87,7 @@ public sealed class WpfModelSettingsTests
             await WpfInput.ClickAsync((Button)settings.FindName("BackButton"));
             await WpfInput.WaitAsync(() => !model.IsSettingsOpen, "Saved settings did not return.");
             Assert.IsFalse(guide.IsVisible);
+            Assert.IsEmpty(Descendants(guide).OfType<ModelSetupView>());
             Assert.AreEqual("Edited offline model", model.SettingsViewModel!.Providers.Single().Models.Single().ModelName);
             await screenshots.CaptureAsync("guide-dismissed");
         }
@@ -100,6 +102,7 @@ public sealed class WpfModelSettingsTests
         {
             SetContentSize(restored);
             Assert.HasCount(1, restoredModel.ChatViewModel.AvailableModels);
+            Assert.IsEmpty(Descendants(restored).OfType<ModelSetupView>());
             await WpfInput.ClickAsync((Button)restored.FindName("SettingsButton"));
             await WpfInput.WaitAsync(() => restoredModel.IsSettingsOpen, "Restored settings did not open.");
             var provider = restoredModel.SettingsViewModel!.Providers.Single();
@@ -117,7 +120,7 @@ public sealed class WpfModelSettingsTests
             await WpfInput.WaitAsync(() => restoredModel.ChatViewModel.AvailableModels.Count == 0, "Deleted model was not applied.");
             await WpfInput.ClickAsync((Button)settings.FindName("BackButton"));
             await WpfInput.WaitAsync(() => !restoredModel.IsSettingsOpen, "Deletion did not return.");
-            Assert.IsTrue(((UserControl)restored.FindName("ModelGuide")).IsVisible);
+            Assert.IsTrue(Descendants(restored).OfType<ModelSetupView>().Single().IsVisible);
             await restoredScreenshots.CaptureAsync("removed-guide-restored");
         }
         finally
@@ -131,7 +134,7 @@ public sealed class WpfModelSettingsTests
         {
             SetContentSize(deleted);
             Assert.IsEmpty(deletedModel.ChatViewModel.AvailableModels);
-            Assert.IsTrue(((UserControl)deleted.FindName("ModelGuide")).IsVisible);
+            Assert.IsTrue(Descendants(deleted).OfType<ModelSetupView>().Single().IsVisible);
             var provider = deletedModel.SettingsViewModel!.Providers.Single();
             Assert.IsEmpty(provider.Models);
             using var savedConfiguration = JsonDocument.Parse(await File.ReadAllTextAsync(Path.Combine(root, "AgentConfiguration.json")));
