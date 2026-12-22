@@ -594,10 +594,19 @@
                     IsVisible="{Binding !ShowWelcome}" Margin="0,0,8,0">
             <StackPanel.Styles>
                 <Style Selector="Button.Icon">
+                    <Setter Property="Focusable" Value="False" />
+                    <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}" />
                     <Setter Property="Width" Value="16" />
                     <Setter Property="MinHeight" Value="0" />
                     <Setter Property="Height" Value="24" />
                     <Setter Property="Padding" Value="0" />
+                </Style>
+                <Style Selector="Button.Icon:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="#0F000000" />
+                    <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}" />
+                </Style>
+                <Style Selector="Button.Icon:pressed /template/ ContentPresenter#PART_ContentPresenter">
+                    <Setter Property="Background" Value="#1F000000" />
                 </Style>
             </StackPanel.Styles>
             <Button Classes="Icon" Click="OnPreviousMessage" x:Name="PreviousMessageButton"
