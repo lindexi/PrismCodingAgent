@@ -154,6 +154,17 @@ public sealed class CopilotChatToolItem : NotifyBase, ICopilotChatMessageItem
     public bool HasInputText => !string.IsNullOrEmpty(InputText);
 
     /// <summary>
+    /// 工具调用是否仍在进行，与是否已有输出无关。
+    /// </summary>
+    public bool IsWorking
+    {
+        get => _isWorking;
+        internal set => SetField(ref _isWorking, value);
+    }
+
+    private bool _isWorking;
+
+    /// <summary>
     /// 工具输出文本。
     /// </summary>
     public string OutputText
@@ -234,6 +245,7 @@ public sealed class CopilotChatToolItem : NotifyBase, ICopilotChatMessageItem
         OutputText,
         new ToolCallPresentation(PrimaryText, SecondaryText, FullTargetText))
     {
+        IsWorking = IsWorking,
         Details = Details?.Clone()
     };
 }

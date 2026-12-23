@@ -141,17 +141,8 @@
                        TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"
                        Visibility="{Binding HasSecondaryText, Converter={StaticResource BooleanVisibility}}" />
             <TextBlock Grid.Column="3" Margin="8,0,0,0" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding WorkTask.Working, Source={x:Static l:Lang.Current}, StringFormat='{}{0}...'}">
-                <TextBlock.Style>
-                    <Style TargetType="TextBlock">
-                        <Style.Triggers>
-                            <DataTrigger Binding="{Binding HasOutputText}" Value="True">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                            </DataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </TextBlock.Style>
-            </TextBlock>
+                       Text="{Binding WorkTask.Working, Source={x:Static l:Lang.Current}, StringFormat='{}{0}...'}"
+                       Visibility="{Binding IsWorking, Converter={StaticResource BooleanVisibility}}" />
         </Grid>
     </DataTemplate>
     <ControlTemplate x:Key="MessageToolExpanderTemplate" TargetType="Expander">

@@ -81,10 +81,10 @@ public sealed class CopilotChatMessageResponseInfo
                 SetResponseText(reasoning.OutputIndex, reasoning.SummaryIndex, reasoning.Text, true, false);
                 break;
             case StreamingResponseOutputItemAddedUpdate added:
-                ApplyResponseItem(added.OutputIndex, added.Item);
+                ApplyResponseItem(added.OutputIndex, added.Item, null, isDone: false);
                 break;
             case StreamingResponseOutputItemDoneUpdate done:
-                ApplyResponseItem(done.OutputIndex, done.Item, registry);
+                ApplyResponseItem(done.OutputIndex, done.Item, registry, isDone: true);
                 break;
             case StreamingResponseFunctionCallArgumentsDeltaUpdate arguments:
                 _responseTools[arguments.OutputIndex].InputText += arguments.Delta.ToString();
@@ -99,7 +99,9 @@ public sealed class CopilotChatMessageResponseInfo
                 GetResponseTool(search.OutputIndex, search.ItemId, "web_search").OutputText = "searching";
                 break;
             case StreamingResponseWebSearchCallCompletedUpdate search:
-                GetResponseTool(search.OutputIndex, search.ItemId, "web_search").OutputText = "completed";
+                var searchTool = GetResponseTool(search.OutputIndex, search.ItemId, "web_search");
+                searchTool.OutputText = "completed";
+                searchTool.IsWorking = false;
                 break;
             case StreamingResponseErrorUpdate error:
                 var response = _responses.LastOrDefault() ?? new ResponseResult { Id = _activeResponseId };
@@ -136,7 +138,7 @@ public sealed class CopilotChatMessageResponseInfo
         BeginResponse(response.Id);
         for (int index = 0; index < response.OutputItems.Count; index++)
         {
-            ApplyResponseItem(index, response.OutputItems[index], registry);
+            ApplyResponseItem(index, response.OutputItems[index], registry, isDone: true);
         }
         StoreResponse(response);
         UpdateResponseUsage();
@@ -150,6 +152,7 @@ public sealed class CopilotChatMessageResponseInfo
         ArgumentNullException.ThrowIfNull(output);
         var tool = _message.MessageItems.OfType<CopilotChatToolItem>().Last(item => item.CallId == output.CallId);
         tool.OutputText = output.FunctionOutput;
+        tool.IsWorking = false;
     }
 
     private void BeginResponse(string id)
@@ -199,7 +202,7 @@ public sealed class CopilotChatMessageResponseInfo
         }
     }
 
-    private void ApplyResponseItem(int index, ResponseItem item, ToolRegistrationRegistry? registry = null)
+    private void ApplyResponseItem(int index, ResponseItem item, ToolRegistrationRegistry? registry, bool isDone)
     {
         switch (item)
         {
@@ -229,6 +232,7 @@ public sealed class CopilotChatMessageResponseInfo
                 var searchTool = GetResponseTool(index, search.Id, "web_search");
                 searchTool.InputText = search.Action is null ? string.Empty : ModelReaderWriter.Write(search.Action).ToString();
                 searchTool.OutputText = search.Status?.ToString() ?? string.Empty;
+                searchTool.IsWorking = !isDone;
                 break;
         }
     }
@@ -252,7 +256,7 @@ public sealed class CopilotChatMessageResponseInfo
         PrepareResponseContent();
         if (!_responseTools.TryGetValue(index, out var tool))
         {
-            tool = new CopilotChatToolItem(callId, name, string.Empty);
+            tool = new CopilotChatToolItem(callId, name, string.Empty) { IsWorking = true };
             _responseTools.Add(index, tool);
             _message.MessageItems.Add(tool);
         }

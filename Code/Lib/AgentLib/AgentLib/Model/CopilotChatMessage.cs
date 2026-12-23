@@ -675,7 +675,11 @@ public sealed class CopilotChatMessage : CopilotChatEntry, ICopilotChatOutput
 
         if (!_toolItemsByCallId.TryGetValue(callId, out CopilotChatToolItem? toolItem))
         {
-            toolItem = new CopilotChatToolItem(callId, functionCallContent.Name, CopilotChatMessageItemFormatter.FormatArgumentsToHumans(functionCallContent), presentation: presentation);
+            toolItem = new CopilotChatToolItem(callId, functionCallContent.Name,
+                CopilotChatMessageItemFormatter.FormatArgumentsToHumans(functionCallContent), presentation: presentation)
+            {
+                IsWorking = true,
+            };
             _toolItemsByCallId[callId] = toolItem;
             MessageItems.Add(toolItem);
             return toolItem;
@@ -725,6 +729,7 @@ public sealed class CopilotChatMessage : CopilotChatEntry, ICopilotChatOutput
         }
 
         toolItem.OutputText = CopilotChatMessageItemFormatter.FormatArgumentsToHumans(functionResultContent) ?? string.Empty;
+        toolItem.IsWorking = false;
 
         if (CreateDataItemFromResult(functionResultContent) is { } dataItem)
         {

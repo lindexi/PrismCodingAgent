@@ -10,6 +10,44 @@ namespace AgentLib.Tests.Model;
 public sealed class CopilotChatToolProcessTests
 {
     [TestMethod]
+    public void WhenCardOnlyDisplaysUserDetailsThenItIsNotWorking()
+    {
+        var card = new CopilotChatToolItem("card", "Interrupt", null)
+        {
+            Details = CopilotChatMessage.CreateUser([new TextContent("more context")]),
+        };
+
+        Assert.IsFalse(card.IsWorking);
+    }
+
+    [TestMethod]
+    public void WhenActiveCallIsClonedThenCloneIsWorking()
+    {
+        var message = CopilotChatMessage.CreateAssistant(string.Empty, false);
+        message.AppendFunctionCall(new FunctionCallContent("call", "read"));
+
+        Assert.IsTrue(message.Clone().MessageItems.OfType<CopilotChatToolItem>().Single().IsWorking);
+    }
+
+    [TestMethod]
+    [DataRow("")]
+    [DataRow("done")]
+    public void WhenResultArrivesThenToolNotifiesThatWorkEnded(string result)
+    {
+        var message = CopilotChatMessage.CreateAssistant(string.Empty, false);
+        var tool = message.CreateToolItem(new FunctionCallContent("call", "read"));
+        var states = new List<bool>();
+        tool.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName == nameof(tool.IsWorking)) states.Add(tool.IsWorking);
+        };
+
+        message.AppendFunctionResult(new FunctionResultContent("call", result));
+
+        CollectionAssert.AreEqual(new[] { false }, states);
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     public void WhenCallStreamsAgainThenSameToolAndDetailsAreRetained(bool nested)
