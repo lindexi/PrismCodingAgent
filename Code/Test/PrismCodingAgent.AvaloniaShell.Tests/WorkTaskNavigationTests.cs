@@ -88,6 +88,24 @@ public sealed class WorkTaskNavigationTests
     }
 
     [TestMethod]
+    public async Task SavingAnotherTaskShouldNotCommitTheOriginalAgentDraft()
+    {
+        var original = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Original", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var shell = MainViewModel.CreateForTests(original, other);
+        var save = (SimpleAsyncCommand<WorkTaskItemViewModel>)shell.SaveWorkTaskAgentCommand;
+        original.EditedWorkTaskAgent.Name = "Saved";
+        await save.ExecuteAsync(original);
+        original.EditedWorkTaskAgent.Name = "Draft";
+
+        shell.ActivateWorkTaskCommand.Execute(other);
+        shell.ActiveWorkTask.EditedWorkTaskAgent.Name = "Another agent";
+        await save.ExecuteAsync(other);
+
+        Assert.AreEqual("Saved", shell.WorkTaskRecords.Single(task => task.Id == original.Id).WorkTaskAgent?.Name);
+    }
+
+    [TestMethod]
     public void SwitchingTasksShouldPreserveTheOriginalDraft()
     {
         var original = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Original", null, null, null), new ChatViewModel(), new SessionListViewModel());

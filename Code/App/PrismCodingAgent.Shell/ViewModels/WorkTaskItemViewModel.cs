@@ -21,6 +21,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     {
         Id = record.Id;
         _displayName = record.DisplayName;
+        EditedWorkTaskAgent = record.WorkTaskAgent is null ? new WorkTaskAgent() : record.WorkTaskAgent with { };
         _pendingSessionId = record.LastSessionId;
         Chat = chat;
         Sessions = sessions;
@@ -53,6 +54,8 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
             }
         }
     }
+    /// <summary>获取待保存的智能体配置。</summary>
+    public WorkTaskAgent EditedWorkTaskAgent { get; }
     /// <summary>获取任务聊天上下文。</summary>
     public ChatViewModel Chat { get; }
     /// <summary>获取任务历史导航上下文。</summary>

@@ -28,7 +28,8 @@ public sealed class WorkTaskStoreTests
             Path.GetFullPath(paths.RootDirectory),
             "test-provider/test-model",
             ReasoningEffort.High,
-            true);
+            true,
+            WorkTaskAgent: new WorkTaskAgent { Name = "Reviewer", Description = "Reviews", SystemPrompt = "First\nSecond" });
 
         await store.SaveAsync([record]);
         IReadOnlyList<WorkTaskRecord> loaded = await store.LoadAsync();
@@ -57,6 +58,7 @@ public sealed class WorkTaskStoreTests
 
         CollectionAssert.AreEqual(firstLoad.Select(task => task.Id).ToArray(), secondLoad.Select(task => task.Id).ToArray());
         Assert.AreEqual(2, recoveryInfo.AssignedMissingIdCount);
+        Assert.IsNull(firstLoad[0].WorkTaskAgent);
     }
 
     [TestMethod]

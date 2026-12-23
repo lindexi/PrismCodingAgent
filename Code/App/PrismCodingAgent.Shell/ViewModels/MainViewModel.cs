@@ -152,6 +152,11 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
                 && !string.IsNullOrWhiteSpace(task.EditedDisplayName),
             HandleCommandException
         );
+        SaveWorkTaskAgentCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
+        (
+            task => task is null ? Task.CompletedTask : _workTaskManager.UpdateWorkTaskAgentAsync(task.Id, task.EditedWorkTaskAgent),
+            exceptionHandler: HandleCommandException
+        );
         ArchiveWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             task => task is null ? Task.CompletedTask
@@ -337,6 +342,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     /// <summary>确认任务名称并退出编辑。</summary>
     public ICommand SaveWorkTaskNameCommand { get; }
+
+    /// <summary>保存工作任务项的智能体配置。</summary>
+    public ICommand SaveWorkTaskAgentCommand { get; }
 
     /// <summary>将空闲任务移入存档。</summary>
     public ICommand ArchiveWorkTaskCommand { get; }

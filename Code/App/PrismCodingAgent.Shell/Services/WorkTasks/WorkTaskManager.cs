@@ -52,6 +52,20 @@ internal sealed class WorkTaskManager
         return records[index] = record with { DisplayName = NormalizeDisplayName(displayName) };
     });
 
+    internal Task UpdateWorkTaskAgentAsync(Guid id, WorkTaskAgent workTaskAgent)
+    {
+        bool isEmpty = string.IsNullOrWhiteSpace(workTaskAgent.Name)
+            && string.IsNullOrWhiteSpace(workTaskAgent.Description)
+            && string.IsNullOrWhiteSpace(workTaskAgent.SystemPrompt);
+        WorkTaskAgent? snapshot = isEmpty ? null : workTaskAgent with { };
+
+        return CommitAsync(records =>
+        {
+            int index = GetIndex(records, id, "update work task agent");
+            return records[index] = records[index] with { WorkTaskAgent = snapshot };
+        });
+    }
+
     internal Task MoveToTopAsync(Guid id) => CommitAsync(records =>
     {
         int index = GetIndex(records, id, "move to top");

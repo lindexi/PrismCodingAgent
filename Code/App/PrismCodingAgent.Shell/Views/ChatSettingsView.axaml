@@ -125,6 +125,31 @@
                     </Grid>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
+                <StackPanel MaxWidth="720" HorizontalAlignment="Stretch" Spacing="8"
+                            DataContext="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).ActiveWorkTask}"
+                            x:DataType="vm:WorkTaskItemViewModel">
+                    <TextBlock Classes="SectionTitle" Margin="0,12,0,0" Text="工作项主智能体" />
+                    <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
+                        <StackPanel Spacing="6">
+                            <TextBlock Text="智能体名称" />
+                            <TextBox x:Name="WorkTaskAgentNameInput" Classes="Rounded"
+                                     Text="{Binding EditedWorkTaskAgent.Name, Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Spacing="6">
+                            <TextBlock Text="描述" />
+                            <TextBox x:Name="WorkTaskAgentDescriptionInput" Classes="Rounded"
+                                     Text="{Binding EditedWorkTaskAgent.Description, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+                    <TextBlock Text="系统提示词" Margin="0,4,0,0" />
+                    <TextBox x:Name="WorkTaskAgentSystemPromptInput" Classes="Rounded" Height="144" VerticalContentAlignment="Top"
+                             AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"
+                             Text="{Binding EditedWorkTaskAgent.SystemPrompt, Mode=TwoWay}" />
+                    <Button Classes="Primary accent" HorizontalAlignment="Right" Content="保存"
+                            Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).SaveWorkTaskAgentCommand}"
+                            CommandParameter="{Binding}" />
+                </StackPanel>
+                <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720" HorizontalAlignment="Stretch">
                     <TextBlock Classes="SectionTitle" Margin="0,12,0,8"
                                Text="{Binding Session.Current, Source={x:Static localizations:Lang.Current}}" />

@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Headless;
 using Avalonia.Input;
 using Avalonia.VisualTree;
+using PrismCodingAgent.CodingShell.Services.WorkTasks;
 using Lang = PrismCodingAgent.CodingShell.Localizations.Lang;
 
 namespace PrismCodingAgent.AvaloniaShell.Tests;
@@ -11,6 +12,36 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class ShellWorkTaskScreenshotTests
 {
     public TestContext TestContext { get; set; } = null!;
+
+    [TestMethod]
+    public async Task ChatSettingsShouldSaveTheCurrentTaskAgentPrompt()
+    {
+        await using var session = await ShellScreenshotSession.OpenAsync(TestContext);
+        await session.ConfigureOfflineModelAsync();
+        session.Click(session.Window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "OpenChatSettingsButton"));
+        var workTaskAgent = new WorkTaskAgent
+        {
+            Name = "代码审查助手",
+            Description = "检查代码改动，关注可读性与可维护性",
+            SystemPrompt = "请先概括本次改动的目的，再按影响程度列出问题。每个问题请标注文件名和行号，说明影响并给出具体的修改建议。"
+        };
+        void EnterText(string name, string text)
+        {
+            session.Click(session.Window.GetVisualDescendants().OfType<TextBox>().Single(box => box.Name == name));
+            session.Window.KeyTextInput(text);
+        }
+
+        EnterText("WorkTaskAgentNameInput", workTaskAgent.Name);
+        EnterText("WorkTaskAgentDescriptionInput", workTaskAgent.Description);
+        EnterText("WorkTaskAgentSystemPromptInput", workTaskAgent.SystemPrompt);
+        session.Capture("work-task-agent");
+
+        await session.ClickAndWaitAsync(session.Window.GetVisualDescendants().OfType<Button>()
+            .Single(button => ReferenceEquals(button.Command, session.Model.SaveWorkTaskAgentCommand)));
+
+        Assert.AreEqual(workTaskAgent, session.Model.WorkTaskRecords.Single().WorkTaskAgent);
+    }
 
     [TestMethod]
     public async Task WorkTasksShouldCreateSwitchSearchAndRestoreThroughUserInput()

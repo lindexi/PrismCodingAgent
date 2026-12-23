@@ -18,7 +18,8 @@ internal sealed record WorkTaskRecord
     string? ModelReference,
     ReasoningEffort? ReasoningEffort,
     bool IsArchived = false,
-    Guid? LastSessionId = null
+    Guid? LastSessionId = null,
+    WorkTaskAgent? WorkTaskAgent = null
 );
 
 internal sealed record WorkTaskRecoveryInfo

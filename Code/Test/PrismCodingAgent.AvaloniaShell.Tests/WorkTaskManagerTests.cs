@@ -106,6 +106,32 @@ public sealed class WorkTaskManagerTests
     }
 
     [TestMethod]
+    public async Task RestoringAnArchivedTaskShouldPreserveItsSavedAgent()
+    {
+        WorkTaskRecord task = Record("Task");
+        var manager = new WorkTaskManager([task, Record("Other")]);
+        var workTaskAgent = new WorkTaskAgent { Description = "Saved" };
+        await manager.UpdateWorkTaskAgentAsync(task.Id, workTaskAgent);
+        workTaskAgent.Description = "Draft";
+
+        await manager.ArchiveAsync(task.Id, null, null, null);
+        var restored = await manager.RestoreAsync(task.Id, null, null, null);
+
+        Assert.AreEqual("Saved", restored.WorkTaskAgent?.Description);
+    }
+
+    [TestMethod]
+    public async Task ClearingAllFieldsShouldRemoveTheAgent()
+    {
+        var task = Record("Task") with { WorkTaskAgent = new WorkTaskAgent { Name = "Reviewer" } };
+        var manager = new WorkTaskManager([task]);
+
+        await manager.UpdateWorkTaskAgentAsync(task.Id, new WorkTaskAgent { Name = "", SystemPrompt = "  " });
+
+        Assert.IsNull(manager.Records.Single().WorkTaskAgent);
+    }
+
+    [TestMethod]
     public async Task LastActiveTaskCannotBeArchived()
     {
         WorkTaskRecord last = Record("Last");
