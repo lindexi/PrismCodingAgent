@@ -64,7 +64,7 @@ public sealed class PurposeLocalizationTests
         string original = Lang.Current.IetfLanguageTag;
         try
         {
-            Lang.SetCurrent(language == "en" ? "zh-Hans" : "en");
+            Lang.SwitchLanguage(language == "en" ? "zh-Hans" : "en");
             using var vm = new SettingsViewModel();
             vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
             var builtIn = vm.PurposeModels[0];
@@ -83,7 +83,7 @@ public sealed class PurposeLocalizationTests
 
             var effort = builtIn.ReasoningEffortOptions.Last();
             builtIn.SelectedReasoningEffort = effort;
-            Lang.SetCurrent(language);
+            Lang.SwitchLanguage(language);
 
             var resources = ReadResources(language);
             Assert.AreSame(effort, builtIn.SelectedReasoningEffort);
@@ -105,7 +105,7 @@ public sealed class PurposeLocalizationTests
         }
         finally
         {
-            Lang.SetCurrent(original);
+            Lang.SwitchLanguage(original);
         }
     }
 
@@ -125,7 +125,7 @@ public sealed class PurposeLocalizationTests
             custom.PurposeKey = "  我的用途 / My purpose  ";
             custom.SelectedModel = custom.ModelOptions.Last();
             await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
-            Lang.SetCurrent(language);
+            Lang.SwitchLanguage(language);
             vm.AddPurposeModelCommand.Execute(null);
             vm.PurposeModels.Last().PurposeKey = " \t ";
             custom.SelectedModel = custom.ModelOptions.First();
@@ -137,7 +137,7 @@ public sealed class PurposeLocalizationTests
         }
         finally
         {
-            Lang.SetCurrent(original);
+            Lang.SwitchLanguage(original);
         }
     }
 

@@ -39,12 +39,12 @@ internal sealed class AvaloniaTestClassAttribute(string language = "zh-Hans") : 
                 {
                     CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
                     CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-                    Lang.SetCurrent(language);
+                    Lang.SwitchLanguage(language);
                     return await inner.ExecuteAsync(testMethod);
                 }
                 finally
                 {
-                    Lang.SetCurrent(originalLanguage);
+                    Lang.SwitchLanguage(originalLanguage);
                     CultureInfo.CurrentCulture = originalCulture;
                     CultureInfo.CurrentUICulture = originalUICulture;
                 }

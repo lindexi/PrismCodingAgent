@@ -22,7 +22,7 @@ public sealed class LoopSettingsBindingTests
             .SelectMany(row => row.Children.OfType<ToggleSwitch>()).Select(toggle => toggle.Name).ToArray());
         foreach (string language in new[] { "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-Hans", "zh-Hant" })
         {
-            PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent(language);
+            PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage(language);
             Dispatcher.UIThread.RunJobs();
             string title = titleKey == "Chat.Settings.RunOptions"
                 ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.RunOptions
@@ -98,10 +98,10 @@ public sealed class LoopSettingsBindingTests
         string originalLanguage = PrismCodingAgent.CodingShell.Localizations.Lang.Current.IetfLanguageTag;
         try
         {
-            PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("en");
+            PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage("en");
             Dispatcher.UIThread.RunJobs();
             string? english = Avalonia.Automation.AutomationProperties.GetName(toggle);
-            PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("zh-Hans");
+            PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage("zh-Hans");
             Dispatcher.UIThread.RunJobs();
             Assert.AreNotEqual(english, Avalonia.Automation.AutomationProperties.GetName(toggle));
             Assert.AreEqual(PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.GetType().GetProperty(propertyName)!
@@ -110,7 +110,7 @@ public sealed class LoopSettingsBindingTests
         }
         finally
         {
-            PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent(originalLanguage);
+            PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage(originalLanguage);
         }
     }
 

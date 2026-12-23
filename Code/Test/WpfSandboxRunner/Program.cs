@@ -30,7 +30,7 @@ internal static class Program
         app.ShutdownMode = ShutdownMode.OnExplicitShutdown;
         foreach (string language in new[] { "zh-Hans", "en", "de" })
         {
-            Lang.SetCurrent(language);
+            Lang.SwitchLanguage(language);
             CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
             CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
             foreach (int width in new[] { 480, 720, 1120 })

@@ -26,7 +26,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
         Sessions = sessions;
         Runtime?.Controller.SetWorkTask(Id, DisplayName);
         Chat.PropertyChanged += OnChatChanged;
-        Lang.Current.PropertyChanged += OnLanguageChanged;
+        Lang.LanguageChanged += OnLanguageChanged;
     }
 
     internal Guid LastSessionId => _pendingSessionId ?? Chat.CurrentSessionId;
@@ -72,10 +72,10 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     internal void Detach()
     {
         Chat.PropertyChanged -= OnChatChanged;
-        Lang.Current.PropertyChanged -= OnLanguageChanged;
+        Lang.LanguageChanged -= OnLanguageChanged;
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnLanguageChanged()
         => OnPropertyChanged(nameof(StatusText));
 
     private void OnChatChanged(object? sender, PropertyChangedEventArgs e)

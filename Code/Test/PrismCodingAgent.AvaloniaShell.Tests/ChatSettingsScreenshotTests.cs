@@ -143,7 +143,7 @@ public sealed class ChatSettingsScreenshotTests
     [TestMethod]
     public async Task ChatSettingsOverlayOpensAndClosesWithoutChangingDraftAsync()
     {
-        PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("zh-Hans");
+        PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage("zh-Hans");
         const string configuration = """{"PrimaryModel":"Preview model","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"Preview model","ModelId":"preview","Provider":"openai"}]}]}""";
         await using var session = await ShellScreenshotSession.OpenAsync(TestContext, configuration);
         var chat = session.Window.GetVisualDescendants().OfType<ChatView>().Single();

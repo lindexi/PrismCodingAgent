@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -42,7 +41,7 @@ internal partial class TokenUsageView
 
     private async Task ExpandAsync()
     {
-        Lang.Current.PropertyChanged += OnLanguageChanged;
+        Lang.LanguageChanged += OnLanguageChanged;
         await LoadAsync(false, 1);
     }
 
@@ -50,7 +49,7 @@ internal partial class TokenUsageView
 
     private void Clear()
     {
-        Lang.Current.PropertyChanged -= OnLanguageChanged;
+        Lang.LanguageChanged -= OnLanguageChanged;
         _loading?.Cancel();
         _loading = null;
         _starts = [];
@@ -61,7 +60,7 @@ internal partial class TokenUsageView
         Chart.Show([], 0);
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnLanguageChanged()
     {
         if (_loading is not null) Status.Text = Lang.Current.TokenUsage.Loading;
         else if (_failed < 0) Status.Text = Lang.Current.TokenUsage.Failed;

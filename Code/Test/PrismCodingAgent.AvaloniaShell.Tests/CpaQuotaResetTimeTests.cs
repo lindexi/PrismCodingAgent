@@ -17,7 +17,7 @@ public sealed class CpaQuotaResetTimeTests
     [DataRow(1440, "1 天")]
     public void WindowDurationUsesLargestWholeUnit(int minutes, string expected)
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         Assert.AreEqual(expected, QuotaTimeFormatter.FormatWindowDuration(minutes));
     }
 
@@ -35,7 +35,7 @@ public sealed class CpaQuotaResetTimeTests
     [DataRow(-1, "已到重置时间")]
     public void ResetTimeUsesWholeUnitsAndOmitsZero(int seconds, string countdown)
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         var now = new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
         var reset = now.AddSeconds(seconds);
         string date = TimeZoneInfo.ConvertTime(reset, TimeZoneInfo.Local).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
@@ -45,7 +45,7 @@ public sealed class CpaQuotaResetTimeTests
     [TestMethod]
     public void EquivalentOffsetsHaveIdenticalResetText()
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         var now = new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
         var reset = now.AddHours(4);
         Assert.AreEqual(QuotaTimeFormatter.FormatResetTime(reset, now),
@@ -55,7 +55,7 @@ public sealed class CpaQuotaResetTimeTests
     [TestMethod]
     public void MissingResetDateDoesNotProduceCountdown()
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         var now = new DateTimeOffset(2026, 11, 6, 12, 0, 0, TimeSpan.Zero);
         Assert.AreEqual("未知", QuotaTimeFormatter.FormatResetTime(null, now));
     }

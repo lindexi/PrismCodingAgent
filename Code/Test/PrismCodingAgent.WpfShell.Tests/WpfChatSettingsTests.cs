@@ -27,7 +27,7 @@ public sealed class WpfChatSettingsTests
                 .SelectMany(row => row.Children.OfType<CheckBox>()).Select(toggle => toggle.Name).ToArray());
             foreach (string language in new[] { "de", "en", "es", "fr", "it", "ja", "ko", "nl", "pt-BR", "ru", "zh-Hans", "zh-Hant" })
             {
-                PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent(language);
+                PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage(language);
                 await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 string title = titleKey == "Chat.Settings.RunOptions"
                     ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.RunOptions

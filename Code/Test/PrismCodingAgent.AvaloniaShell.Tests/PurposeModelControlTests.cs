@@ -19,7 +19,7 @@ public sealed class PurposeModelControlTests
     [DataRow(1120, 2)]
     public void WhenExpandedThenPurposesWrapWithoutOverflow(int width, int columns)
     {
-        PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("zh-Hans");
+        PrismCodingAgent.CodingShell.Localizations.Lang.SwitchLanguage("zh-Hans");
         using var model = new SettingsViewModel();
         var view = new SettingsView { DataContext = model };
         var window = new Window { Content = view, Width = width, Height = 2100 };

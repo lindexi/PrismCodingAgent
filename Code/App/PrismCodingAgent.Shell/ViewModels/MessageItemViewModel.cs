@@ -30,7 +30,7 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
             () => SpeakPlainlyRequested?.Invoke(this, EventArgs.Empty),
             () => !_isDisposed && IsAssistantMessage);
         _message.PropertyChanged += OnMessagePropertyChanged;
-        Lang.Current.PropertyChanged += OnLanguageChanged;
+        Lang.LanguageChanged += OnLanguageChanged;
     }
 
     /// <summary>
@@ -140,7 +140,7 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
         }
 
         _message.PropertyChanged -= OnMessagePropertyChanged;
-        Lang.Current.PropertyChanged -= OnLanguageChanged;
+        Lang.LanguageChanged -= OnLanguageChanged;
         CreateSessionFromSnapshotRequested = null;
         SpeakPlainlyRequested = null;
         _isDisposed = true;
@@ -148,7 +148,7 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
         ((SimpleCommand)SpeakPlainlyCommand).RaiseCanExecuteChanged();
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e) => OnPropertyChanged(nameof(UsageSummaryText));
+    private void OnLanguageChanged() => OnPropertyChanged(nameof(UsageSummaryText));
 
     private void OnMessagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {

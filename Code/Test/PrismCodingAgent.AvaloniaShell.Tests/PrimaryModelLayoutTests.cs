@@ -27,7 +27,7 @@ public sealed class PrimaryModelLayoutTests
         await AvaloniaTestClassAttribute.Session.Dispatch(() =>
         {
             string originalLanguage = Lang.Current.IetfLanguageTag;
-            Lang.SetCurrent(language);
+            Lang.SwitchLanguage(language);
             using var model = new SettingsViewModel { PrimaryModel = "atlas/code" };
             model.Providers.Clear();
             foreach (string name in new[] { "atlas", "swift", "nova" })
@@ -148,7 +148,7 @@ public sealed class PrimaryModelLayoutTests
             finally
             {
                 window.Close();
-                Lang.SetCurrent(originalLanguage);
+                Lang.SwitchLanguage(originalLanguage);
             }
             return Task.CompletedTask;
         }, CancellationToken.None).ContinueWith(static completed => completed.GetAwaiter().GetResult(),
@@ -165,7 +165,7 @@ public sealed class PrimaryModelLayoutTests
         await AvaloniaTestClassAttribute.Session.Dispatch(async () =>
         {
             string originalLanguage = Lang.Current.IetfLanguageTag;
-            Lang.SetCurrent("zh-Hans");
+            Lang.SwitchLanguage("zh-Hans");
             using var model = new SettingsViewModel { PrimaryModel = primaryModel };
             var provider = model.Providers.Single();
             provider.EndPoint = "https://models.example.invalid/v1";
@@ -208,7 +208,7 @@ public sealed class PrimaryModelLayoutTests
                 Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
                 var hint = view.FindControl<TextBlock>("PrimaryModelHint")!;
                 Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
-                Lang.SetCurrent("de");
+                Lang.SwitchLanguage("de");
                 Dispatcher.UIThread.RunJobs();
                 Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
                 Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
@@ -229,7 +229,7 @@ public sealed class PrimaryModelLayoutTests
             finally
             {
                 window.Close();
-                Lang.SetCurrent(originalLanguage);
+                Lang.SwitchLanguage(originalLanguage);
             }
         }, CancellationToken.None).ContinueWith(static completed => completed.GetAwaiter().GetResult(),
             CancellationToken.None, TaskContinuationOptions.RunContinuationsAsynchronously, TaskScheduler.Default);

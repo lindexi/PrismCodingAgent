@@ -20,7 +20,7 @@ public sealed class ChatSettingsSingleColumnTests
     [DataRow(1200, 900, "de")]
     public async Task SettingsReuseChatConfigurationAndRenderSingleColumnAsync(int width, int height, string language)
     {
-        Lang.SetCurrent(language);
+        Lang.SwitchLanguage(language);
         const string configuration = """{"PrimaryModel":"Preview model","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"Preview model","ModelId":"preview","Provider":"openai"}]}]}""";
         await using var session = await ShellScreenshotSession.OpenAsync(TestContext, configuration);
         session.Window.MinWidth = 0;

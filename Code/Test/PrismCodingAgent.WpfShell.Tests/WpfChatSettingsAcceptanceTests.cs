@@ -20,7 +20,7 @@ public sealed class WpfChatSettingsAcceptanceTests
     [DataRow("de")]
     public async Task SingleColumnSettingsUseProductionPathsAsync(string language) => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
-        Lang.SetCurrent(language);
+        Lang.SwitchLanguage(language);
         string root = Path.Combine(AppContext.BaseDirectory, "SettingsAcceptanceData", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         await File.WriteAllTextAsync(Path.Combine(root, "ShellSettings.json"),

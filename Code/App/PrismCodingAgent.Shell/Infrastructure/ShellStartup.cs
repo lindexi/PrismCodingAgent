@@ -26,7 +26,7 @@ internal static class ShellStartup
             await processLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}");
             var languageSettingsService = new Services.Settings.CodingChatSettingsService(paths);
             var shellSettings = await languageSettingsService.LoadInitialShellSettingsAsync().ConfigureAwait(true);
-            Lang.SetCurrent(ShellLanguage.Normalize(shellSettings.LanguageTag));
+            Lang.SwitchLanguage(ShellLanguage.Normalize(shellSettings.LanguageTag));
             await DefaultAbilityInstaller.InstallOnceAsync(paths.AbilitiesDirectory).ConfigureAwait(true);
             var abilityCatalog = new AbilityCatalog(paths.AbilitiesDirectory, processLogger);
             await abilityCatalog.RefreshAsync().ConfigureAwait(true);

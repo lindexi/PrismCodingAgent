@@ -12,7 +12,7 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class ChatOptionLocalizationTests
 {
     private static void SwitchLanguage() =>
-        Lang.SetCurrent(Lang.Current.IetfLanguageTag == "en" ? "zh-Hans" : "en");
+        Lang.SwitchLanguage(Lang.Current.IetfLanguageTag == "en" ? "zh-Hans" : "en");
     [TestMethod]
     public void WhenSwitchingLanguageThenReasoningOptionsKeepTheirIdentity()
     {
@@ -112,7 +112,7 @@ public sealed class ChatOptionLocalizationTests
         chat.AvailableAbilities.Add(option);
         chat.SelectedAbility = option;
 
-        Lang.SetCurrent("en");
+        Lang.SwitchLanguage("en");
 
         Assert.AreEqual("User supplied name", option.DisplayName);
         Assert.AreSame(option, chat.SelectedAbility);

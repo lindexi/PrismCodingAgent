@@ -19,7 +19,7 @@ public sealed class CpaQuotaScreenshotTests
     [DataRow("de")]
     public async Task SettingsRenderMultipleIndependentQuotaServicesAsync(string language)
     {
-        Lang.SetCurrent(language);
+        Lang.SwitchLanguage(language);
         await using var session = await ShellScreenshotSession.OpenAsync(TestContext,
             """{"PrimaryModel":"Preview","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline","ModelDefinitions":[{"ModelName":"Preview","ModelId":"preview","Provider":"openai"}]}]}""");
         var model = session.Model.SettingsViewModel!;

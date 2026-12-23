@@ -14,6 +14,15 @@ namespace PrismCodingAgent.CodingShell.Localizations;
 )]
 public static partial class Lang
 {
+    internal static event System.Action? LanguageChanged;
+
+    /// <summary>切换界面语言，并在所有资源更新后通知依赖多个资源的计算属性。</summary>
+    public static void SwitchLanguage(string languageTag)
+    {
+        SetCurrent(languageTag);
+        LanguageChanged?.Invoke();
+    }
+
     internal static string Format(LocalizedString<object> text, object? argument) => text.ToString(argument!);
 
     internal static string Format(LocalizedString<object, object> text, object? first, object? second) => text.ToString

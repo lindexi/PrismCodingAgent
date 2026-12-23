@@ -19,7 +19,7 @@ public sealed class StartupLifetimeTests
     public async Task WhenStartupFailsThenOwnedViewModelsStopReceivingLanguageChanges(bool hasMainViewModel, string observedObject)
     {
         string originalLanguage = Lang.Current.IetfLanguageTag;
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         MainViewModel? mainViewModel = hasMainViewModel ? new MainViewModel() : null;
         WorkTaskItemViewModel task = mainViewModel?.ActiveWorkTask
             ?? new WorkTaskItemViewModel(new(Guid.NewGuid(), "Task", null, null, null), new ChatViewModel(), new SessionListViewModel());
@@ -40,7 +40,7 @@ public sealed class StartupLifetimeTests
             await App.DisposeStartupStateAsync(mainViewModel, [task], []);
             notifications = 0;
 
-            Lang.SetCurrent("en");
+            Lang.SwitchLanguage("en");
 
             Assert.AreEqual(0, notifications);
         }
@@ -50,7 +50,7 @@ public sealed class StartupLifetimeTests
             task.Detach();
             task.Chat.Dispose();
             task.Sessions.Dispose();
-            Lang.SetCurrent(originalLanguage);
+            Lang.SwitchLanguage(originalLanguage);
         }
     }
 

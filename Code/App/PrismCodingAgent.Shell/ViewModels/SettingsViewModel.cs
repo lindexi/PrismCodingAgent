@@ -448,7 +448,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
             }
             await _settingsService.SaveAsync(modelConfiguration, shellSettings).ConfigureAwait(true);
             SetField(ref _deepSeekApiKey, shellSettings.DeepSeekApiKey, nameof(DeepSeekApiKey));
-            Lang.SetCurrent(LanguageTag);
+            Lang.SwitchLanguage(LanguageTag);
             var settings = new CodingChatSettingsSnapshot(modelConfiguration, shellSettings, null);
             SettingsSaved?.Invoke(this, new CodingChatSettingsSavedEventArgs(settings));
             SetStatus(Lang.Current.Settings.Saved, isError: false);

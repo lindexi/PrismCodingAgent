@@ -46,10 +46,10 @@ public sealed partial class SettingsViewModel
         PurposeModels.CollectionChanged += OnPurposeRowsChanged;
         LoadPurposeModels(null);
         _purposeMappingWasNull = false;
-        ((INotifyPropertyChanged)Lang.Current).PropertyChanged += OnPurposeLanguageChanged;
+        Lang.LanguageChanged += OnPurposeLanguageChanged;
     }
 
-    private void OnPurposeLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnPurposeLanguageChanged()
     {
         foreach (var row in PurposeModels)
             foreach (var option in row.ReasoningEffortOptions)
@@ -156,7 +156,7 @@ public sealed partial class SettingsViewModel
 
     private void DisposePurposeModels()
     {
-        ((INotifyPropertyChanged)Lang.Current).PropertyChanged -= OnPurposeLanguageChanged;
+        Lang.LanguageChanged -= OnPurposeLanguageChanged;
         PurposeModels.CollectionChanged -= OnPurposeRowsChanged;
         foreach (var row in _purposeRowSubscriptions) row.PropertyChanged -= OnPurposeRowChanged;
         foreach (var model in _purposeModelSubscriptions) model.PropertyChanged -= OnPurposeModelChanged;

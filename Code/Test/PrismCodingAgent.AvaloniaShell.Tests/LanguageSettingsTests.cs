@@ -40,7 +40,7 @@ public sealed class LanguageSettingsTests
         }
         finally
         {
-            Lang.SetCurrent(original);
+            Lang.SwitchLanguage(original);
         }
     }
 

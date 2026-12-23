@@ -32,7 +32,7 @@ public sealed class CpaQuotaAccountTests
     [TestMethod]
     public async Task MixedWindowsGroupByActualAccountAndSortByDurationAsync()
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         using var client = new HttpClient(new Handler());
         using var service = CreateService(client);
         await service.RefreshAsync();
@@ -74,7 +74,7 @@ public sealed class CpaQuotaAccountTests
     [TestMethod]
     public async Task FailedQueryKeepsServiceStatusSeparateFromCachedAccountsAsync()
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         var handler = new Handler();
         using var client = new HttpClient(handler);
         using var model = new QuotaSettingsViewModel();

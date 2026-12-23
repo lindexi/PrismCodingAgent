@@ -41,14 +41,14 @@ public sealed class DeepSeekSettingsControlTests
         window.Show();
         try
         {
-            Lang.SetCurrent(language);
+            Lang.SwitchLanguage(language);
             Dispatcher.UIThread.RunJobs();
 
             Assert.IsTrue(window.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == expected));
         }
         finally
         {
-            Lang.SetCurrent(originalLanguage);
+            Lang.SwitchLanguage(originalLanguage);
             window.Close();
         }
     }

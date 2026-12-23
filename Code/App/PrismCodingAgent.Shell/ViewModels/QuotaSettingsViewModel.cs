@@ -30,7 +30,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
             }
         );
         Services.CollectionChanged += OnServicesChanged;
-        Lang.Current.PropertyChanged += OnLanguageChanged;
+        Lang.LanguageChanged += OnLanguageChanged;
     }
 
     public ObservableCollection<CpaQuotaServiceViewModel> Services { get; } = [];
@@ -132,7 +132,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
         }
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnLanguageChanged()
     {
         foreach (var service in Services) service.UpdateLocalizedResults();
         NotifySummaryChanged();
@@ -174,7 +174,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
     {
         if (_disposed) return;
         _disposed = true;
-        Lang.Current.PropertyChanged -= OnLanguageChanged;
+        Lang.LanguageChanged -= OnLanguageChanged;
         _refreshCancellation.Cancel();
         foreach (var service in Services) service.Dispose();
         _client?.Dispose();

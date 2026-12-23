@@ -21,7 +21,7 @@ public sealed class WpfQuotaTests
     [DataRow("de")]
     public async Task QuotaSettingsRenderAndPersistAsync(string language) => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
-        Lang.SetCurrent(language);
+        Lang.SwitchLanguage(language);
         string root = Path.Combine(AppContext.BaseDirectory, "QuotaTestData", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
         await File.WriteAllTextAsync(Path.Combine(root, "ShellSettings.json"), System.Text.Json.JsonSerializer.Serialize(new { LanguageTag = language }));

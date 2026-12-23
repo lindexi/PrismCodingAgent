@@ -20,7 +20,7 @@ public sealed class LocalizationTests
     [TestMethod]
     public void WhenSwitchingToEnglishThenTextChanges()
     {
-        Lang.SetCurrent("en");
+        Lang.SwitchLanguage("en");
 
         Assert.AreEqual("Settings", Lang.Current.Settings.Navigation);
     }
@@ -64,7 +64,7 @@ public sealed class LocalizationTests
         {
             var title = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Lang.Current.Settings.Navigation);
 
-            Lang.SetCurrent(target);
+            Lang.SwitchLanguage(target);
             Dispatcher.UIThread.RunJobs();
 
             Assert.AreEqual(Lang.Current.Settings.Navigation, title.Text);

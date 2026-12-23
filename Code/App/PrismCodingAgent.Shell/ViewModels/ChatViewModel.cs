@@ -449,7 +449,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     private void InitializeReasoningEfforts()
     {
-        Lang.Current.PropertyChanged += OnLanguageChanged;
+        Lang.LanguageChanged += OnLanguageChanged;
         RebuildReasoningEfforts();
     }
 
@@ -645,7 +645,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
 
         _changedFiles?.Dispose();
-        Lang.Current.PropertyChanged -= OnLanguageChanged;
+        Lang.LanguageChanged -= OnLanguageChanged;
         DetachSession();
         ClearMessages();
         PendingImages.CollectionChanged -= OnPendingImagesCollectionChanged;
@@ -859,7 +859,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnLanguageChanged()
     {
         OnPropertyChanged(nameof(SendButtonText));
         OnPropertyChanged(nameof(AppendButtonText));

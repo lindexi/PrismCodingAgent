@@ -47,7 +47,7 @@ internal sealed class WpfTestClassAttribute : TestClassAttribute
             {
                 CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo(language);
                 CultureInfo.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-                Lang.SetCurrent(language);
+                Lang.SwitchLanguage(language);
                 try
                 {
                     results.AddRange(await action(language));
@@ -82,7 +82,7 @@ internal sealed class WpfTestClassAttribute : TestClassAttribute
         }
         finally
         {
-            Lang.SetCurrent(originalLanguage);
+            Lang.SwitchLanguage(originalLanguage);
             CultureInfo.CurrentCulture = originalCulture;
             CultureInfo.CurrentUICulture = originalUICulture;
         }

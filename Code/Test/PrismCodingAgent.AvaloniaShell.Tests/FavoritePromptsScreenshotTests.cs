@@ -17,7 +17,7 @@ public sealed class FavoritePromptsScreenshotTests
     [TestMethod]
     public async Task FavoritePromptsRenderInChineseAndApplyFullTextAsync()
     {
-        Lang.SetCurrent("zh-Hans");
+        Lang.SwitchLanguage("zh-Hans");
         const string configuration = """{"PrimaryModel":"Preview model","OpenAIConfigurationList":[{"EndPoint":"http://127.0.0.1:1/v1","Key":"offline-test","ModelDefinitions":[{"ModelName":"Preview model","ModelId":"preview","Provider":"openai"}]}]}""";
         await using var session = await ShellScreenshotSession.OpenAsync(TestContext, configuration);
         var prompts = new[]

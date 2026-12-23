@@ -155,14 +155,14 @@ public sealed class TokenUsageTests
         {
             foreach (var tag in Lang.SupportedLanguageTags)
             {
-                Lang.SetCurrent(tag);
+                Lang.SwitchLanguage(tag);
                 Dispatcher.UIThread.RunJobs();
                 Assert.AreEqual(Lang.Current.TokenUsage.Hour, ((UsagePeriod)periods.Items[0]!).Label);
                 Assert.AreEqual(Lang.Current.TokenUsage.Tasks, selector.SelectedItem);
                 Assert.AreEqual(Lang.Current.TokenUsage.LoadMonth, ToolTip.GetTip(view.FindControl<Button>("LoadMonth")!));
             }
         }
-        finally { Lang.SetCurrent(original); }
+        finally { Lang.SwitchLanguage(original); }
         selector.SelectedIndex = 0;
         panel.BringIntoView();
         session.Capture("token-usage");

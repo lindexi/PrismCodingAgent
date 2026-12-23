@@ -84,12 +84,12 @@ public sealed class WpfPrimaryModelLayoutTests
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + outer.TranslatePoint(default, scroll).Y - 8);
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
             await screenshots.CaptureAsync($"{language}-{width}-overview");
-            Lang.SetCurrent(language == "de" ? "en" : "de");
+            Lang.SwitchLanguage(language == "de" ? "en" : "de");
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
             Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
             Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
         }
-        finally { window.Close(); Lang.SetCurrent(original); }
+        finally { window.Close(); Lang.SwitchLanguage(original); }
     });
 
     private static IEnumerable<DependencyObject> Ancestors(DependencyObject item)
