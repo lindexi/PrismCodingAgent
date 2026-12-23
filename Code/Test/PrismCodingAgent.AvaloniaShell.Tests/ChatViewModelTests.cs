@@ -83,11 +83,11 @@ public sealed class ChatViewModelTests
 
         projection.CreateSessionFromSnapshotCommand.Execute(null);
         await WaitUntilAsync(() => source.Entries.OfType<CopilotChatNotice>()
-            .Any(notice => notice.Content == Lang.Current.HistoryOperationFailed));
+            .Any(notice => notice.Content == Lang.Current.History.OperationFailed));
 
         Assert.AreSame(source, manager.SelectedSession);
         var notice = source.Entries.OfType<CopilotChatNotice>().Single();
-        Assert.AreEqual(Lang.Current.HistoryOperationFailed, notice.Content);
+        Assert.AreEqual(Lang.Current.History.OperationFailed, notice.Content);
         Assert.AreEqual(CopilotChatNoticeLevel.Error, notice.Level);
         Assert.IsTrue(projection.CreateSessionFromSnapshotCommand.CanExecute(null));
     }
@@ -104,9 +104,9 @@ public sealed class ChatViewModelTests
         var projection = model.Messages.OfType<MessageItemViewModel>().Single(item => item.Message == message);
 
         projection.CreateSessionFromSnapshotCommand.Execute(null);
-        await WaitUntilAsync(() => model.StatusText == Lang.Current.HistoryOperationFailed);
+        await WaitUntilAsync(() => model.StatusText == Lang.Current.History.OperationFailed);
 
-        Assert.AreEqual(Lang.Current.HistoryOperationFailed, model.StatusText);
+        Assert.AreEqual(Lang.Current.History.OperationFailed, model.StatusText);
     }
 
     [TestMethod]
@@ -215,7 +215,7 @@ public sealed class ChatViewModelTests
         CollectionAssert.Contains(changedProperties, nameof(MessageItemViewModel.FullContent));
         CollectionAssert.Contains(changedProperties, nameof(MessageItemViewModel.UsageSummaryText));
         Assert.IsTrue(viewModel.HasUsageDetails);
-        StringAssert.StartsWith(viewModel.UsageSummaryText, $"{Lang.Format(Lang.Current.UsageCurrent, 20)} {Lang.Format(Lang.Current.UsageTotal, 20)}");
+        StringAssert.StartsWith(viewModel.UsageSummaryText, $"{Lang.Format(Lang.Current.Chat.Usage.Current, 20)} {Lang.Format(Lang.Current.Chat.Usage.Total, 20)}");
     }
 
     [TestMethod(DisplayName = "用量摘要应先显示最后一次用量总计再显示累计用量总计")]
@@ -227,7 +227,7 @@ public sealed class ChatViewModelTests
         message.AppendUsageDetails(new UsageDetails { TotalTokenCount = 100 });
         message.AppendUsageDetails(new UsageDetails { TotalTokenCount = 40 });
 
-        StringAssert.StartsWith(viewModel.UsageSummaryText, $"{Lang.Format(Lang.Current.UsageCurrent, 40)} {Lang.Format(Lang.Current.UsageTotal, 140)}");
+        StringAssert.StartsWith(viewModel.UsageSummaryText, $"{Lang.Format(Lang.Current.Chat.Usage.Current, 40)} {Lang.Format(Lang.Current.Chat.Usage.Total, 140)}");
     }
 
     [TestMethod(DisplayName = "复制正文和整条消息应使用不同内容")]
@@ -313,7 +313,7 @@ public sealed class ChatViewModelTests
         Assert.AreEqual(("Generated title", currentTitle, currentTitle),
             (originalSession.Title, manager.SelectedSession.Title, viewModel.EditedSessionTitle));
         Assert.AreEqual(PrismCodingAgent.CodingShell.Localizations.Lang.Format(
-                PrismCodingAgent.CodingShell.Localizations.Lang.Current.SessionTitleUpdated, "Generated title"),
+                PrismCodingAgent.CodingShell.Localizations.Lang.Current.Session.TitleUpdated, "Generated title"),
             originalSession.Entries.OfType<CopilotChatNotice>().Single().Content);
         Assert.AreEqual(0, manager.SelectedSession.Entries.OfType<CopilotChatNotice>().Count());
     }
@@ -353,7 +353,7 @@ public sealed class ChatViewModelTests
 
         await ((SimpleAsyncCommand)viewModel.GenerateSessionTitleCommand).ExecuteAsync();
 
-        Assert.AreEqual(Lang.Format(Lang.Current.TitleGenerationFailed, "Title service unavailable"), viewModel.StatusText);
+        Assert.AreEqual(Lang.Format(Lang.Current.Session.TitleGenerationFailed, "Title service unavailable"), viewModel.StatusText);
     }
 
     [TestMethod(DisplayName = "切换会话后旧消息集合不应继续更新当前界面")]
@@ -768,7 +768,7 @@ public sealed class ChatViewModelTests
         viewModel.StopCommand.Execute(null);
         await runner.Canceled.Task;
         await application.StopAndWaitAsync();
-        await WaitUntilAsync(() => viewModel.Messages[^1].Content == Lang.Current.RunStopped);
+        await WaitUntilAsync(() => viewModel.Messages[^1].Content == Lang.Current.Chat.Stopped);
 
         Assert.IsTrue(runner.CancellationToken.IsCancellationRequested);
         Assert.AreEqual(CopilotChatNoticeLevel.Information, ((NoticeItemViewModel)viewModel.Messages[^1]).Notice.Level);
@@ -847,7 +847,7 @@ public sealed class ChatViewModelTests
 
         releaseCompression.TrySetResult();
         await WaitUntilAsync(() => compressionMessage.Content.Contains(summaryText, StringComparison.Ordinal));
-        await WaitUntilAsync(() => viewModel.Messages[^1].Content == Lang.Current.Compacted);
+        await WaitUntilAsync(() => viewModel.Messages[^1].Content == Lang.Current.Chat.Compression.Completed);
 
         Assert.IsTrue(agentSession.TryGetInMemoryChatHistory(out List<ChatMessage>? compressedMessages));
         Assert.IsTrue(compressedMessages.Any(message => message.Text.Contains(summaryText, StringComparison.Ordinal)));
@@ -891,7 +891,7 @@ public sealed class ChatViewModelTests
             await compressionStarted.Task.WaitAsync(TimeSpan.FromSeconds(5));
             Assert.IsTrue(viewModel.IsCompressing);
             Assert.AreEqual((false, false), (compress.CanExecute(null), stopLsp.CanExecute(null)));
-            Assert.AreEqual((string)Lang.Current.Compacting, viewModel.StatusText);
+            Assert.AreEqual((string)Lang.Current.Chat.Compression.InProgress, viewModel.StatusText);
         }
         finally
         {
@@ -900,7 +900,7 @@ public sealed class ChatViewModelTests
         }
 
         Assert.AreEqual((true, true), (compress.CanExecute(null), stopLsp.CanExecute(null)));
-        Assert.AreEqual(Lang.Format(Lang.Current.CompactFailed, error), viewModel.StatusText);
+        Assert.AreEqual(Lang.Format(Lang.Current.Chat.Compression.Failed, error), viewModel.StatusText);
     }
 
     [TestMethod(DisplayName = "应用工作路径命令应提交输入并刷新状态")]

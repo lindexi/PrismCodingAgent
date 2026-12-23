@@ -351,7 +351,7 @@ internal sealed class CodingWorkTaskController
         try
         {
             await AddNoticeAsync(_chatManager.SelectedSession,
-                new CopilotChatNotice(Lang.Current.HistoryOperationFailed, CopilotChatNoticeLevel.Error));
+                new CopilotChatNotice(Lang.Current.History.OperationFailed, CopilotChatNoticeLevel.Error));
         }
         catch (Exception exception)
         {
@@ -592,7 +592,7 @@ internal sealed class CodingWorkTaskController
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             runException = exception;
-            var notice = new CopilotChatNotice(Lang.Current.RunStopped);
+            var notice = new CopilotChatNotice(Lang.Current.Chat.Stopped);
             if (_userStoppedRunToken == cancellationToken)
             {
                 RegisterChatContinuation(notice, toolContext, chatRunner, assistantMessage);
@@ -605,7 +605,7 @@ internal sealed class CodingWorkTaskController
         {
             runException = exception;
             var notice = new CopilotChatNotice(
-                Localizations.Lang.Format(Lang.Current.RunFailed, exception.Message), CopilotChatNoticeLevel.Error);
+                Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message), CopilotChatNoticeLevel.Error);
             RegisterChatContinuation(notice, toolContext, chatRunner,
                 (chatRunner as CodingAgentChatRunner)?.FailedAssistantMessage);
             await session.AddEntryAsync(notice);
@@ -731,7 +731,7 @@ internal sealed class CodingWorkTaskController
                     case LoopConversationMode.Compress:
                         if (!await CompressConversationCoreAsync(chatRunner, operationCancellationTokenSource.Token))
                         {
-                            throw new InvalidOperationException(Lang.Current.LoopCompressionUnavailable);
+                            throw new InvalidOperationException(Lang.Current.Chat.Loop.CompressionUnavailable);
                         }
                         break;
                     case LoopConversationMode.Restart:
@@ -792,20 +792,20 @@ internal sealed class CodingWorkTaskController
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!await runner.TryCompactConversationAsync(session, compressionRequest, cancellationToken)) return false;
-            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.Compacted));
+            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.Chat.Compression.Completed));
             return true;
         }
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             operationException = exception;
-            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.CompactCancelled));
+            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.Chat.Compression.Cancelled));
             throw;
         }
         catch (Exception exception)
         {
             operationException = exception;
             await session.AddEntryAsync(new CopilotChatNotice(
-                Localizations.Lang.Format(Lang.Current.CompactFailed, exception.Message), CopilotChatNoticeLevel.Error));
+                Localizations.Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message), CopilotChatNoticeLevel.Error));
             await LogOperationFailureAsync(session, "压缩", "压缩失败", exception);
             throw;
         }

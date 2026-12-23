@@ -19,7 +19,7 @@
                                 </Grid>
                             </ToggleButton>
                         </Border>
-                        <TextBlock Margin="20,4,0,0" Text="{Binding PurposeValidationFailed, Source={x:Static localizations:Lang.Current}}" IsVisible="{Binding HasPurposeErrors}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
+                        <TextBlock Margin="20,4,0,0" Text="{Binding Settings.PurposeModels.ValidationFailed, Source={x:Static localizations:Lang.Current}}" IsVisible="{Binding HasPurposeErrors}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
                         <ContentPresenter Margin="20,12,0,0" Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" />
                     </StackPanel>
                 </ControlTemplate>
@@ -83,18 +83,18 @@
         <Border Grid.Row="0" Classes="SettingsHeader" Padding="32,24,32,16">
             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="20" HorizontalAlignment="Stretch">
                 <Button Classes="SettingsBack"
-                        Content="{Binding BackArrowText, Source={x:Static localizations:Lang.Current}}"
-                        ToolTip.Tip="{Binding BackToChatText, Source={x:Static localizations:Lang.Current}}"
+                        Content="{Binding Settings.BackToChat, Source={x:Static localizations:Lang.Current}}"
+                        ToolTip.Tip="{Binding History.BackToChat, Source={x:Static localizations:Lang.Current}}"
                         Command="{Binding BackCommand}"
                         HorizontalAlignment="Left"
                         VerticalAlignment="Center" />
                 <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding SettingsNavigationText, Source={x:Static localizations:Lang.Current}}" Classes="SettingsPageTitle" />
-                    <TextBlock Text="{Binding SettingsSubtitle, Source={x:Static localizations:Lang.Current}}" Classes="Subtitle" />
+                    <TextBlock Text="{Binding Settings.Navigation, Source={x:Static localizations:Lang.Current}}" Classes="SettingsPageTitle" />
+                    <TextBlock Text="{Binding Settings.Subtitle, Source={x:Static localizations:Lang.Current}}" Classes="Subtitle" />
                 </StackPanel>
                 <Button Grid.Column="2"
                         Classes="Primary accent SaveSettings"
-                        Content="{Binding SaveChangesText, Source={x:Static localizations:Lang.Current}}"
+                        Content="{Binding Settings.SaveChanges, Source={x:Static localizations:Lang.Current}}"
                         Command="{Binding SaveCommand}"
                         IsEnabled="{Binding !IsBusy}"
                         HorizontalAlignment="Right"
@@ -108,23 +108,23 @@
                         HorizontalAlignment="Stretch">
                 <Border Classes="SettingsCard" Padding="24">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="{Binding LanguageText, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                        <TextBlock Text="{Binding Settings.Language, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                         <ComboBox x:Name="LanguageSelector" ItemsSource="{Binding LanguageTags}" SelectedItem="{Binding LanguageTag, Mode=TwoWay}" />
-                        <TextBlock Text="{Binding LanguageHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Settings.LanguageHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border Classes="SettingsCard" Padding="24">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="{Binding GitHubTokenText, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                        <TextBlock Text="{Binding Settings.Credentials.GitHubToken, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                         <views:SecretInput x:Name="GitHubTokenInput" Text="{Binding GitHubToken, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding GitHubTokenHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Settings.Credentials.GitHubTokenHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border Classes="SettingsCard" Padding="24">
                     <StackPanel Spacing="12">
-                        <TextBlock Text="{Binding DeepSeekApiKeyText, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                        <TextBlock Text="{Binding Settings.Credentials.DeepSeekApiKey, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                         <views:SecretInput x:Name="DeepSeekApiKeyInput" Text="{Binding DeepSeekApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        <TextBlock Text="{Binding DeepSeekApiKeyHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Settings.Credentials.DeepSeekApiKeyHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
                     </StackPanel>
                 </Border>
                 <Border Classes="SettingsIntro" Padding="18" IsVisible="False">
@@ -137,17 +137,17 @@
                                        VerticalAlignment="Center" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding WorkspaceConfiguration, Source={x:Static localizations:Lang.Current}}" Classes="Eyebrow" />
-                            <TextBlock Text="{Binding WorkspaceConfigurationDescription, Source={x:Static localizations:Lang.Current}}"
+                            <TextBlock Text="{Binding Settings.Workspace.Title, Source={x:Static localizations:Lang.Current}}" Classes="Eyebrow" />
+                            <TextBlock Text="{Binding Settings.Workspace.Description, Source={x:Static localizations:Lang.Current}}"
                                        FontSize="15"
                                        FontWeight="SemiBold"
                                        Foreground="#22313F" />
-                            <TextBlock Text="{Binding WorkspaceConfigurationHint, Source={x:Static localizations:Lang.Current}}"
+                            <TextBlock Text="{Binding Settings.Workspace.Hint, Source={x:Static localizations:Lang.Current}}"
                                        Classes="SettingsHint"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                         <Border Grid.Column="2" Classes="SectionTag" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding ReloadRequired, Source={x:Static localizations:Lang.Current}}"
+                            <TextBlock Text="{Binding Settings.ReloadRequired, Source={x:Static localizations:Lang.Current}}"
                                        FontSize="11"
                                        FontWeight="SemiBold"
                                        Foreground="{StaticResource PrimaryDarkBrush}" />
@@ -158,11 +158,11 @@
                 <Border Classes="SettingsCard" Padding="24">
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="16">
                         <StackPanel Spacing="6">
-                            <TextBlock Text="{Binding McpHttpAddress, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                            <TextBlock Text="{Binding Mcp.HttpAddress, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                             <TextBox Text="{Binding McpHttpUrl, Mode=OneWay}" IsReadOnly="True" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">
-                            <TextBlock Text="{Binding McpIpcService, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                            <TextBlock Text="{Binding Mcp.IpcService, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                             <TextBox Text="{Binding McpIpcServiceName, Mode=OneWay}" IsReadOnly="True" />
                         </StackPanel>
                     </Grid>
@@ -180,15 +180,15 @@
                                            VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3">
-                                <TextBlock Text="{Binding SandboxTitle, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
-                                <TextBlock Text="{Binding SandboxDescription, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Sandbox.Title, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                                <TextBlock Text="{Binding Settings.Sandbox.Description, Source={x:Static localizations:Lang.Current}}"
                                            Classes="Subtitle"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="2"
                                           IsChecked="{Binding IsWindowsSandboxEnabled}"
-                                          OnContent="{Binding NetworkProxyEnabledText, Source={x:Static localizations:Lang.Current}}"
-                                          OffContent="{Binding NetworkProxyDisabledText, Source={x:Static localizations:Lang.Current}}"
+                                          OnContent="{Binding Settings.Proxy.Enabled, Source={x:Static localizations:Lang.Current}}"
+                                          OffContent="{Binding Settings.Proxy.Disabled, Source={x:Static localizations:Lang.Current}}"
                                           VerticalAlignment="Center" />
                         </Grid>
 
@@ -198,7 +198,7 @@
                                            FontWeight="Bold"
                                            Foreground="{StaticResource SandboxAccentBrush}" />
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding SandboxTrustHint, Source={x:Static localizations:Lang.Current}}"
+                                           Text="{Binding Settings.Sandbox.TrustHint, Source={x:Static localizations:Lang.Current}}"
                                            TextWrapping="Wrap"
                                            Foreground="{StaticResource SandboxTextBrush}" />
                             </Grid>
@@ -206,22 +206,22 @@
 
                         <Grid ColumnDefinitions="*,*" ColumnSpacing="16" IsEnabled="{Binding IsWindowsSandboxEnabled}">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding SandboxToolPath, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
+                                <TextBlock Text="{Binding Settings.Sandbox.ToolPath, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
                                 <TextBox Classes="Rounded SettingsInput"
                                          Text="{Binding WindowsSandboxToolPath}"
                                          PlaceholderText="C:\Tools\WinRemoteShell.exe" />
-                                <TextBlock Text="{Binding SandboxToolHint, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Sandbox.ToolHint, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsHint"
                                            TextWrapping="Wrap" />
                             </StackPanel>
 
                             <StackPanel Grid.Column="1" Spacing="6">
-                                <TextBlock Text="{Binding SandboxAddress, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
+                                <TextBlock Text="{Binding Settings.Sandbox.Address, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
                                 <TextBox Classes="Rounded SettingsInput"
                                          Text="{Binding WindowsSandboxServerAddress}"
                                          PlaceholderText="127.0.0.1:12399"
                                          LostFocus="OnWindowsSandboxServerAddressLostFocus" />
-                                <TextBlock Text="{Binding SandboxAddressHint, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Sandbox.AddressHint, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsHint"
                                            TextWrapping="Wrap" />
                                 <Grid ColumnDefinitions="Auto,*"
@@ -259,34 +259,34 @@
                                            VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3">
-                                <TextBlock Text="{Binding NetworkProxySettingsTitle, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Proxy.Title, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsSectionTitle" />
-                                <TextBlock Text="{Binding NetworkProxySettingsDescription, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Proxy.Description, Source={x:Static localizations:Lang.Current}}"
                                            Classes="Subtitle"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="2"
                                           IsChecked="{Binding IsNetworkProxyEnabled}"
-                                          OnContent="{Binding NetworkProxyEnabledText, Source={x:Static localizations:Lang.Current}}"
-                                          OffContent="{Binding NetworkProxyDisabledText, Source={x:Static localizations:Lang.Current}}"
+                                          OnContent="{Binding Settings.Proxy.Enabled, Source={x:Static localizations:Lang.Current}}"
+                                          OffContent="{Binding Settings.Proxy.Disabled, Source={x:Static localizations:Lang.Current}}"
                                           VerticalAlignment="Center" />
                         </Grid>
 
                         <StackPanel Spacing="14" IsEnabled="{Binding IsNetworkProxyEnabled}">
                             <StackPanel Spacing="6">
-                                <TextBlock Text="{Binding NetworkProxyAddressLabel, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
+                                <TextBlock Text="{Binding Settings.Proxy.AddressLabel, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
                                 <TextBox Classes="Rounded SettingsInput"
                                          Text="{Binding NetworkProxyAddress}"
-                                         PlaceholderText="{Binding NetworkProxyAddressPlaceholder, Source={x:Static localizations:Lang.Current}}" />
-                                <TextBlock Text="{Binding NetworkProxyAddressHint, Source={x:Static localizations:Lang.Current}}"
+                                         PlaceholderText="{Binding Settings.Proxy.AddressPlaceholder, Source={x:Static localizations:Lang.Current}}" />
+                                <TextBlock Text="{Binding Settings.Proxy.AddressHint, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsHint"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                             <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
                                 <CheckBox IsChecked="{Binding BypassProxyOnLocal}"
-                                          Content="{Binding BypassProxyOnLocalText, Source={x:Static localizations:Lang.Current}}" />
+                                          Content="{Binding Settings.Proxy.BypassLocal, Source={x:Static localizations:Lang.Current}}" />
                                 <TextBlock Grid.Column="1"
-                                           Text="{Binding BypassProxyOnLocalHint, Source={x:Static localizations:Lang.Current}}"
+                                           Text="{Binding Settings.Proxy.BypassLocalHint, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsHint"
                                            TextWrapping="Wrap"
                                            VerticalAlignment="Center" />
@@ -307,9 +307,9 @@
                                            VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3">
-                                <TextBlock Text="{Binding LanguageServerSettingsTitle, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding LanguageServer.Title, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsSectionTitle" />
-                                <TextBlock Text="{Binding LanguageServerSettingsDescription, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding LanguageServer.Description, Source={x:Static localizations:Lang.Current}}"
                                            Classes="Subtitle"
                                            TextWrapping="Wrap" />
                             </StackPanel>
@@ -318,15 +318,15 @@
                                         Spacing="8"
                                         VerticalAlignment="Center">
                                 <Button Classes="Primary accent"
-                                        Content="{Binding InstallOrUpdateLanguageServerText, Source={x:Static localizations:Lang.Current}}"
+                                        Content="{Binding LanguageServer.InstallOrUpdate, Source={x:Static localizations:Lang.Current}}"
                                         Click="OnInstallOrUpdateLanguageServerClick" />
-                                <Button Content="{Binding CopyLanguageServerInstallCommandText, Source={x:Static localizations:Lang.Current}}"
-                                        ToolTip.Tip="{Binding CopyLanguageServerInstallCommandToolTip, Source={x:Static localizations:Lang.Current}}"
+                                <Button Content="{Binding LanguageServer.CopyInstallCommand, Source={x:Static localizations:Lang.Current}}"
+                                        ToolTip.Tip="{Binding LanguageServer.CopyInstallCommandToolTip, Source={x:Static localizations:Lang.Current}}"
                                         Click="OnCopyLanguageServerInstallCommandClick" />
                             </StackPanel>
                         </Grid>
 
-                        <TextBlock Text="{Binding LanguageServerInstallHint, Source={x:Static localizations:Lang.Current}}"
+                        <TextBlock Text="{Binding LanguageServer.InstallHint, Source={x:Static localizations:Lang.Current}}"
                                    Classes="SettingsHint"
                                    TextWrapping="Wrap" />
                     </StackPanel>
@@ -335,12 +335,12 @@
                 <Border Classes="SettingsCard" Padding="24">
                     <Grid ColumnDefinitions="*,Auto" ColumnSpacing="14">
                         <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Classes="SettingsSectionTitle"
-                                   Text="{Binding AutomaticSessionTitleText, Source={x:Static localizations:Lang.Current}}" />
+                                   Text="{Binding Chat.Settings.AutomaticSessionTitle, Source={x:Static localizations:Lang.Current}}" />
                         <ToggleSwitch x:Name="AutomaticSessionTitleToggle" Grid.Column="1" VerticalAlignment="Center"
-                                      AutomationProperties.Name="{Binding AutomaticSessionTitleText, Source={x:Static localizations:Lang.Current}}"
+                                      AutomationProperties.Name="{Binding Chat.Settings.AutomaticSessionTitle, Source={x:Static localizations:Lang.Current}}"
                                       IsChecked="{Binding ShellSettings.IsAutomaticSessionTitleEnabled, Mode=TwoWay}"
-                                      OnContent="{Binding NetworkProxyEnabledText, Source={x:Static localizations:Lang.Current}}"
-                                      OffContent="{Binding NetworkProxyDisabledText, Source={x:Static localizations:Lang.Current}}" />
+                                      OnContent="{Binding Settings.Proxy.Enabled, Source={x:Static localizations:Lang.Current}}"
+                                      OffContent="{Binding Settings.Proxy.Disabled, Source={x:Static localizations:Lang.Current}}" />
                     </Grid>
                 </Border>
 
@@ -356,24 +356,24 @@
                                            VerticalAlignment="Center" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="3">
-                                <TextBlock Text="{Binding InstructionsTitle, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
-                                <TextBlock Text="{Binding InstructionsDescription, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Settings.Instructions.Title, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                                <TextBlock Text="{Binding Settings.Instructions.Description, Source={x:Static localizations:Lang.Current}}"
                                            Classes="Subtitle"
                                            TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="2"
                                           IsChecked="{Binding IsCopilotInstructionsEnabled}"
-                                          OnContent="{Binding NetworkProxyEnabledText, Source={x:Static localizations:Lang.Current}}"
-                                          OffContent="{Binding NetworkProxyDisabledText, Source={x:Static localizations:Lang.Current}}"
+                                          OnContent="{Binding Settings.Proxy.Enabled, Source={x:Static localizations:Lang.Current}}"
+                                          OffContent="{Binding Settings.Proxy.Disabled, Source={x:Static localizations:Lang.Current}}"
                                           VerticalAlignment="Center" />
                         </Grid>
 
                         <StackPanel Spacing="6" IsEnabled="{Binding IsCopilotInstructionsEnabled}">
-                            <TextBlock Text="{Binding InstructionsPath, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
+                            <TextBlock Text="{Binding Settings.Instructions.Path, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" />
                             <TextBox Classes="Rounded SettingsInput"
                                      Text="{Binding CopilotInstructionsPath}"
-                                     PlaceholderText="{Binding InstructionsPlaceholder, Source={x:Static localizations:Lang.Current}}" />
-                            <TextBlock Text="{Binding InstructionsHint, Source={x:Static localizations:Lang.Current}}"
+                                     PlaceholderText="{Binding Settings.Instructions.Placeholder, Source={x:Static localizations:Lang.Current}}" />
+                            <TextBlock Text="{Binding Settings.Instructions.Hint, Source={x:Static localizations:Lang.Current}}"
                                        Classes="SettingsHint"
                                        TextWrapping="Wrap" />
                         </StackPanel>
@@ -382,13 +382,13 @@
 
                 <Border Classes="SettingsCard" Padding="24">
                     <StackPanel Spacing="16">
-                        <TextBlock x:Name="ModelConfigurationHeading" Text="{Binding ModelConfigurationTitle, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                        <TextBlock x:Name="ModelConfigurationHeading" Text="{Binding Settings.Models.Title, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
                         <Grid ColumnDefinitions="64,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
                             <Border x:Name="PrimaryModelFields" Grid.Column="1" />
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock x:Name="PrimaryModelLabel" Text="{Binding DefaultModelLabel, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" TextWrapping="Wrap" />
+                                <TextBlock x:Name="PrimaryModelLabel" Text="{Binding Settings.Models.DefaultLabel, Source={x:Static localizations:Lang.Current}}" Classes="SettingsLabel" TextWrapping="Wrap" />
                             </StackPanel>
-                            <TextBlock x:Name="PrimaryModelHint" Grid.Row="1" Grid.Column="1" Text="{Binding DefaultModelHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
+                            <TextBlock x:Name="PrimaryModelHint" Grid.Row="1" Grid.Column="1" Text="{Binding Settings.Models.DefaultHint, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" TextWrapping="Wrap" />
                             <TextBox x:Name="PrimaryModelInput" Grid.Column="1" HorizontalAlignment="Left" Width="{Binding #PrimaryModelFields.Bounds.Width}" MaxWidth="300" VerticalAlignment="Center"
                                      Text="{Binding PrimaryModel, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                      AutomationProperties.LabeledBy="{Binding #PrimaryModelLabel}"
@@ -396,7 +396,7 @@
                         </Grid>
                         <Expander x:Name="PurposeModelsExpander" Classes="PurposeSection" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                             <Expander.Header>
-                                <TextBlock x:Name="PurposeModelsHeading" FontWeight="SemiBold" Text="{Binding PurposeModelsTitle, Source={x:Static localizations:Lang.Current}}" />
+                                <TextBlock x:Name="PurposeModelsHeading" FontWeight="SemiBold" Text="{Binding Settings.PurposeModels.Title, Source={x:Static localizations:Lang.Current}}" />
                             </Expander.Header>
                             <StackPanel Spacing="8">
                                 <ItemsControl x:Name="PurposeModelsList" DataContextChanged="OnPurposeListDataContextChanged" Width="{Binding $parent[StackPanel].Bounds.Width}" MaxWidth="776" HorizontalAlignment="Left" SizeChanged="OnPurposeListSizeChanged">
@@ -410,12 +410,12 @@
                                                     <TextBlock Text="{Binding DisplayName, StringFormat='{}{0}:'}" IsVisible="{Binding IsBuiltIn}" HorizontalAlignment="Right" VerticalAlignment="Center" TextWrapping="NoWrap" />
                                                     <TextBox Grid.Column="0" Height="36" VerticalContentAlignment="Center" ToolTip.Tip="{Binding PurposeKey}" TextWrapping="NoWrap" ScrollViewer.HorizontalScrollBarVisibility="Hidden" Classes="Rounded SettingsInput" Classes.PurposeError="{Binding PurposeError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" IsVisible="{Binding CanEditPurpose}"
                                                              Text="{Binding PurposeKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                             PlaceholderText="{Binding PurposeKeyHint, Source={x:Static localizations:Lang.Current}}"
-                                                             AutomationProperties.Name="{Binding PurposeKeyLabel, Source={x:Static localizations:Lang.Current}}" />
+                                                             PlaceholderText="{Binding Settings.PurposeModels.KeyHint, Source={x:Static localizations:Lang.Current}}"
+                                                             AutomationProperties.Name="{Binding Settings.PurposeModels.KeyLabel, Source={x:Static localizations:Lang.Current}}" />
                                                     <Grid Grid.Column="2" ColumnDefinitions="*,8,88">
                                                         <ComboBox x:Name="PurposeModelSelector" Classes="PurposeSelector" Classes.PurposeError="{Binding ModelError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" ToolTip.Tip="{Binding SelectedModel.DisplayName}" ItemsSource="{Binding ModelOptions}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}"
                                                                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" MinWidth="0"
-                                                                  AutomationProperties.Name="{Binding PurposeModelLabel, Source={x:Static localizations:Lang.Current}}">
+                                                                  AutomationProperties.Name="{Binding Settings.PurposeModels.ModelLabel, Source={x:Static localizations:Lang.Current}}">
                                                             <ComboBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:PurposeModelOptionViewModel">
                                                                     <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding DisplayName}" />
@@ -425,8 +425,8 @@
                                                         <ComboBox x:Name="PurposeReasoningEffortSelector" Grid.Column="2" Classes="PurposeSelector"
                                                                   HorizontalAlignment="Stretch" MinWidth="0" Padding="8,0"
                                                                   ItemsSource="{Binding ReasoningEffortOptions}" SelectedItem="{Binding SelectedReasoningEffort, Mode=TwoWay}"
-                                                                  AutomationProperties.Name="{Binding ReasoningEffortText, Source={x:Static localizations:Lang.Current}}"
-                                                                  ToolTip.Tip="{Binding ReasoningEffortToolTip, Source={x:Static localizations:Lang.Current}}">
+                                                                  AutomationProperties.Name="{Binding Chat.ReasoningEffort.Label, Source={x:Static localizations:Lang.Current}}"
+                                                                  ToolTip.Tip="{Binding Chat.ReasoningEffort.ToolTip, Source={x:Static localizations:Lang.Current}}">
                                                             <ComboBox.ItemTemplate>
                                                                 <DataTemplate x:DataType="vm:ReasoningEffortOptionViewModel">
                                                                     <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis" />
@@ -437,7 +437,7 @@
                                                     <TextBlock Grid.Row="1" Text="{Binding PurposeError}" IsVisible="{Binding PurposeError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
                                                     <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding ModelError}" IsVisible="{Binding ModelError, Converter={x:Static converters:StringConverters.IsNotNullOrEmpty}}" Foreground="{StaticResource ErrorBrush}" TextWrapping="Wrap" />
                                                     <Button Grid.Column="3" HorizontalAlignment="Left" Classes="PurposeAction" Foreground="{StaticResource ErrorBrush}" VerticalAlignment="Center" Margin="8,0,0,0" Padding="4" IsVisible="{Binding CanRemove}"
-                                                            Content="{Binding PurposeRemove, Source={x:Static localizations:Lang.Current}}"
+                                                            Content="{Binding Settings.PurposeModels.Remove, Source={x:Static localizations:Lang.Current}}"
                                                             Command="{Binding $parent[views:SettingsView].((vm:SettingsViewModel)DataContext).RemovePurposeModelCommand}" CommandParameter="{Binding}" />
                                                     <TextBlock Grid.Column="1" Text="：" VerticalAlignment="Center" IsVisible="False" />
                                                 </Grid>
@@ -445,7 +445,7 @@
                                         </DataTemplate>
                                     </ItemsControl.ItemTemplate>
                                 </ItemsControl>
-                                <Button x:Name="AddPurposeModelButton" Classes="PurposeAction" Margin="0,4,0,0" Padding="0,4" HorizontalAlignment="Left" Content="{Binding PurposeAdd, Source={x:Static localizations:Lang.Current}}" Command="{Binding AddPurposeModelCommand}" />
+                                <Button x:Name="AddPurposeModelButton" Classes="PurposeAction" Margin="0,4,0,0" Padding="0,4" HorizontalAlignment="Left" Content="{Binding Settings.PurposeModels.Add, Source={x:Static localizations:Lang.Current}}" Command="{Binding AddPurposeModelCommand}" />
                             </StackPanel>
                         </Expander>
                         <StackPanel Spacing="24">
@@ -460,8 +460,8 @@
                 <Border Classes="SettingsCard" Padding="24" x:Name="CpaQuotaSettings">
                     <StackPanel Spacing="16">
                         <Grid ColumnDefinitions="*,Auto">
-                            <TextBlock Text="{Binding QuotaTitle, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
-                            <Button Grid.Column="1" Classes="Secondary" Content="{Binding QuotaAdd, Source={x:Static localizations:Lang.Current}}" Command="{Binding Quotas.AddServiceCommand}" />
+                            <TextBlock Text="{Binding Settings.Quota.Title, Source={x:Static localizations:Lang.Current}}" Classes="SettingsSectionTitle" />
+                            <Button Grid.Column="1" Classes="Secondary" Content="{Binding Settings.Quota.Add, Source={x:Static localizations:Lang.Current}}" Command="{Binding Quotas.AddServiceCommand}" />
                         </Grid>
                         <ItemsControl ItemsSource="{Binding Quotas.Services}">
                             <ItemsControl.ItemTemplate>
@@ -470,7 +470,7 @@
                                         <StackPanel Spacing="10">
                                             <Grid ColumnDefinitions="*,Auto">
                                                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" VerticalAlignment="Center" />
-                                                <Button Grid.Column="1" Width="32" MinWidth="32" Height="32" MinHeight="32" Padding="0" Background="Transparent" BorderThickness="0" ToolTip.Tip="{Binding QuotaRemove, Source={x:Static localizations:Lang.Current}}"
+                                                <Button Grid.Column="1" Width="32" MinWidth="32" Height="32" MinHeight="32" Padding="0" Background="Transparent" BorderThickness="0" ToolTip.Tip="{Binding Settings.Quota.Remove, Source={x:Static localizations:Lang.Current}}"
                                                     Command="{Binding $parent[views:SettingsView].((vm:SettingsViewModel)DataContext).Quotas.RemoveServiceCommand}" CommandParameter="{Binding}">
                                                     <Button.Template>
                                                         <ControlTemplate>
@@ -482,25 +482,25 @@
                                                 </Button>
                                             </Grid>
                                             <Grid ColumnDefinitions="160,*" ColumnSpacing="12">
-                                                <TextBlock Text="{Binding QuotaAddress, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Settings.Quota.Address, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
                                                 <TextBox Grid.Column="1" Classes="Rounded" Text="{Binding Address}" PlaceholderText="https://example.com" />
                                             </Grid>
                                             <Grid ColumnDefinitions="160,*" ColumnSpacing="12">
-                                                <TextBlock Text="{Binding QuotaKey, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Settings.Quota.Key, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
                                                 <views:SecretInput Grid.Column="1" Classes="Rounded" Text="{Binding ManagementKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                                             </Grid>
                                             <Grid ColumnDefinitions="160,*" ColumnSpacing="12">
-                                                <TextBlock Text="{Binding QuotaName, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding Settings.Quota.Name, Source={x:Static localizations:Lang.Current}}" VerticalAlignment="Center" />
                                                 <TextBox Grid.Column="1" Classes="Rounded" Text="{Binding Name}" />
                                             </Grid>
                                             <Grid ColumnDefinitions="*,Auto">
-                                                <CheckBox Content="{Binding QuotaPrimary, Source={x:Static localizations:Lang.Current}}" IsChecked="{Binding IsPrimary}" />
-                                                <Button Grid.Column="1" Classes="Secondary" Content="{Binding QuotaRefresh, Source={x:Static localizations:Lang.Current}}" Command="{Binding RefreshCommand}" />
+                                                <CheckBox Content="{Binding Settings.Quota.Primary, Source={x:Static localizations:Lang.Current}}" IsChecked="{Binding IsPrimary}" />
+                                                <Button Grid.Column="1" Classes="Secondary" Content="{Binding Quota.Refresh, Source={x:Static localizations:Lang.Current}}" Command="{Binding RefreshCommand}" />
                                             </Grid>
                                             <TextBlock Text="{Binding DetailText}" IsVisible="{Binding HasResults}" TextWrapping="Wrap" />
                                             <TextBlock Text="{Binding Status}" IsVisible="{Binding HasStatus}" TextWrapping="Wrap" />
                                             <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,-4,0,0" IsVisible="{Binding HasResults}">
-                                                <TextBlock Text="{Binding QuotaObserved, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" />
+                                                <TextBlock Text="{Binding Quota.Observed, Source={x:Static localizations:Lang.Current}}" Classes="SettingsHint" />
                                                 <TextBlock Text="{Binding ObservedText}" Classes="SettingsHint" />
                                             </StackPanel>
                                         </StackPanel>

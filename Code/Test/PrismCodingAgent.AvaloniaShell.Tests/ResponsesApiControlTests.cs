@@ -86,7 +86,7 @@ public sealed class ResponsesApiControlTests
         var settings = new ChatSettingsView { DataContext = viewModel };
         var toggle = settings.FindControl<ToggleSwitch>("ChatResponsesApiToggle")!;
 
-        Assert.AreEqual(Lang.Current.ResponsesApiText, AutomationProperties.GetName(toggle));
+        Assert.AreEqual(Lang.Current.Chat.Settings.ResponsesApi, AutomationProperties.GetName(toggle));
     }
 
     [TestMethod]

@@ -30,7 +30,7 @@ public sealed class ShellArchiveScreenshotTests
         session.Click(more);
         var menu = (MenuFlyout)more.Flyout!;
         var archive = menu.Items.OfType<MenuItem>()
-            .Single(item => Equals(item.Header, Lang.Current.ArchiveWorkTaskText));
+            .Single(item => Equals(item.Header, Lang.Current.WorkTask.Archive));
         session.Capture("task-archive-menu");
         Assert.IsTrue(archive.IsEffectivelyEnabled);
         session.Window.KeyPressQwerty(PhysicalKey.Home, RawInputModifiers.None);
@@ -63,7 +63,7 @@ public sealed class ShellArchiveScreenshotTests
             .Any(block => block.IsEffectivelyVisible && block.Text == original.DisplayName));
 
         TextBox search = session.Window.GetVisualDescendants().OfType<TextBox>()
-            .Single(box => box.PlaceholderText == Lang.Current.WorkTaskSearchText);
+            .Single(box => box.PlaceholderText == Lang.Current.WorkTask.Search);
         int VisibleSearchResults() => session.Window.GetVisualDescendants().OfType<Button>()
             .Count(button => button.Classes.Contains("TaskSelect") && button.IsEffectivelyVisible);
         session.Click(search);
@@ -88,7 +88,7 @@ public sealed class ShellArchiveScreenshotTests
         Assert.AreEqual(1, archiveList.ItemCount);
 
         session.Click(archiveView.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, Lang.Current.RestoreWorkTaskText)));
+            .Single(button => Equals(button.Content, Lang.Current.WorkTask.Restore)));
         using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
         {
             while (archiveList.ItemCount != 0)

@@ -48,15 +48,15 @@ public sealed class FinalProjectionScreenshotTests
                 Dispatcher.UIThread.RunJobs();
                 window.UpdateLayout();
                 var actions = menu.Items.OfType<MenuItem>().ToArray();
-                var copyBody = actions.Single(action => Equals(action.Header, Lang.Current.CopyBody));
-                var copyMessage = actions.Single(action => Equals(action.Header, Lang.Current.CopyMessage));
+                var copyBody = actions.Single(action => Equals(action.Header, Lang.Current.Chat.Message.CopyBody));
+                var copyMessage = actions.Single(action => Equals(action.Header, Lang.Current.Chat.Message.CopyMessage));
                 Assert.AreSame(projections[index], copyBody.CommandParameter);
                 Assert.AreSame(projections[index], copyMessage.CommandParameter);
                 if (projections[index].IsAssistantMessage)
                 {
-                    var createSession = actions.Single(action => Equals(action.Header, Lang.Current.CreateSessionFromHere));
+                    var createSession = actions.Single(action => Equals(action.Header, Lang.Current.Chat.Message.CreateSessionFromHere));
                     Assert.AreSame(projections[index].CreateSessionFromSnapshotCommand, createSession.Command);
-                    Assert.AreEqual(Lang.Current.SpeakPlainly, actions[Array.IndexOf(actions, createSession) + 1].Header);
+                    Assert.AreEqual(Lang.Current.Chat.SpeakPlainly.Action, actions[Array.IndexOf(actions, createSession) + 1].Header);
                 }
                 var root = menu;
                 CaptureControl(root, $"0{index + 2}-production-{(index == 0 ? "user" : "assistant")}-complete-copy-menu-rendering-not-click");

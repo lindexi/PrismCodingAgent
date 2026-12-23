@@ -103,7 +103,7 @@ public sealed class MainWindowClosingTests
         var window = new CodingShell.MainWindow { DataContext = model };
         window.Show();
         window.Close();
-        Assert.AreEqual(Lang.Current.ExitConfirmText, window.FindControl<Button>("ConfirmExitButton")!.Content);
+        Assert.AreEqual(Lang.Current.ExitConfirmation.Confirm, window.FindControl<Button>("ConfirmExitButton")!.Content);
         Confirm(window);
     }
 

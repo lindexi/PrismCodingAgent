@@ -29,7 +29,7 @@ public sealed class HistoryInteractionTests
             MessageCount = 4,
         });
 
-        string expected = Lang.Current.SessionSubtitle.ToString("2026-09-30 15:10:42");
+        string expected = Lang.Current.Session.Subtitle.ToString("2026-09-30 15:10:42");
         Assert.AreEqual(expected, item.Subtitle);
     }
 
@@ -288,7 +288,7 @@ public sealed class HistoryInteractionTests
         store.Continue.TrySetResult();
         using var vm = CreateViewModel(store);
         await vm.LoadAsync();
-        Assert.AreEqual(Lang.Current.HistoryLoadFailed.ToString(), vm.ErrorMessage);
+        Assert.AreEqual(Lang.Current.History.LoadFailed.ToString(), vm.ErrorMessage);
         store.FailRead = false;
         await vm.LoadAsync();
         Assert.AreEqual((false, 2, 1), (vm.IsLoading, store.LoadCount,
@@ -333,7 +333,7 @@ public sealed class HistoryInteractionTests
         await vm.LoadAsync();
         Guid? selectedId = vm.SelectedSession?.SessionId;
         bool opened = await vm.OpenSessionAsync(vm.Sessions.Single(item => item.SessionId == store.Session.SessionId));
-        Assert.AreEqual((false, selectedId, Lang.Current.HistoryOperationFailed.ToString()),
+        Assert.AreEqual((false, selectedId, Lang.Current.History.OperationFailed.ToString()),
             (opened, vm.SelectedSession?.SessionId, vm.ErrorMessage));
     }
 

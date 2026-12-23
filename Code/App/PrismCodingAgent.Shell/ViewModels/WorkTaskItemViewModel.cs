@@ -66,7 +66,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     /// <summary>获取包含压缩阶段的任务活动状态。</summary>
     public bool IsWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
     /// <summary>获取任务当前状态文本。</summary>
-    public string StatusText => IsWorking ? Lang.Current.WorkingText : Lang.Current.IdleText;
+    public string StatusText => IsWorking ? Lang.Current.WorkTask.Working : Lang.Current.WorkTask.Idle;
     internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
 
     internal void Detach()

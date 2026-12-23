@@ -57,7 +57,7 @@ public sealed class WpfModelCatalogTests
             string request = await ReadRequestAsync(pending);
             StringAssert.StartsWith(request, "GET /v1/models HTTP/1.1");
             await WpfInput.WaitAsync(() => vm.IsBusy && !discover.IsEnabled && progress.IsVisible, "Loading feedback missing.");
-            Assert.AreEqual(Lang.Current.SetupCatalogLoading, status.Text);
+            Assert.AreEqual(Lang.Current.Setup.Catalog.Loading, status.Text);
             await screenshots.CaptureAsync("catalog-loading");
 
             await ReplaceAsync(endpoint, address + "/changed");
@@ -72,7 +72,7 @@ public sealed class WpfModelCatalogTests
                 StringAssert.StartsWith(await ReadRequestAsync(failure), "GET /v1/changed/models HTTP/1.1");
                 await RespondAsync(failure, "401 Unauthorized", "{\"error\":{\"message\":\"controlled failure\",\"type\":\"invalid_request_error\"}}");
             }
-            await WpfInput.WaitAsync(() => !vm.IsBusy && status.Text == Lang.Current.SetupCatalogFailed && discover.IsEnabled, "Failure feedback missing.");
+            await WpfInput.WaitAsync(() => !vm.IsBusy && status.Text == Lang.Current.Setup.Catalog.Failed && discover.IsEnabled, "Failure feedback missing.");
             Assert.IsEmpty(vm.Models);
             await screenshots.CaptureAsync("catalog-failed");
 
@@ -82,13 +82,13 @@ public sealed class WpfModelCatalogTests
                 await ReadRequestAsync(success);
                 await RespondAsync(success, "200 OK", "{\"object\":\"list\",\"data\":[{\"id\":\"local-catalog-model\",\"object\":\"model\",\"created\":0,\"owned_by\":\"local\"}]}");
             }
-            await WpfInput.WaitAsync(() => !vm.IsBusy && status.Text == Lang.Current.SetupCatalogReady && vm.Models.Count == 1, "Recovery feedback missing.");
+            await WpfInput.WaitAsync(() => !vm.IsBusy && status.Text == Lang.Current.Setup.Catalog.Ready && vm.Models.Count == 1, "Recovery feedback missing.");
             Assert.AreEqual("local-catalog-model", vm.Models.Single());
             await screenshots.CaptureAsync("catalog-recovered");
             var add = Descendants(catalog).OfType<Button>().Single(x => Equals(x.CommandParameter, "local-catalog-model"));
             add.BringIntoView();
             await WpfInput.ClickAsync(add);
-            await WpfInput.WaitAsync(() => status.Text == Lang.Current.SetupModelAdded && vm.Models.Count == 0, "Discovered model was not added.");
+            await WpfInput.WaitAsync(() => status.Text == Lang.Current.Setup.Models.Added && vm.Models.Count == 0, "Discovered model was not added.");
             Assert.IsTrue(((SettingsViewModel)settings.DataContext).Providers.Single().Models.Any(x => x.ModelId == "local-catalog-model"));
         }
         finally

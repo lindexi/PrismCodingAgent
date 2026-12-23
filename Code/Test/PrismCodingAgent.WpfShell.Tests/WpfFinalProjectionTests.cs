@@ -58,8 +58,8 @@ public sealed class WpfFinalProjectionTests
                 await screenshots.CaptureSurfaceAsync(menu, $"production-{(index == 0 ? "user" : "assistant")}-complete-copy-menu-rendering-not-click");
                 var projection = projections[index];
                 var items = menu.Items.OfType<MenuItem>().ToArray();
-                var copyBody = items.Single(item => Equals(item.Header, Lang.Current.CopyBody));
-                var copyMessage = items.Single(item => Equals(item.Header, Lang.Current.CopyMessage));
+                var copyBody = items.Single(item => Equals(item.Header, Lang.Current.Chat.Message.CopyBody));
+                var copyMessage = items.Single(item => Equals(item.Header, Lang.Current.Chat.Message.CopyMessage));
                 Assert.IsTrue(copyBody.IsEnabled);
                 Assert.AreEqual(projection.Content, copyBody.CommandParameter);
                 Assert.AreEqual(projection.FullContent, copyMessage.CommandParameter);

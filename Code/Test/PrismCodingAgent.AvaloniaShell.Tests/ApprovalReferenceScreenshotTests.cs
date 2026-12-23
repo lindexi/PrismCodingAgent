@@ -31,7 +31,7 @@ public sealed class ApprovalReferenceScreenshotTests
             window.Show();
             window.UpdateLayout();
             Assert.AreEqual(2, items.GetVisualDescendants().OfType<Button>().Count(button => button.IsEffectivelyVisible));
-            var reject = items.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, Lang.Current.RejectText));
+            var reject = items.GetVisualDescendants().OfType<Button>().Single(button => Equals(button.Content, Lang.Current.Chat.Tool.Reject));
             TestContext.WriteLine($"Reject effective background={reject.Background}; foreground={reject.Foreground}; border={reject.BorderBrush}; size={reject.Bounds.Size}");
             foreach (var presenter in reject.GetVisualDescendants().OfType<Avalonia.Controls.Presenters.ContentPresenter>())
                 TestContext.WriteLine($"Reject presenter background={presenter.Background}; border={presenter.BorderBrush}");

@@ -110,7 +110,7 @@ public sealed class ModelCatalogViewModelTests
     {
         using var model = new ModelCatalogViewModel(new ProviderSettingsViewModel { EndPoint = endpoint });
         await model.LoadAsync();
-        Assert.AreEqual(Lang.Current.SetupEndpointRequired, model.Status);
+        Assert.AreEqual(Lang.Current.Setup.Connection.EndpointRequired, model.Status);
     }
 
     [TestMethod]
@@ -120,7 +120,7 @@ public sealed class ModelCatalogViewModelTests
     {
         using var model = new ModelCatalogViewModel(new ProviderSettingsViewModel { EndPoint = endpoint });
         await model.LoadAsync();
-        Assert.AreEqual(Lang.Current.SetupInvalidEndpoint, model.Status);
+        Assert.AreEqual(Lang.Current.Setup.Connection.InvalidEndpoint, model.Status);
     }
 
     private sealed class CatalogClient(Task<OpenAIModelCatalogResult> result) : IOpenAIModelCatalogClient

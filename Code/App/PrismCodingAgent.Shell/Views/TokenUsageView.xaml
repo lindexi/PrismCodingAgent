@@ -6,14 +6,14 @@
     <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
         <Expander x:Name="UsagePanel" HorizontalContentAlignment="Stretch">
             <Expander.Header>
-                <TextBlock Text="{Binding TokenUsageTitle, Source={x:Static l:Lang.Current}}" FontSize="15" FontWeight="SemiBold" />
+                <TextBlock Text="{Binding TokenUsage.Title, Source={x:Static l:Lang.Current}}" FontSize="15" FontWeight="SemiBold" />
             </Expander.Header>
             <StackPanel Margin="0,12,0,0">
                 <DockPanel>
-                    <Button x:Name="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Content="{Binding RefreshHistoryText, Source={x:Static l:Lang.Current}}" />
+                    <Button x:Name="Refresh" DockPanel.Dock="Right" Margin="8,0,0,0" Content="{Binding History.Refresh, Source={x:Static l:Lang.Current}}" />
                     <Button x:Name="LoadMonth" DockPanel.Dock="Right" Padding="9" Visibility="Collapsed"
-                            ToolTip="{Binding TokenLoadMonth, Source={x:Static l:Lang.Current}}"
-                            AutomationProperties.Name="{Binding TokenLoadMonth, Source={x:Static l:Lang.Current}}">
+                            ToolTip="{Binding TokenUsage.LoadMonth, Source={x:Static l:Lang.Current}}"
+                            AutomationProperties.Name="{Binding TokenUsage.LoadMonth, Source={x:Static l:Lang.Current}}">
                         <Path Width="16" Height="16" Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                               Data="M4,3 H6 V1 H8 V3 H16 V1 H18 V3 H20 A2,2 0 0 1 22,5 V20 A2,2 0 0 1 20,22 H4 A2,2 0 0 1 2,20 V5 A2,2 0 0 1 4,3 Z M4,5 V8 H20 V5 Z M4,10 V20 H20 V10 Z M7,13 H10 V16 H7 Z" />
                     </Button>
@@ -35,10 +35,10 @@
                     <TextBlock x:Name="Summary" Margin="0,12" TextWrapping="Wrap" LineHeight="22" />
                     <ComboBox x:Name="ViewSelector" HorizontalAlignment="Left" MinWidth="144" />
                     <WrapPanel x:Name="Legend" Margin="0,12,0,0">
-                        <TextBlock Margin="0,0,12,0" Foreground="#5398DE" Text="{Binding TokenCachedInput, Source={x:Static l:Lang.Current}}" />
-                        <TextBlock Margin="0,0,12,0" Foreground="#5464BE" Text="{Binding TokenUncached, Source={x:Static l:Lang.Current}}" />
-                        <TextBlock Margin="0,0,12,0" Foreground="#27A588" Text="{Binding TokenOutput, Source={x:Static l:Lang.Current}}" />
-                        <TextBlock x:Name="UnknownLegend" Foreground="#8291A8" Text="{Binding TokenUnknownCache, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Margin="0,0,12,0" Foreground="#5398DE" Text="{Binding TokenUsage.CachedInput, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Margin="0,0,12,0" Foreground="#5464BE" Text="{Binding TokenUsage.Uncached, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Margin="0,0,12,0" Foreground="#27A588" Text="{Binding TokenUsage.Output, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock x:Name="UnknownLegend" Foreground="#8291A8" Text="{Binding TokenUsage.UnknownCache, Source={x:Static l:Lang.Current}}" />
                     </WrapPanel>
                     <ListBox x:Name="Ranking" Margin="0,12,0,0" MaxHeight="280" Visibility="Collapsed" BorderThickness="0" Background="Transparent"
                              HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled">

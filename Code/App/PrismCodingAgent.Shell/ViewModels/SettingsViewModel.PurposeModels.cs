@@ -141,7 +141,7 @@ public sealed partial class SettingsViewModel
     {
         ValidatePurposeModels();
         if (PurposeModels.Any(row => row.HasErrors))
-            throw new ArgumentException(Lang.Current.PurposeValidationFailed);
+            throw new ArgumentException(Lang.Current.Settings.PurposeModels.ValidationFailed);
 
         var mapping = new Dictionary<string, PurposeModelConfiguration>(StringComparer.Ordinal);
         foreach (var row in PurposeModels)

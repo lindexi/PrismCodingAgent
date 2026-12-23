@@ -39,7 +39,7 @@ internal partial class ChatMessageResources : ResourceDictionary
     {
         if (sender is Button { CommandParameter: CopilotChatImageItem image } button)
         {
-            ImageViewer.Open(button, image.Data, Lang.Current.ImageType);
+            ImageViewer.Open(button, image.Data, Lang.Current.Chat.Image.Type);
         }
     }
 

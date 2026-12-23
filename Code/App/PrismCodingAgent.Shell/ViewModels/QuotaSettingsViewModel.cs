@@ -39,7 +39,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
     public bool HasServices => Services.Count > 0;
     public bool HasPrimaryQuota => Services.Any(service => service.IsPrimary && service.HasResults);
 
-    public string PrimaryQuotaText => Lang.Current.QuotaPrefix +
+    public string PrimaryQuotaText => Lang.Current.Quota.Prefix +
                                       (Services.FirstOrDefault(service => service.IsPrimary)?.QuotaText ?? "—");
 
     public string AllQuotaDetails
@@ -53,7 +53,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
                 Services.OrderByDescending(service => service.IsPrimary).Select
                 (service =>
                     {
-                        string status = Lang.Format(Lang.Current.QuotaServiceStatus, service.Name, service.Status);
+                        string status = Lang.Format(Lang.Current.Quota.ServiceStatus, service.Name, service.Status);
                         if (!service.HasResults) return status;
                         string details = service.FormatAccountDetails(now);
                         return service.HasStatus

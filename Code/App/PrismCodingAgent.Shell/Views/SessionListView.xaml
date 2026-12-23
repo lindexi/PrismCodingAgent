@@ -12,29 +12,29 @@
                 <RowDefinition />
             </Grid.RowDefinitions>
             <Button x:Name="HistoryBack" HorizontalAlignment="Left" Margin="0,0,0,16"
-                    Content="{Binding BackToChatText, Source={x:Static l:Lang.Current}}"
+                    Content="{Binding History.BackToChat, Source={x:Static l:Lang.Current}}"
                     Command="{Binding CloseHistoryCommand}" />
             <Grid Grid.Row="1" Margin="0,0,0,12">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="{Binding SessionListTitle, Source={x:Static l:Lang.Current}}" FontSize="20"
+                <TextBlock Text="{Binding History.Title, Source={x:Static l:Lang.Current}}" FontSize="20"
                            FontWeight="SemiBold" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Margin="0,0,8,0" Content="{Binding OrganizeHistoryText, Source={x:Static l:Lang.Current}}"
+                    <Button Margin="0,0,8,0" Content="{Binding History.Organize, Source={x:Static l:Lang.Current}}"
                             Command="{Binding OrganizeHistoryCommand}" />
                     <Button x:Name="RefreshHistory" Background="#E0E0E0"
-                            Content="{Binding RefreshHistoryText, Source={x:Static l:Lang.Current}}"
+                            Content="{Binding History.Refresh, Source={x:Static l:Lang.Current}}"
                             Command="{Binding SessionListViewModel.ReloadCommand}" />
                 </StackPanel>
             </Grid>
             <Grid Grid.Row="2" Margin="0,0,0,12">
                 <TextBox x:Name="HistorySearch" Height="32" Padding="10,3" BorderBrush="#888888"
                          Text="{Binding SessionListViewModel.SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="{Binding HistorySearchText, Source={x:Static l:Lang.Current}}"
-                         ToolTip="{Binding HistorySearchText, Source={x:Static l:Lang.Current}}" />
-                <TextBlock Text="{Binding HistorySearchText, Source={x:Static l:Lang.Current}}" Foreground="#B8B8B8"
+                         AutomationProperties.Name="{Binding History.Search, Source={x:Static l:Lang.Current}}"
+                         ToolTip="{Binding History.Search, Source={x:Static l:Lang.Current}}" />
+                <TextBlock Text="{Binding History.Search, Source={x:Static l:Lang.Current}}" Foreground="#B8B8B8"
                            Margin="11,0" VerticalAlignment="Center" IsHitTestVisible="False">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
@@ -50,7 +50,7 @@
             </Grid>
             <StackPanel Grid.Row="3">
                 <TextBlock Text="{Binding HistoryOrganizationResult}" TextWrapping="Wrap" />
-                <TextBlock Text="{Binding HistoryLoadingText, Source={x:Static l:Lang.Current}}"
+                <TextBlock Text="{Binding History.Loading, Source={x:Static l:Lang.Current}}"
                            Visibility="{Binding SessionListViewModel.IsLoading, Converter={StaticResource BooleanVisibility}}" />
                 <ProgressBar Height="4" IsIndeterminate="True"
                              Visibility="{Binding SessionListViewModel.IsLoading, Converter={StaticResource BooleanVisibility}}" />
@@ -59,7 +59,7 @@
             </StackPanel>
             <Grid Grid.Row="4">
                 <TextBlock x:Name="HistoryEmpty"
-                           Text="{Binding EmptySessionListText, Source={x:Static l:Lang.Current}}" TextWrapping="Wrap"
+                           Text="{Binding History.Empty, Source={x:Static l:Lang.Current}}" TextWrapping="Wrap"
                            HorizontalAlignment="Center" VerticalAlignment="Center"
                            Visibility="{Binding SessionListViewModel.IsEmpty, Converter={StaticResource BooleanVisibility}}" />
                 <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -96,14 +96,14 @@
                                                 Visibility="{Binding IsEditing, Converter={StaticResource BooleanVisibility}}">
                                                 <TextBox x:Name="HistoryTitleEditor"
                                                          Text="{Binding EditedTitle, UpdateSourceTrigger=PropertyChanged}"
-                                                         AutomationProperties.Name="{Binding EditSessionTitleText, Source={x:Static l:Lang.Current}}" />
+                                                         AutomationProperties.Name="{Binding Session.EditTitle, Source={x:Static l:Lang.Current}}" />
                                                 <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
                                                     <Button x:Name="SaveHistoryTitle"
-                                                            Content="{Binding SaveTitleText, Source={x:Static l:Lang.Current}}"
+                                                            Content="{Binding Session.SaveTitle, Source={x:Static l:Lang.Current}}"
                                                             Command="{Binding DataContext.SessionListViewModel.SaveTitleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
                                                     <Button x:Name="CancelHistoryTitle" Margin="8,0,0,0"
-                                                            Content="{Binding CancelEditText, Source={x:Static l:Lang.Current}}"
+                                                            Content="{Binding Common.Cancel, Source={x:Static l:Lang.Current}}"
                                                             Command="{Binding DataContext.SessionListViewModel.CancelEditCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                             CommandParameter="{Binding}" />
                                                 </StackPanel>
@@ -119,7 +119,7 @@
                                                        ToolTip="{Binding WorkspacePath}"
                                                        Foreground="{StaticResource TextSecondaryBrush}">
                                                 <Run
-                                                    Text="{Binding SessionWorkspaceText, Source={x:Static l:Lang.Current}, Mode=OneWay}" />
+                                                    Text="{Binding Session.Workspace, Source={x:Static l:Lang.Current}, Mode=OneWay}" />
                                                 <Run Text="{Binding WorkspacePath, Mode=OneWay}" />
                                             </TextBlock>
                                         </StackPanel>
@@ -131,12 +131,12 @@
                                                     Background="{StaticResource BackgroundBrush}" Margin="0,0,8,0"
                                                     Visibility="{Binding IsCurrent, Converter={StaticResource BooleanVisibility}}">
                                                 <TextBlock
-                                                    Text="{Binding CurrentSessionText, Source={x:Static l:Lang.Current}}"
+                                                    Text="{Binding Session.Current, Source={x:Static l:Lang.Current}}"
                                                     FontWeight="SemiBold" />
                                             </Border>
                                             <Button x:Name="EditHistoryTitle" Width="32" Height="32" Padding="7"
-                                                    ToolTip="{Binding EditSessionTitleText, Source={x:Static l:Lang.Current}}"
-                                                    AutomationProperties.Name="{Binding EditSessionTitleText, Source={x:Static l:Lang.Current}}"
+                                                    ToolTip="{Binding Session.EditTitle, Source={x:Static l:Lang.Current}}"
+                                                    AutomationProperties.Name="{Binding Session.EditTitle, Source={x:Static l:Lang.Current}}"
                                                     Command="{Binding DataContext.SessionListViewModel.EditTitleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}">
                                                 <Button.Style>
@@ -158,13 +158,13 @@
                                                     VerticalAlignment="Bottom">
                                             <Button x:Name="OpenHistorySession" Background="#E0E0E0" Padding="15,6"
                                                     Margin="0,0,8,0"
-                                                    Content="{Binding OpenSessionText, Source={x:Static l:Lang.Current}}"
+                                                    Content="{Binding Session.Open, Source={x:Static l:Lang.Current}}"
                                                     Command="{Binding DataContext.OpenSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}" />
                                             <Button x:Name="DeleteHistorySession" Width="32" Height="32" Padding="7"
                                                     Foreground="#C53636"
-                                                    ToolTip="{Binding DeleteSessionText, Source={x:Static l:Lang.Current}}"
-                                                    AutomationProperties.Name="{Binding DeleteSessionText, Source={x:Static l:Lang.Current}}"
+                                                    ToolTip="{Binding Session.Delete, Source={x:Static l:Lang.Current}}"
+                                                    AutomationProperties.Name="{Binding Session.Delete, Source={x:Static l:Lang.Current}}"
                                                     Command="{Binding DataContext.SessionListViewModel.DeleteSessionCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                     CommandParameter="{Binding}">
                                                 <Path Width="16" Height="16" Stretch="Uniform" Fill="#C53636"

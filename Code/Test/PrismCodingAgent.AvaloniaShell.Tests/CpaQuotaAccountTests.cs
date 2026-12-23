@@ -84,7 +84,7 @@ public sealed class CpaQuotaAccountTests
         handler.StatusCode = HttpStatusCode.Unauthorized;
         await service.RefreshAsync();
         Assert.AreEqual(service.TooltipText + Environment.NewLine + Environment.NewLine
-            + "service-name：" + Lang.Current.QuotaAuthFailed, model.AllQuotaDetails);
+            + "service-name：" + Lang.Current.Quota.AuthFailed, model.AllQuotaDetails);
     }
 
     [TestMethod]

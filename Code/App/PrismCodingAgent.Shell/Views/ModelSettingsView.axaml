@@ -15,10 +15,10 @@
                     <Border Classes="ProviderCard" Padding="16" Margin="0">
                         <StackPanel Spacing="12">
                             <Grid ColumnDefinitions="*,Auto">
-                                <TextBlock Text="{Binding SetupConnectionLabel, Source={x:Static localizations:Lang.Current}}"
+                                <TextBlock Text="{Binding Setup.Connection.Label, Source={x:Static localizations:Lang.Current}}"
                                            Classes="SettingsLabel" VerticalAlignment="Center" />
                             <Button Grid.Column="1"
-                                Content="{Binding RemoveModelServiceText, Source={x:Static localizations:Lang.Current}}"
+                                Content="{Binding Settings.Models.RemoveService, Source={x:Static localizations:Lang.Current}}"
                                 Classes="QuietDanger" HorizontalAlignment="Right"
                                 Command="{Binding $parent[views:ModelSettingsView].((vm:SettingsViewModel)DataContext).RemoveProviderCommand}"
                                 CommandParameter="{Binding}" />
@@ -39,42 +39,42 @@
                                                 <Grid ColumnDefinitions="*,*,Auto" ColumnSpacing="12">
                                                     <StackPanel Spacing="6">
                                                         <TextBlock
-                                                            Text="{Binding ModelProviderText, Source={x:Static localizations:Lang.Current}}"
+                                                            Text="{Binding Settings.Models.Provider, Source={x:Static localizations:Lang.Current}}"
                                                             Classes="SettingsLabel" />
                                                         <TextBox Text="{Binding Provider}"
                                                                  Classes="Rounded SettingsInput" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Spacing="6">
                                                         <TextBlock
-                                                            Text="{Binding ModelDisplayNameText, Source={x:Static localizations:Lang.Current}}"
+                                                            Text="{Binding Settings.Models.DisplayName, Source={x:Static localizations:Lang.Current}}"
                                                             Classes="SettingsLabel" />
                                                         <TextBox Text="{Binding ModelName}"
                                                                  Classes="Rounded SettingsInput" />
                                                     </StackPanel>
                                                     <Button Grid.Column="2" Content="×" Classes="IconDanger"
                                                             VerticalAlignment="Bottom"
-                                                            ToolTip.Tip="{Binding SetupRemoveModel, Source={x:Static localizations:Lang.Current}}"
+                                                            ToolTip.Tip="{Binding Setup.Models.Remove, Source={x:Static localizations:Lang.Current}}"
                                                             Command="{Binding $parent[ItemsControl].((vm:ProviderSettingsViewModel)DataContext).RemoveModelCommand}"
                                                             CommandParameter="{Binding}" />
                                                 </Grid>
                                                 <Grid ColumnDefinitions="*,*,*" ColumnSpacing="12">
                                                     <StackPanel Spacing="6">
                                                         <TextBlock
-                                                            Text="{Binding ModelApiIdText, Source={x:Static localizations:Lang.Current}}"
+                                                            Text="{Binding Settings.Models.ApiId, Source={x:Static localizations:Lang.Current}}"
                                                             Classes="SettingsLabel" />
                                                         <TextBox Text="{Binding ModelId}"
                                                                  Classes="Rounded SettingsInput" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="1" Spacing="6">
                                                         <TextBlock
-                                                            Text="{Binding ModelContextSizeText, Source={x:Static localizations:Lang.Current}}"
+                                                            Text="{Binding Settings.Models.ContextSize, Source={x:Static localizations:Lang.Current}}"
                                                             Classes="SettingsLabel" />
                                                         <NumericUpDown Value="{Binding ContextWindowSize}" Minimum="1"
                                                                        Maximum="100000000" Classes="SettingsInput" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2" Spacing="6">
                                                         <TextBlock
-                                                            Text="{Binding ModelOutputSizeText, Source={x:Static localizations:Lang.Current}}"
+                                                            Text="{Binding Settings.Models.OutputSize, Source={x:Static localizations:Lang.Current}}"
                                                             Classes="SettingsLabel" />
                                                         <NumericUpDown Value="{Binding MaxOutputTokens}" Minimum="1"
                                                                        Maximum="10000000" Classes="SettingsInput" />
@@ -82,16 +82,16 @@
                                                 </Grid>
                                                 <WrapPanel>
                                                     <CheckBox
-                                                        Content="{Binding ModelReasoningText, Source={x:Static localizations:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Reasoning, Source={x:Static localizations:Lang.Current}}"
                                                         IsChecked="{Binding SupportsReasoning}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelToolsText, Source={x:Static localizations:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Tools, Source={x:Static localizations:Lang.Current}}"
                                                         IsChecked="{Binding SupportsToolCall}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelImagesText, Source={x:Static localizations:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Images, Source={x:Static localizations:Lang.Current}}"
                                                         IsChecked="{Binding SupportsImageInput}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelFastText, Source={x:Static localizations:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Fast, Source={x:Static localizations:Lang.Current}}"
                                                         IsChecked="{Binding IsFlash}" />
                                                 </WrapPanel>
                                             </StackPanel>
@@ -104,7 +104,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
-        <Button Content="{Binding AddModelServiceText, Source={x:Static localizations:Lang.Current}}"
+        <Button Content="{Binding Settings.Models.AddService, Source={x:Static localizations:Lang.Current}}"
                 Command="{Binding AddProviderCommand}" Classes="AddOutline" />
     </StackPanel>
 </UserControl>

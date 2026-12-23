@@ -66,12 +66,12 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding ChatSettingsTitle, Source={x:Static l:Lang.Current}}" FontSize="22"
+            <TextBlock Text="{Binding Chat.Settings.Title, Source={x:Static l:Lang.Current}}" FontSize="22"
                        FontWeight="SemiBold" />
             <Button x:Name="CloseChatSettingsButton" Grid.Column="1" Width="32" Height="32" Padding="8"
                     Background="Transparent" BorderThickness="0" Command="{Binding ToggleChatSettingsCommand}"
-                    ToolTip="{Binding CloseChatSettingsText, Source={x:Static l:Lang.Current}}"
-                    AutomationProperties.Name="{Binding CloseChatSettingsText, Source={x:Static l:Lang.Current}}">
+                    ToolTip="{Binding Chat.Settings.Close, Source={x:Static l:Lang.Current}}"
+                    AutomationProperties.Name="{Binding Chat.Settings.Close, Source={x:Static l:Lang.Current}}">
                 <Path Width="14" Height="14" Stretch="Uniform" Stroke="#50555C" StrokeThickness="1.8"
                       Data="M1,1 L13,13 M13,1 L1,13" />
             </Button>
@@ -81,8 +81,8 @@
             <StackPanel Margin="28,0,28,16">
                 <StackPanel MaxWidth="720">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,0,0,12"
-                               Text="{Binding ChatWorkspaceSection, Source={x:Static l:Lang.Current}}" />
-                    <TextBlock Text="{Binding WorkDirectoryText, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
+                               Text="{Binding Chat.Settings.WorkspaceSection, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Text="{Binding Workspace.Directory, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="Auto" />
@@ -100,7 +100,7 @@
                             </TextBox.Style>
                         </TextBox>
                         <Button Grid.Column="1" Margin="8,0,0,0"
-                                Content="{Binding ApplyText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Common.Apply, Source={x:Static l:Lang.Current}}"
                                 Command="{Binding ApplyWorkspaceCommand}" />
                     </Grid>
                     <TextBlock Text="{Binding WorkspaceStatusText}" FontSize="12"
@@ -111,7 +111,7 @@
                             <ColumnDefinition /><ColumnDefinition Width="41" /><ColumnDefinition Width="180" />
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="{Binding ModelText, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding Chat.Model.Label, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
                             <ComboBox x:Name="SettingsModelSelector" ItemsSource="{Binding AvailableModels}"
                                       SelectedItem="{Binding SelectedModel}" DisplayMemberPath="DisplayName">
                                 <ComboBox.Style>
@@ -127,7 +127,7 @@
                         </StackPanel>
                         <Border Grid.Column="1" Width="1" Background="#E4E9F0" />
                         <StackPanel Grid.Column="2">
-                            <TextBlock Text="{Binding ReasoningEffortText, Source={x:Static l:Lang.Current}}"
+                            <TextBlock Text="{Binding Chat.ReasoningEffort.Label, Source={x:Static l:Lang.Current}}"
                                        Margin="0,0,0,8" />
                             <ComboBox x:Name="SettingsReasoningSelector"
                                       ItemsSource="{Binding AvailableReasoningEfforts}"
@@ -148,34 +148,34 @@
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8"
-                               Text="{Binding CurrentSessionText, Source={x:Static l:Lang.Current}}" />
-                    <TextBlock Text="{Binding EditSessionTitleText, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
+                               Text="{Binding Session.Current, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Text="{Binding Session.EditTitle, Source={x:Static l:Lang.Current}}" Margin="0,0,0,8" />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <TextBox x:Name="SessionTitleInput"
                                  Text="{Binding EditedSessionTitle, UpdateSourceTrigger=PropertyChanged}"
-                                 AutomationProperties.Name="{Binding EditSessionTitleText, Source={x:Static l:Lang.Current}}" />
+                                 AutomationProperties.Name="{Binding Session.EditTitle, Source={x:Static l:Lang.Current}}" />
                         <Button x:Name="GenerateSessionTitleButton" Grid.Column="2" Margin="8,0,0,0"
-                                Content="{Binding GenerateTitleText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Session.GenerateTitle, Source={x:Static l:Lang.Current}}"
                                 Command="{Binding GenerateSessionTitleCommand}" />
                         <Button x:Name="UpdateSessionTitleButton" Grid.Column="1" Margin="8,0,0,0"
-                                Content="{Binding UpdateTitleText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Session.UpdateTitle, Source={x:Static l:Lang.Current}}"
                                 Command="{Binding UpdateSessionTitleCommand}" />
                     </Grid>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8"
-                               Text="{Binding ChatRunSettingsTitle, Source={x:Static l:Lang.Current}}" />
+                               Text="{Binding Chat.Settings.RunOptions, Source={x:Static l:Lang.Current}}" />
                     <Grid Style="{StaticResource SettingRow}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding AutomaticCompressionText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Compression.Automatic, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatAutomaticCompressionToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding AutomaticCompressionText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Compression.Automatic, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding RunOptions.EnableAutomaticCompression, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
@@ -183,9 +183,9 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ResponsesApiText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.ResponsesApi, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatResponsesApiToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding ResponsesApiText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.ResponsesApi, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding IsResponsesApiEnabled, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
@@ -193,23 +193,23 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding LanguageServerSettingsTitle, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding LanguageServer.Title, Source={x:Static l:Lang.Current}}" />
                         <Button x:Name="StopLanguageServerButton" Grid.Column="1"
-                                Content="{Binding StopLanguageServerText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding LanguageServer.Stop, Source={x:Static l:Lang.Current}}"
                                 Command="{Binding StopLanguageServerCommand}" />
                     </Grid>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
                 <StackPanel MaxWidth="720">
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8"
-                               Text="{Binding ChatToolSettingsTitle, Source={x:Static l:Lang.Current}}" />
+                               Text="{Binding Chat.Settings.ToolOptions, Source={x:Static l:Lang.Current}}" />
                     <Grid Style="{StaticResource SettingRow}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding EnableDotNetRunText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.EnableDotNetRun, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatDotNetRunToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding EnableDotNetRunText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.EnableDotNetRun, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding RunOptions.EnableDotNetRun, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
@@ -217,9 +217,9 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding EnableWebFetchText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.EnableWebFetch, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatWebFetchToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding EnableWebFetchText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.EnableWebFetch, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding RunOptions.EnableWebFetch, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
@@ -227,32 +227,32 @@
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding EnableWebSearchText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.EnableWebSearch, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatWebSearchToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding EnableWebSearchText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.EnableWebSearch, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding RunOptions.EnableWebSearch, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
                     <Grid Style="{StaticResource SettingRow}"
-                          ToolTip="{Binding SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
+                          ToolTip="{Binding Chat.Settings.SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding EnableCodingSubAgentText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.EnableCodingSubAgent, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatCodingSubAgentToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding EnableCodingSubAgentText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.EnableCodingSubAgent, Source={x:Static l:Lang.Current}}"
                                   IsEnabled="{Binding IsResponsesApiEnabled, Converter={StaticResource InverseBoolConverter}}"
                                   IsChecked="{Binding RunOptions.EnableCodingSubAgent, Mode=TwoWay}" />
                     </Grid>
                     <Border Height="1" Background="#ECEDEF" />
                     <Grid Style="{StaticResource SettingRow}"
-                          ToolTip="{Binding SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
+                          ToolTip="{Binding Chat.Settings.SubAgentChatOnlyHint, Source={x:Static l:Lang.Current}}">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition /><ColumnDefinition Width="44" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding EnableThinkingSubAgentText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Settings.EnableThinkingSubAgent, Source={x:Static l:Lang.Current}}" />
                         <CheckBox x:Name="ChatThinkingSubAgentToggle" Grid.Column="1"
-                                  AutomationProperties.Name="{Binding EnableThinkingSubAgentText, Source={x:Static l:Lang.Current}}"
+                                  AutomationProperties.Name="{Binding Chat.Settings.EnableThinkingSubAgent, Source={x:Static l:Lang.Current}}"
                                   IsEnabled="{Binding IsResponsesApiEnabled, Converter={StaticResource InverseBoolConverter}}"
                                   IsChecked="{Binding RunOptions.EnableThinkingSubAgent, Mode=TwoWay}" />
                     </Grid>
@@ -262,15 +262,15 @@
                     <Border x:Name="LoopSettingsGroup" Margin="0,12,0,0">
                         <StackPanel>
                             <TextBlock Style="{StaticResource SectionTitle}" Margin="0"
-                                       Text="{Binding LoopSettingsTitle, Source={x:Static l:Lang.Current}}" />
-                            <TextBlock Text="{Binding LoopSettingsHint, Source={x:Static l:Lang.Current}}"
+                                       Text="{Binding Chat.Loop.Title, Source={x:Static l:Lang.Current}}" />
+                            <TextBlock Text="{Binding Chat.Loop.Hint, Source={x:Static l:Lang.Current}}"
                                        FontSize="12" Foreground="{StaticResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" Margin="0,4,0,8" />
                             <Grid Style="{StaticResource SettingRow}">
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition /><ColumnDefinition Width="180" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding LoopMaximumIterations, Source={x:Static l:Lang.Current}}" />
+                                <TextBlock Text="{Binding Chat.Loop.MaximumIterations, Source={x:Static l:Lang.Current}}" />
                                 <TextBox x:Name="LoopMaximumIterationsInput" Grid.Column="1" VerticalAlignment="Center"
                                          Text="{Binding LoopOptions.MaximumIterations, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
                             </Grid>
@@ -278,7 +278,7 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition /><ColumnDefinition Width="180" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding LoopMaximumDuration, Source={x:Static l:Lang.Current}}" />
+                                <TextBlock Text="{Binding Chat.Loop.MaximumDuration, Source={x:Static l:Lang.Current}}" />
                                 <TextBox x:Name="LoopMaximumDurationInput" Grid.Column="1" VerticalAlignment="Center"
                                          Text="{Binding LoopOptions.MaximumDurationMinutes, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}" />
                             </Grid>
@@ -286,18 +286,18 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition /><ColumnDefinition Width="180" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding LoopConversation, Source={x:Static l:Lang.Current}}" />
+                                <TextBlock Text="{Binding Chat.Loop.Conversation, Source={x:Static l:Lang.Current}}" />
                                 <ComboBox x:Name="LoopConversationSelector" Grid.Column="1" SelectedValuePath="Tag"
                                           SelectedValue="{Binding LoopOptions.ConversationMode, Mode=TwoWay}">
                                     <ComboBoxItem Tag="{x:Static chat:LoopConversationMode.Compress}"
-                                                  DataContext="{Binding LoopCompressHint, Source={x:Static l:Lang.Current}}"
-                                                  Content="{Binding LoopCompress, Source={x:Static l:Lang.Current}}" />
+                                                  DataContext="{Binding Chat.Loop.CompressHint, Source={x:Static l:Lang.Current}}"
+                                                  Content="{Binding Chat.Loop.Compress, Source={x:Static l:Lang.Current}}" />
                                     <ComboBoxItem Tag="{x:Static chat:LoopConversationMode.Restart}"
-                                                  DataContext="{Binding LoopRestartHint, Source={x:Static l:Lang.Current}}"
-                                                  Content="{Binding LoopRestart, Source={x:Static l:Lang.Current}}" />
+                                                  DataContext="{Binding Chat.Loop.RestartHint, Source={x:Static l:Lang.Current}}"
+                                                  Content="{Binding Chat.Loop.Restart, Source={x:Static l:Lang.Current}}" />
                                     <ComboBoxItem Tag="{x:Static chat:LoopConversationMode.Append}"
-                                                  DataContext="{Binding LoopAppendHint, Source={x:Static l:Lang.Current}}"
-                                                  Content="{Binding LoopAppend, Source={x:Static l:Lang.Current}}" />
+                                                  DataContext="{Binding Chat.Loop.AppendHint, Source={x:Static l:Lang.Current}}"
+                                                  Content="{Binding Chat.Loop.Append, Source={x:Static l:Lang.Current}}" />
                                 </ComboBox>
                             </Grid>
                             <TextBlock x:Name="LoopConversationHint"
@@ -311,16 +311,16 @@
                 <StackPanel MaxWidth="720">
                     <views:TokenUsageView x:Name="ChatUsage" Margin="0,12,0,4" />
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8"
-                               Text="{Binding ChatDiagnosticsSection, Source={x:Static l:Lang.Current}}" />
+                               Text="{Binding Chat.Diagnostics.Title, Source={x:Static l:Lang.Current}}" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,16">
-                        <TextBlock Text="{Binding ChatProcessLabel, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Chat.Diagnostics.ProcessLabel, Source={x:Static l:Lang.Current}}" />
                         <Button x:Name="CopyPidButton" Margin="8,0" Padding="4,0" Background="Transparent"
                                 BorderThickness="0" Click="CopyPidClicked"
-                                ToolTip="{Binding ChatCopyPid, Source={x:Static l:Lang.Current}}">
+                                ToolTip="{Binding Chat.Diagnostics.CopyPid, Source={x:Static l:Lang.Current}}">
                             <TextBlock x:Name="ProcessIdText" FontFamily="Consolas" />
                         </Button>
                         <Button x:Name="LaunchDebuggerButton"
-                                Content="{Binding ChatLaunchDebugger, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.LaunchDebugger, Source={x:Static l:Lang.Current}}"
                                 Click="LaunchDebuggerClicked" />
                     </StackPanel>
                     <Grid Margin="0,8">
@@ -328,13 +328,13 @@
                             <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ChatLogFileLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Chat.Diagnostics.LogFileLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
                         <TextBox x:Name="LogFileInput" Grid.Column="1" IsReadOnly="True" />
                         <Button x:Name="OpenLogFileButton" Grid.Column="2" Margin="8,0,0,0"
-                                Content="{Binding ChatOpenFile, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.OpenFile, Source={x:Static l:Lang.Current}}"
                                 Click="OpenLogClicked" />
                         <Button x:Name="OpenLogFolderButton" Grid.Column="3" Margin="8,0,0,0"
-                                Content="{Binding ChatOpenFolder, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.OpenFolder, Source={x:Static l:Lang.Current}}"
                                 Click="OpenLogFolderClicked" />
                     </Grid>
                     <Grid Margin="0,8">
@@ -342,23 +342,23 @@
                             <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ChatProcessLogLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Chat.Diagnostics.ProcessLogLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
                         <TextBox x:Name="ProcessLogFileInput" Grid.Column="1" IsReadOnly="True" />
                         <Button x:Name="OpenProcessLogFileButton" Grid.Column="2" Margin="8,0,0,0" IsEnabled="False"
-                                Content="{Binding ChatOpenFile, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.OpenFile, Source={x:Static l:Lang.Current}}"
                                 Click="OpenProcessLogClicked" />
                         <Button x:Name="OpenProcessLogFolderButton" Grid.Column="3" Margin="8,0,0,0" IsEnabled="False"
-                                Content="{Binding ChatOpenFolder, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.OpenFolder, Source={x:Static l:Lang.Current}}"
                                 Click="OpenProcessLogFolderClicked" />
                     </Grid>
                     <Grid Margin="0,8">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="Auto" /><ColumnDefinition /><ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="{Binding ChatArchiveLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
+                        <TextBlock Text="{Binding Chat.Diagnostics.ArchiveLabel, Source={x:Static l:Lang.Current}}" Margin="0,0,8,0" />
                         <TextBox x:Name="SessionsDirectoryInput" Grid.Column="1" IsReadOnly="True" />
                         <Button x:Name="OpenSessionsButton" Grid.Column="2" Margin="8,0,0,0"
-                                Content="{Binding ChatOpenFolder, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Diagnostics.OpenFolder, Source={x:Static l:Lang.Current}}"
                                 Click="OpenSessionsClicked" />
                     </Grid>
                     <TextBlock x:Name="DiagnosticsFeedback" FontSize="12" TextWrapping="Wrap" Margin="0,12,0,0"

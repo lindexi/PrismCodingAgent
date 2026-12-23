@@ -10,8 +10,8 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class LoopSettingsBindingTests
 {
     [TestMethod]
-    [DataRow("ChatRunSettingsTitle", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
-    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
+    [DataRow("Chat.Settings.RunOptions", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
+    [DataRow("Chat.Settings.ToolOptions", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
     public void SettingsSectionsShouldContainOnlyOrderedOptions(string titleKey, string names)
     {
         using var model = new ChatViewModel();
@@ -24,9 +24,9 @@ public sealed class LoopSettingsBindingTests
         {
             PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent(language);
             Dispatcher.UIThread.RunJobs();
-            string title = titleKey == "ChatRunSettingsTitle"
-                ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.ChatRunSettingsTitle
-                : PrismCodingAgent.CodingShell.Localizations.Lang.Current.ChatToolSettingsTitle;
+            string title = titleKey == "Chat.Settings.RunOptions"
+                ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.RunOptions
+                : PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.ToolOptions;
             Assert.IsFalse(string.IsNullOrWhiteSpace(title));
             Assert.AreEqual(title, section.Children.OfType<TextBlock>().Single().Text);
         }
@@ -78,11 +78,11 @@ public sealed class LoopSettingsBindingTests
     }
 
     [TestMethod]
-    [DataRow("ChatWebSearchToggle", "EnableWebSearch", "EnableWebSearchText")]
-    [DataRow("ChatWebFetchToggle", "EnableWebFetch", "EnableWebFetchText")]
-    [DataRow("ChatCodingSubAgentToggle", "EnableCodingSubAgent", "EnableCodingSubAgentText")]
-    [DataRow("ChatThinkingSubAgentToggle", "EnableThinkingSubAgent", "EnableThinkingSubAgentText")]
-    public void ToolSwitchesShouldBindAndLocalize(string name, string propertyName, string labelName)
+    [DataRow("ChatWebSearchToggle", "EnableWebSearch")]
+    [DataRow("ChatWebFetchToggle", "EnableWebFetch")]
+    [DataRow("ChatCodingSubAgentToggle", "EnableCodingSubAgent")]
+    [DataRow("ChatThinkingSubAgentToggle", "EnableThinkingSubAgent")]
+    public void ToolSwitchesShouldBindAndLocalize(string name, string propertyName)
     {
         using var model = new ChatViewModel();
         var view = new ChatSettingsView { DataContext = model };
@@ -104,8 +104,8 @@ public sealed class LoopSettingsBindingTests
             PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent("zh-Hans");
             Dispatcher.UIThread.RunJobs();
             Assert.AreNotEqual(english, Avalonia.Automation.AutomationProperties.GetName(toggle));
-            Assert.AreEqual(PrismCodingAgent.CodingShell.Localizations.Lang.Current.GetType().GetProperty(labelName)!
-                .GetValue(PrismCodingAgent.CodingShell.Localizations.Lang.Current)?.ToString(),
+            Assert.AreEqual(PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.GetType().GetProperty(propertyName)!
+                .GetValue(PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings)?.ToString(),
                 Avalonia.Automation.AutomationProperties.GetName(toggle));
         }
         finally

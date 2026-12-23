@@ -19,8 +19,8 @@ internal static class CpaQuotaClient
     {
         if (!Uri.TryCreate(address, UriKind.Absolute, out var uri)
             || uri.Scheme is not ("https" or "http"))
-            throw new ArgumentException(Lang.Current.QuotaInvalidAddress);
-        if (string.IsNullOrWhiteSpace(managementKey)) throw new ArgumentException(Lang.Current.QuotaKeyRequired);
+            throw new ArgumentException(Lang.Current.Settings.Quota.InvalidAddress);
+        if (string.IsNullOrWhiteSpace(managementKey)) throw new ArgumentException(Lang.Current.Settings.Quota.KeyRequired);
         using var request = new HttpRequestMessage(HttpMethod.Get, new Uri(uri, "/v0/management/auth-files"));
         request.Headers.Add("X-Management-Key", managementKey);
         using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
@@ -32,7 +32,7 @@ internal static class CpaQuotaClient
         {
             if (!file.TryGetProperty("quota", out var quota) || quota.ValueKind != JsonValueKind.Object
                 || !quota.TryGetProperty("signals", out var signals) || signals.ValueKind != JsonValueKind.Object) continue;
-            string account = file.TryGetProperty("account", out var name) ? name.ToString() : Lang.Current.QuotaAccount;
+            string account = file.TryGetProperty("account", out var name) ? name.ToString() : Lang.Current.Quota.Account;
             DateTimeOffset? observed = quota.TryGetProperty("observed_at", out var time)
                 && DateTimeOffset.TryParse(time.ToString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : null;
             AddWindow("Primary", "Primary");

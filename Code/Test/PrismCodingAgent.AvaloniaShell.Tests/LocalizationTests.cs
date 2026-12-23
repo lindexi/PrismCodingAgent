@@ -14,7 +14,7 @@ public sealed class LocalizationTests
     [TestMethod]
     public void WhenReadingDefaultThenChineseTextIsAvailable()
     {
-        Assert.AreEqual("设置", Lang.Default.SettingsNavigationText);
+        Assert.AreEqual("设置", Lang.Default.Settings.Navigation);
     }
 
     [TestMethod]
@@ -22,7 +22,7 @@ public sealed class LocalizationTests
     {
         Lang.SetCurrent("en");
 
-        Assert.AreEqual("Settings", Lang.Current.SettingsNavigationText);
+        Assert.AreEqual("Settings", Lang.Current.Settings.Navigation);
     }
 
     [TestMethod]
@@ -62,12 +62,12 @@ public sealed class LocalizationTests
         window.Show();
         try
         {
-            var title = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Lang.Current.SettingsNavigationText);
+            var title = window.GetVisualDescendants().OfType<TextBlock>().Single(text => text.Text == Lang.Current.Settings.Navigation);
 
             Lang.SetCurrent(target);
             Dispatcher.UIThread.RunJobs();
 
-            Assert.AreEqual(Lang.Current.SettingsNavigationText, title.Text);
+            Assert.AreEqual(Lang.Current.Settings.Navigation, title.Text);
         }
         finally
         {

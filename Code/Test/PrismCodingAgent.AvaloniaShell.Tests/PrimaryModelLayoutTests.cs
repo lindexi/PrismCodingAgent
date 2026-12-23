@@ -69,7 +69,7 @@ public sealed class PrimaryModelLayoutTests
                 Assert.AreEqual(quotaCard.Margin, modelCard.Margin);
                 Assert.AreEqual(quotaCard.BoxShadow, modelCard.BoxShadow);
                 Assert.IsTrue(view.FindControl<TextBox>("PrimaryModelInput")!.GetVisualAncestors().Contains(modelCard));
-                Assert.IsTrue(modelCard.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == Lang.Current.ModelConfigurationTitle));
+                Assert.IsTrue(modelCard.GetVisualDescendants().OfType<TextBlock>().Any(text => text.Text == Lang.Current.Settings.Models.Title));
                 var addService = editor.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("AddOutline"));
                 Assert.AreSame(model.AddProviderCommand, addService.Command);
                 Assert.IsTrue(addService.GetVisualAncestors().Contains(modelCard));
@@ -205,13 +205,13 @@ public sealed class PrimaryModelLayoutTests
                 frame.Save(path, Avalonia.Media.Imaging.PngBitmapEncoderOptions.Default);
                 TestContext.WriteLine(path);
                 TestContext.AddResultFile(path);
-                Assert.AreEqual(Lang.Current.DefaultModelLabel, label.Text);
+                Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
                 var hint = view.FindControl<TextBlock>("PrimaryModelHint")!;
-                Assert.AreEqual(Lang.Current.DefaultModelHint, hint.Text);
+                Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
                 Lang.SetCurrent("de");
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual(Lang.Current.DefaultModelLabel, label.Text);
-                Assert.AreEqual(Lang.Current.DefaultModelHint, hint.Text);
+                Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
+                Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
                 Assert.AreEqual(primaryModel, input.Text);
                 Point labelPosition = label.TranslatePoint(default, scroll)!.Value;
                 Point inputPosition = input.TranslatePoint(default, scroll)!.Value;

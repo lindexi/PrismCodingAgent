@@ -35,7 +35,7 @@
                                     </Button>
                                     <Button x:Name="RemoveImageButton" Width="24" Height="24" Padding="0" Content="×"
                                             HorizontalAlignment="Right" VerticalAlignment="Top"
-                                            ToolTip="{Binding RemoveImageText, Source={x:Static l:Lang.Current}}"
+                                            ToolTip="{Binding Chat.Image.Remove, Source={x:Static l:Lang.Current}}"
                                             Click="RemoveImageButton_OnClick" CommandParameter="{Binding}" />
                                 </Grid>
                             </Border>
@@ -46,13 +46,13 @@
                          AcceptsReturn="True" TextWrapping="Wrap" MinHeight="64" MaxHeight="160" FontSize="14"
                          Padding="0,10,2,2" BorderThickness="0" Background="Transparent" VerticalContentAlignment="Top"
                          VerticalScrollBarVisibility="Auto"
-                         AutomationProperties.Name="{Binding MessageInputPlaceholder, Source={x:Static l:Lang.Current}}">
+                         AutomationProperties.Name="{Binding Chat.Input.Placeholder, Source={x:Static l:Lang.Current}}">
                     <TextBox.Template>
                         <ControlTemplate TargetType="TextBox">
                             <Grid>
                                 <ScrollViewer x:Name="PART_ContentHost" />
                                 <TextBlock x:Name="Placeholder" Margin="{TemplateBinding Padding}"
-                                           Text="{Binding MessageInputPlaceholder, Source={x:Static l:Lang.Current}}"
+                                           Text="{Binding Chat.Input.Placeholder, Source={x:Static l:Lang.Current}}"
                                            Foreground="#999999" IsHitTestVisible="False" Visibility="Collapsed" />
                             </Grid>
                             <ControlTemplate.Triggers>
@@ -73,9 +73,9 @@
                                   ItemsSource="{Binding AvailableAbilities}"
                                   SelectedItem="{Binding SelectedAbility, Mode=TwoWay}" DisplayMemberPath="DisplayName" />
                         <Button x:Name="AddImageButton"
-                                Content="{Binding AddImageText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Image.Add, Source={x:Static l:Lang.Current}}"
                                 Click="AddImageButton_OnClick" />
-                        <TextBlock Margin="12,0" Text="{Binding InputShortcutText, Source={x:Static l:Lang.Current}}"
+                        <TextBlock Margin="12,0" Text="{Binding Chat.Input.Shortcut, Source={x:Static l:Lang.Current}}"
                                    VerticalAlignment="Center" TextWrapping="Wrap"
                                    Foreground="{StaticResource TextSecondaryBrush}">
                             <TextBlock.Style>
@@ -92,15 +92,15 @@
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                         <CheckBox x:Name="LoopIterationCheckBox" Margin="8,0,8,0" MinHeight="32"
                                   VerticalAlignment="Center"
-                                  Content="{Binding LoopIterationText, Source={x:Static l:Lang.Current}}"
+                                  Content="{Binding Chat.Loop.Action, Source={x:Static l:Lang.Current}}"
                                   IsChecked="{Binding LoopOptions.IsEnabled}"
-                                  ToolTip="{Binding LoopSettingsHint, Source={x:Static l:Lang.Current}}" />
+                                  ToolTip="{Binding Chat.Loop.Hint, Source={x:Static l:Lang.Current}}" />
                         <Button x:Name="StopButton" Margin="8,0,0,0"
-                                Content="{Binding StopText, Source={x:Static l:Lang.Current}}"
+                                Content="{Binding Chat.Input.Stop, Source={x:Static l:Lang.Current}}"
                                 Command="{Binding StopCommand}"
                                 Visibility="{Binding IsRunning, Converter={StaticResource BooleanVisibility}}" />
                         <ToggleButton Margin="8,0,0,0" Content="{Binding AppendButtonText}"
-                                      ToolTip="{Binding AppendHint, Source={x:Static l:Lang.Current}}"
+                                      ToolTip="{Binding Chat.Input.AppendHint, Source={x:Static l:Lang.Current}}"
                                       IsChecked="{Binding IsAppendPending, Mode=TwoWay}"
                                       Visibility="{Binding IsRunning, Converter={StaticResource BooleanVisibility}}" />
                         <Button x:Name="SendButton" Margin="8,0,0,0" MinWidth="88"
@@ -128,7 +128,7 @@
                 <ColumnDefinition /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button x:Name="OpenFavoritePromptsButton" HorizontalAlignment="Left" VerticalAlignment="Center"
-                    Margin="0,0,0,4" Content="{Binding PromptsEntryText, Source={x:Static l:Lang.Current}}"
+                    Margin="0,0,0,4" Content="{Binding FavoritePrompts.Entry, Source={x:Static l:Lang.Current}}"
                     Click="OnOpenFavoritePromptsClick">
                 <Button.Style>
                     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
@@ -142,10 +142,10 @@
             </Button>
             <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
                 <Button x:Name="CompressConversationButton" Margin="0,0,8,4"
-                        Content="{Binding CompressConversationText, Source={x:Static l:Lang.Current}}"
+                        Content="{Binding Chat.Compression.Action, Source={x:Static l:Lang.Current}}"
                         Command="{Binding CompressConversationCommand}" IsEnabled="{Binding CanCompressConversation}" />
                 <Button x:Name="NewSessionButton" Margin="4,0,0,4"
-                        Content="{Binding NewSessionText, Source={x:Static l:Lang.Current}}"
+                        Content="{Binding Session.New, Source={x:Static l:Lang.Current}}"
                         Command="{Binding DataContext.SessionListViewModel.CreateNewSessionCommand, RelativeSource={RelativeSource AncestorType=Window}}" />
             </StackPanel>
         </Grid>

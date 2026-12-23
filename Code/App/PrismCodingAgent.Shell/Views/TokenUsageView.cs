@@ -63,8 +63,8 @@ internal partial class TokenUsageView
 
     private void OnLanguageChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_loading is not null) Status.Text = Lang.Current.TokenLoading;
-        else if (_failed < 0) Status.Text = Lang.Current.TokenFailed;
+        if (_loading is not null) Status.Text = Lang.Current.TokenUsage.Loading;
+        else if (_failed < 0) Status.Text = Lang.Current.TokenUsage.Failed;
         else Present(Periods.SelectedIndex, ViewSelector.SelectedIndex);
     }
 
@@ -85,7 +85,7 @@ internal partial class TokenUsageView
         {
             if (MainModel?.ActiveWorkTask.Runtime is not { } runtime)
             {
-                Status.Text = Lang.Current.TokenEmpty;
+                Status.Text = Lang.Current.TokenUsage.Empty;
                 return;
             }
             var directory = runtime.Paths.SessionDirectory.FullName;
@@ -96,7 +96,7 @@ internal partial class TokenUsageView
             using var source = new CancellationTokenSource();
             _loading = source;
             Refresh.IsEnabled = LoadMonth.IsEnabled = Results.IsEnabled = false;
-            Status.Text = Lang.Current.TokenLoading;
+            Status.Text = Lang.Current.TokenUsage.Loading;
             Progress.Value = 0;
             var progress = new Progress<(int Completed, int Count)>(p =>
             {
@@ -104,7 +104,7 @@ internal partial class TokenUsageView
                 SetVisible(Progress, true);
                 Progress.Maximum = p.Count;
                 Progress.Value = p.Completed;
-                Status.Text = $"{Lang.Current.TokenLoading} {p.Completed} / {p.Count}";
+                Status.Text = $"{Lang.Current.TokenUsage.Loading} {p.Completed} / {p.Count}";
             });
             try
             {
@@ -124,7 +124,7 @@ internal partial class TokenUsageView
                 if (!source.IsCancellationRequested)
                 {
                     _failed = -1;
-                    Status.Text = Lang.Current.TokenFailed;
+                    Status.Text = Lang.Current.TokenUsage.Failed;
                     SetVisible(Results, false);
                 }
                 await logger.TryLogDiagnosticAsync("[TokenUsage][Load]", $"SessionDirectory={directory}", error);
@@ -146,22 +146,21 @@ internal partial class TokenUsageView
     private void Present(int selectedPeriod, int mode)
     {
         SetVisible(Results, false);
-        var text = Lang.Current;
-        Status.Text = _failed > 0 ? $"{text.TokenIncomplete} ({_failed})" : _rows.Length == 0 ? text.TokenEmpty :
-            IsChat ? $"{text.TokenReplies} · {_rows.Length:N0}" : text.TokenSource;
+        Status.Text = _failed > 0 ? $"{Lang.Current.TokenUsage.Incomplete} ({_failed})" : _rows.Length == 0 ? Lang.Current.TokenUsage.Empty :
+            IsChat ? $"{Lang.Current.TokenUsage.Replies} · {_rows.Length:N0}" : Lang.Current.TokenUsage.Source;
         if (IsChat)
         {
             if (_rows.Length == 0) return;
-            ViewSelector.ItemsSource = new[] { text.TokenReplies, text.TokenCumulative, text.TokenHitRate };
+            ViewSelector.ItemsSource = new[] { Lang.Current.TokenUsage.Replies, Lang.Current.TokenUsage.Cumulative, Lang.Current.TokenUsage.HitRate };
         }
         else
         {
             if (_starts.Length == 0) return;
-            var labels = new[] { text.TokenHour, text.TokenToday, text.TokenWeek, text.TokenMonth };
+            var labels = new[] { Lang.Current.TokenUsage.Hour, Lang.Current.TokenUsage.Today, Lang.Current.TokenUsage.Week, Lang.Current.TokenUsage.Month };
             Periods.ItemsSource = _starts.Select((start, index) => new UsagePeriod(labels[index],
                 TokenAmounts.Compact(TokenAmounts.Sum(_rows.Where(row => row.Time >= start)).Total ?? 0))).ToArray();
             Periods.SelectedIndex = selectedPeriod < 0 ? 1 : selectedPeriod;
-            ViewSelector.ItemsSource = new[] { text.TokenTrend, text.TokenSessions, text.TokenTasks };
+            ViewSelector.ItemsSource = new[] { Lang.Current.TokenUsage.Trend, Lang.Current.TokenUsage.Sessions, Lang.Current.TokenUsage.Tasks };
         }
         ViewSelector.SelectedIndex = Math.Max(0, mode);
         SetVisible(Results, true);
@@ -180,7 +179,7 @@ internal partial class TokenUsageView
             rows = _rows.Where(row => row.Time >= start).ToArray();
         }
         var total = TokenAmounts.Sum(rows);
-        Summary.Text = rows.Length == 0 ? Lang.Current.TokenEmpty : total.Describe();
+        Summary.Text = rows.Length == 0 ? Lang.Current.TokenUsage.Empty : total.Describe();
         bool ranking = !IsChat && mode != 0 && rows.Length > 0;
         SetVisible(Ranking, ranking);
         Ranking.ItemsSource = null;
@@ -213,7 +212,7 @@ internal partial class TokenUsageView
                 .Select(group =>
                 {
                     var last = group.Last();
-                    var label = mode == 1 ? last.Title : last.TaskName ?? Lang.Current.TokenUnassigned;
+                    var label = mode == 1 ? last.Title : last.TaskName ?? Lang.Current.TokenUsage.Unassigned;
                     var amounts = TokenAmounts.Sum(group);
                     double fraction = total.Total > 0 ? (amounts.Total ?? 0) / (double)total.Total.Value : 0;
                     return new UsageRank(label, $"{TokenAmounts.Compact(amounts.Total)}  ·  {fraction:P1}", fraction,

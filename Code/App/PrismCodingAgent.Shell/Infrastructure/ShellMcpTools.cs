@@ -43,7 +43,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         }
 
         var archived = shell.ArchivedWorkTasks.FirstOrDefault(item => item.Id == taskId)
-            ?? throw new McpToolUsageException(Lang.Format(Lang.Current.McpTaskNotFound, taskId));
+            ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotFound, taskId));
         return Task.FromResult(SnapshotArchived(archived.Record));
     }, cancellationToken);
 
@@ -62,7 +62,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         OnUiAsync<string>(taskId, async () =>
         {
             await shell.RenameWorkTaskAsync(taskId, displayName);
-            return Lang.Current.McpOperationCompleted;
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>归档活动工作任务。</summary>
@@ -71,7 +71,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         OnUiAsync<string>(taskId, async () =>
         {
             await shell.ArchiveWorkTaskAsync(taskId);
-            return Lang.Current.McpOperationCompleted;
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>恢复已归档的工作任务，不切换桌面选中的任务。</summary>
@@ -89,7 +89,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         OnUiAsync<string>(taskId, async () =>
         {
             await shell.DeleteWorkTaskAsync(taskId);
-            return Lang.Current.McpOperationCompleted;
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>列出可为工作任务选择的已配置模型；不包含凭据。</summary>
@@ -110,7 +110,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         OnUiAsync<string>(taskId, async () =>
         {
             await RequireActiveTask(taskId).Chat.ChangeWorkspaceAsync(path, cancellationToken);
-            return Lang.Current.McpOperationCompleted;
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>设置活动任务的模型。使用 list_models 返回的模型名称。</summary>
@@ -120,8 +120,8 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         {
             ChatViewModel chat = RequireActiveTask(taskId).Chat;
             chat.SelectedModel = chat.AvailableModels.FirstOrDefault(option => option.DisplayName == model)
-                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.McpModelNotFound, model));
-            return Task.FromResult<string>(Lang.Current.McpOperationCompleted);
+                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ModelNotFound, model));
+            return Task.FromResult<string>(Lang.Current.Mcp.OperationCompleted);
         }, cancellationToken);
 
     /// <summary>设置活动任务的思考强度：default、low、medium 或 high。</summary>
@@ -132,8 +132,8 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
             ChatViewModel chat = RequireActiveTask(taskId).Chat;
             chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.FirstOrDefault(option =>
                 string.Equals(option.Value?.ToString() ?? "default", effort, StringComparison.OrdinalIgnoreCase))
-                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.McpReasoningEffortNotFound, effort));
-            return Task.FromResult<string>(Lang.Current.McpOperationCompleted);
+                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ReasoningEffortNotFound, effort));
+            return Task.FromResult<string>(Lang.Current.Mcp.OperationCompleted);
         }, cancellationToken);
 
     /// <summary>向活动任务发送文本或本地图片；运行中按现有规则插话。可另行查询任务状态和会话输出。</summary>
@@ -153,7 +153,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         {
             if (path is null || !Path.IsPathFullyQualified(path))
             {
-                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageUnsupported, path));
+                throw new McpToolUsageException(Lang.Format(Lang.Current.Chat.Image.Unsupported, path));
             }
 
             DataContent image;
@@ -163,19 +163,19 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
             }
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
-                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageAttachFailed, path, exception.Message), exception);
+                throw new McpToolUsageException(Lang.Format(Lang.Current.Chat.Image.AttachFailed, path, exception.Message), exception);
             }
 
             if (image.MediaType?.StartsWith("image/", StringComparison.OrdinalIgnoreCase) != true)
             {
-                throw new McpToolUsageException(Lang.Format(Lang.Current.ImageUnsupported, path));
+                throw new McpToolUsageException(Lang.Format(Lang.Current.Chat.Image.Unsupported, path));
             }
 
             contents.Add(image);
         }
         await task.RestorePendingSessionAsync();
         await task.Chat.SendMessageAsync(contents, cancellationToken);
-        return Lang.Current.McpOperationCompleted;
+        return Lang.Current.Mcp.OperationCompleted;
     }, cancellationToken);
 
     /// <summary>读取活动任务当前会话中按顺序排列的消息文本，包括已流式输出的文本。</summary>
@@ -193,7 +193,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
         }, cancellationToken);
 
     private WorkTaskItemViewModel RequireActiveTask(Guid taskId) => shell.FindActiveWorkTask(taskId)
-        ?? throw new McpToolUsageException(Lang.Format(Lang.Current.McpTaskNotActive, taskId));
+        ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotActive, taskId));
 
     private static McpWorkTask SnapshotArchived(WorkTaskRecord record) =>
         new(record.Id, record.DisplayName, true, record.WorkspacePath, record.ModelReference,

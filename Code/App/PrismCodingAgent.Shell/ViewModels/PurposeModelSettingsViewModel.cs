@@ -43,16 +43,16 @@ public sealed class PurposeModelSettingsViewModel : ViewModelBase
     /// <summary>获取内置用途的本地化名称或自定义键。</summary>
     public string DisplayName => PurposeKey switch
     {
-        ModelPurposes.DocumentGeneration when IsBuiltIn => Lang.Current.PurposeDocumentGeneration,
-        ModelPurposes.ImageAnalysis when IsBuiltIn => Lang.Current.PurposeImageAnalysis,
-        ModelPurposes.UserCommunication when IsBuiltIn => Lang.Current.PurposeUserCommunication,
-        ModelPurposes.Reasoning when IsBuiltIn => Lang.Current.PurposeReasoning,
-        CodingModelPurposes.CodeDesign when IsBuiltIn => Lang.Current.PurposeCodeDesign,
-        CodingModelPurposes.CodeWriting when IsBuiltIn => Lang.Current.PurposeCodeWriting,
-        CodingModelPurposes.CodeReview when IsBuiltIn => Lang.Current.PurposeCodeReview,
-        CodingModelPurposes.CodeExploration when IsBuiltIn => Lang.Current.PurposeCodeExploration,
-        ModelPurposes.SessionTitle when IsBuiltIn => Lang.Current.PurposeSessionTitle,
-        ModelPurposes.HistoryCompression when IsBuiltIn => Lang.Current.PurposeHistoryCompression,
+        ModelPurposes.DocumentGeneration when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.DocumentGeneration,
+        ModelPurposes.ImageAnalysis when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.ImageAnalysis,
+        ModelPurposes.UserCommunication when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.UserCommunication,
+        ModelPurposes.Reasoning when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.Reasoning,
+        CodingModelPurposes.CodeDesign when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.CodeDesign,
+        CodingModelPurposes.CodeWriting when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.CodeWriting,
+        CodingModelPurposes.CodeReview when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.CodeReview,
+        CodingModelPurposes.CodeExploration when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.CodeExploration,
+        ModelPurposes.SessionTitle when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.SessionTitle,
+        ModelPurposes.HistoryCompression when IsBuiltIn => Lang.Current.Settings.PurposeModels.Presets.HistoryCompression,
         _ => PurposeKey,
     };
 
@@ -106,12 +106,12 @@ public sealed class PurposeModelSettingsViewModel : ViewModelBase
     {
         var options = new ObservableCollection<PurposeModelOptionViewModel>
         {
-            new(null, Lang.Current.PurposeUnspecified, true),
+            new(null, Lang.Current.Settings.PurposeModels.Unspecified, true),
         };
         foreach (string reference in references)
             options.Add(new(reference, reference, true));
         if (selectedReference is not null && !references.Contains(selectedReference, StringComparer.Ordinal))
-            options.Add(new(selectedReference, Lang.Format(Lang.Current.PurposeUnavailable, selectedReference), false));
+            options.Add(new(selectedReference, Lang.Format(Lang.Current.Settings.PurposeModels.Unavailable, selectedReference), false));
 
         _modelOptions = options;
         // 在通知列表变更前更新选择，避免控件清空旧列表时丢失草稿引用。
@@ -123,11 +123,11 @@ public sealed class PurposeModelSettingsViewModel : ViewModelBase
 
     internal void Validate(bool duplicate, IReadOnlyList<string> references)
     {
-        string? keyError = string.IsNullOrWhiteSpace(PurposeKey) ? Lang.Current.PurposeKeyRequired
-            : duplicate ? Lang.Current.PurposeKeyDuplicate : null;
+        string? keyError = string.IsNullOrWhiteSpace(PurposeKey) ? Lang.Current.Settings.PurposeModels.KeyRequired
+            : duplicate ? Lang.Current.Settings.PurposeModels.KeyDuplicate : null;
         string? modelError = SelectedModel?.ModelReference is { } reference
                              && !references.Contains(reference, StringComparer.Ordinal)
-            ? Lang.Current.PurposeModelInvalid
+            ? Lang.Current.Settings.PurposeModels.ModelInvalid
             : null;
         SetField(ref _purposeError, keyError, nameof(PurposeError));
         SetField(ref _modelError, modelError, nameof(ModelError));

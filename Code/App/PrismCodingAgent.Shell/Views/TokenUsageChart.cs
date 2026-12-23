@@ -160,6 +160,6 @@ internal sealed partial class TokenUsageChart
     private string GetTipText(int index)
     {
         var (label, amounts, cumulative, _) = _points[index];
-        return $"{label}\n{amounts.Describe()}\n{Lang.Current.TokenCumulative}: {TokenAmounts.Compact(cumulative)}";
+        return $"{label}\n{amounts.Describe()}\n{Lang.Current.TokenUsage.Cumulative}: {TokenAmounts.Compact(cumulative)}";
     }
 }

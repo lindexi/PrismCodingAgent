@@ -47,10 +47,9 @@ internal readonly record struct TokenAmounts(long? Total, long? Input, long? Out
 
     internal string Describe()
     {
-        var text = Lang.Current;
-        return string.Join("  ·  ", Lang.Format(text.UsageTotal, Compact(Total)), Lang.Format(text.UsageInput, Compact(Input)),
-            Lang.Format(text.UsageCached, Compact(Cached)), Lang.Format(text.UsageOutput, Compact(Output)),
-            Lang.Format(text.UsageReasoning, Compact(Reasoning)), $"{text.TokenHitRate} {HitRate?.ToString("P1") ?? "—"}");
+        return string.Join("  ·  ", Lang.Format(Lang.Current.Chat.Usage.Total, Compact(Total)), Lang.Format(Lang.Current.Chat.Usage.Input, Compact(Input)),
+            Lang.Format(Lang.Current.Chat.Usage.Cached, Compact(Cached)), Lang.Format(Lang.Current.Chat.Usage.Output, Compact(Output)),
+            Lang.Format(Lang.Current.Chat.Usage.Reasoning, Compact(Reasoning)), $"{Lang.Current.TokenUsage.HitRate} {HitRate?.ToString("P1") ?? "—"}");
     }
 }
 

@@ -17,14 +17,14 @@
     </UserControl.Resources>
 
     <Expander x:Name="ChangesExpander" Classes="WorkspaceChanges" MinHeight="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Header="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
+              Header="{Binding Workspace.ChangedFiles, Source={x:Static localizations:Lang.Current}}">
         <Expander.Template>
             <ControlTemplate>
                 <StackPanel>
                     <ToggleButton Classes="WorkspaceChangesHeader" Height="24" MinHeight="0" Padding="2"
                                   HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
                                   IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" ClickMode="Press"
-                                  AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}">
+                                  AutomationProperties.Name="{Binding Workspace.ChangedFiles, Source={x:Static localizations:Lang.Current}}">
                         <ToggleButton.Template>
                             <ControlTemplate>
                                 <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}" CornerRadius="4">
@@ -34,7 +34,7 @@
                         </ToggleButton.Template>
                         <Grid ColumnDefinitions="Auto,Auto,*" ColumnSpacing="8" Margin="4,0">
                             <PathIcon Classes="WorkspaceChangesChevron" Width="9" Height="9" VerticalAlignment="Center" IsHitTestVisible="False" Data="M3,1 L8,6 L3,11 L2,10 L6,6 L2,2 Z" />
-                            <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding WorkspaceChangedFilesText, Source={x:Static localizations:Lang.Current}}" />
+                            <TextBlock Grid.Column="1" FontSize="12" FontWeight="SemiBold" Text="{Binding Workspace.ChangedFiles, Source={x:Static localizations:Lang.Current}}" />
                             <Border x:Name="ResizeGrip" Grid.Column="2" Height="14" VerticalAlignment="Center"
                                     Classes="WorkspaceChangesResizeGrip" Background="Transparent">
                                 <Border Height="1" VerticalAlignment="Center" Background="{StaticResource BorderBrush}" IsHitTestVisible="False" />
@@ -66,7 +66,7 @@
         </Expander.Styles>
         <DockPanel>
             <Button x:Name="ClearChangesButton" DockPanel.Dock="Top" HorizontalAlignment="Right" Margin="0,2,0,4" Classes="Secondary"
-                    Content="{Binding ClearWorkspaceChangesText, Source={x:Static localizations:Lang.Current}}"
+                    Content="{Binding Workspace.ClearChanges, Source={x:Static localizations:Lang.Current}}"
                     Command="{Binding ClearWorkspaceChangesCommand}" />
             <ScrollViewer x:Name="FileList" MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <ItemsControl ItemsSource="{Binding ChangedFiles}">

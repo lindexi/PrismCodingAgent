@@ -142,7 +142,7 @@ public sealed class SettingsViewModelTests
         Assert.HasCount(1, viewModel.Providers);
         Assert.AreNotEqual("https://example.com", viewModel.Providers[0].EndPoint);
         Assert.IsTrue(viewModel.IsStatusError);
-        StringAssert.StartsWith(viewModel.StatusMessage, Lang.Current.ModelReadFailed.ToString(string.Empty));
+        StringAssert.StartsWith(viewModel.StatusMessage, Lang.Current.Settings.Models.ReadFailed.ToString(string.Empty));
     }
 
     [TestMethod(DisplayName = "测试沙箱连接时应立即显示连接中提示")]
@@ -155,7 +155,7 @@ public sealed class SettingsViewModelTests
         viewModel.TestWindowsSandboxConnectionCommand.Execute(null);
         await tester.Started.Task;
 
-        Assert.AreEqual(Lang.Current.SandboxConnecting, viewModel.SandboxConnectionStatusMessage);
+        Assert.AreEqual(Lang.Current.Settings.Sandbox.Connecting, viewModel.SandboxConnectionStatusMessage);
     }
 
     [TestMethod(DisplayName = "沙箱连接测试完成后应显示测试结果")]

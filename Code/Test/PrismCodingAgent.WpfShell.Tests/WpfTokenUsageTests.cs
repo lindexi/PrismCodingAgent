@@ -127,8 +127,8 @@ public sealed class WpfTokenUsageTests
         {
             Lang.SetCurrent("en");
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-            Assert.AreEqual(Lang.Current.TokenLoadMonth, month.ToolTip);
-            Assert.AreEqual(Lang.Current.TokenTrend, selector.SelectedItem);
+            Assert.AreEqual(Lang.Current.TokenUsage.LoadMonth, month.ToolTip);
+            Assert.AreEqual(Lang.Current.TokenUsage.Trend, selector.SelectedItem);
             Assert.AreEqual(0, periods.SelectedIndex);
         }
         finally { Lang.SetCurrent(original); }

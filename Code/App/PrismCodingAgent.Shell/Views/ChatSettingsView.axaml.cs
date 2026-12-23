@@ -53,11 +53,11 @@ public partial class ChatSettingsView : UserControl
         }
         catch (IOException)
         {
-            ShowFeedback(Lang.Current.ChatPathOpenFailed);
+            ShowFeedback(Lang.Current.Chat.Diagnostics.PathOpenFailed);
         }
         catch (UnauthorizedAccessException)
         {
-            ShowFeedback(Lang.Current.ChatPathOpenFailed);
+            ShowFeedback(Lang.Current.Chat.Diagnostics.PathOpenFailed);
         }
         LogFileInput.Text = _logFile;
         ToolTip.SetTip(LogFileInput, _logFile);
@@ -87,7 +87,7 @@ public partial class ChatSettingsView : UserControl
             }
             catch (Exception exception)
             {
-                ShowFeedback(Lang.Current.ChatPathOpenFailed);
+                ShowFeedback(Lang.Current.Chat.Diagnostics.PathOpenFailed);
                 _ = processLogger.TryLogDiagnosticAsync("[ChatSettingsView][RefreshDiagnostics]", "读取进程日志路径失败。", exception);
             }
         }
@@ -100,7 +100,7 @@ public partial class ChatSettingsView : UserControl
             var clipboard = TopLevel.GetTopLevel(this)?.Clipboard;
             if (clipboard is null)
             {
-                ShowFeedback(Lang.Current.ChatCopyFailed);
+                ShowFeedback(Lang.Current.Chat.Diagnostics.CopyFailed);
                 return;
             }
             var data = new Avalonia.Input.DataTransfer();
@@ -110,7 +110,7 @@ public partial class ChatSettingsView : UserControl
         }
         catch (Exception exception) when (exception is InvalidOperationException or System.Runtime.InteropServices.ExternalException or NotSupportedException)
         {
-            ShowFeedback(Lang.Current.ChatCopyFailed);
+            ShowFeedback(Lang.Current.Chat.Diagnostics.CopyFailed);
         }
     }
 
@@ -122,7 +122,7 @@ public partial class ChatSettingsView : UserControl
         }
         catch (Exception exception) when (exception is InvalidOperationException or Win32Exception or NotSupportedException or System.Security.SecurityException)
         {
-            ShowFeedback(Lang.Current.ChatDebuggerFailed);
+            ShowFeedback(Lang.Current.Chat.Diagnostics.DebuggerFailed);
         }
     }
 
@@ -142,7 +142,7 @@ public partial class ChatSettingsView : UserControl
         }
         catch (Exception exception) when (exception is Win32Exception or IOException or UnauthorizedAccessException or InvalidOperationException or NotSupportedException)
         {
-            ShowFeedback(Lang.Current.ChatPathOpenFailed);
+            ShowFeedback(Lang.Current.Chat.Diagnostics.PathOpenFailed);
         }
     }
 

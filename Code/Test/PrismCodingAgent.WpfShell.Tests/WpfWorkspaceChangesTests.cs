@@ -71,7 +71,7 @@ public sealed class WpfWorkspaceChangesTests
             Assert.IsLessThan(untrimmed.Width, subtitle.ActualWidth);
             Assert.IsGreaterThanOrEqualTo(titles.Sum(title => title.ActualHeight) + header.Padding.Top + header.Padding.Bottom - 1,
                 header.ActualHeight);
-            Assert.AreEqual(Lang.Current.ClearWorkspaceChangesText.ToString(), clear.Content?.ToString());
+            Assert.AreEqual(Lang.Current.Workspace.ClearChanges.ToString(), clear.Content?.ToString());
             Assert.AreSame(model.ChatViewModel.ClearWorkspaceChangesCommand, clear.Command);
 
             Assert.IsNull(row.Content);

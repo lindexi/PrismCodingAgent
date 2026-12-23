@@ -74,13 +74,13 @@ public sealed class WpfSandboxAndLspTests
             };
             Record($"Before copy: {ClipboardState()}; status={((TextBlock)view.FindName("LanguageServerStatus")).Text}");
             await WpfInput.ClickAsync(copy);
-            await WpfInput.WaitAsync(() => ((TextBlock)view.FindName("LanguageServerStatus")).Text == Lang.Current.LanguageServerCommandCopied,
+            await WpfInput.WaitAsync(() => ((TextBlock)view.FindName("LanguageServerStatus")).Text == Lang.Current.LanguageServer.CommandCopied,
                 "Copy feedback did not appear.");
             Assert.IsTrue(clickHandled, "The real mouse Click was not handled.");
             string actual = WpfInput.ReadClipboard(TestContext);
             Record($"Before assertion: {ClipboardState()}; textLength={actual.Length}");
             Assert.AreEqual("dotnet tool update -g roslyn-language-server --prerelease", actual);
-            Assert.AreEqual(Lang.Current.InstallOrUpdateLanguageServerText, ((Button)view.FindName("InstallLanguageServerButton")).Content);
+            Assert.AreEqual(Lang.Current.LanguageServer.InstallOrUpdate, ((Button)view.FindName("InstallLanguageServerButton")).Content);
             Assert.IsFalse(model.SettingsViewModel.IsSandboxConnectionTestRunning);
             window.UpdateLayout();
             await screenshots.CaptureAsync("lsp-copied-sandbox-disabled");

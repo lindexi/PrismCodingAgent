@@ -40,7 +40,7 @@ public sealed class ShellHistoryScreenshotTests
         Assert.IsTrue(taskHistory.IsEffectivelyEnabled);
 
         Button BackButton() => main.GetVisualDescendants().OfType<Button>()
-            .Single(button => button.IsEffectivelyVisible && Equals(button.Content, Lang.Current.BackToChatText));
+            .Single(button => button.IsEffectivelyVisible && Equals(button.Content, Lang.Current.History.BackToChat));
         async Task WaitForHistoryAsync()
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
@@ -57,10 +57,10 @@ public sealed class ShellHistoryScreenshotTests
             var history = main.GetVisualDescendants().OfType<SessionListView>().Single();
             Assert.IsTrue(history.IsEffectivelyVisible);
             Assert.IsTrue(history.GetVisualDescendants().OfType<TextBlock>()
-                .Single(block => block.Text == Lang.Current.EmptySessionListText).IsEffectivelyVisible);
+                .Single(block => block.Text == Lang.Current.History.Empty).IsEffectivelyVisible);
             Assert.IsEmpty(session.Model.SessionListViewModel.Sessions);
             Assert.AreEqual(expectedSearch, history.GetVisualDescendants().OfType<TextBox>()
-                .Single(box => box.PlaceholderText == Lang.Current.HistorySearchText).Text);
+                .Single(box => box.PlaceholderText == Lang.Current.History.Search).Text);
         }
 
         await session.ClickAndWaitAsync(main.GetVisualDescendants().OfType<Button>()
@@ -70,7 +70,7 @@ public sealed class ShellHistoryScreenshotTests
         var historyView = main.GetVisualDescendants().OfType<SessionListView>().Single();
         var historyList = historyView.GetVisualDescendants().OfType<ListBox>().Single();
         var search = historyView.GetVisualDescendants().OfType<TextBox>()
-            .Single(box => box.PlaceholderText == Lang.Current.HistorySearchText);
+            .Single(box => box.PlaceholderText == Lang.Current.History.Search);
         Assert.IsTrue(historyView.IsEffectivelyVisible);
         Assert.AreEqual(1, historyList.ItemCount);
         var initialSession = historyList.Items[0];
@@ -105,7 +105,7 @@ public sealed class ShellHistoryScreenshotTests
         historyView = taskHistoryView;
         historyList = historyView.GetVisualDescendants().OfType<ListBox>().Single();
         search = historyView.GetVisualDescendants().OfType<TextBox>()
-            .Single(box => box.PlaceholderText == Lang.Current.HistorySearchText);
+            .Single(box => box.PlaceholderText == Lang.Current.History.Search);
         Assert.IsTrue(historyView.IsEffectivelyVisible);
         Assert.AreEqual(session.Model.ActiveWorkTask.Id.ToString(), search.Text);
         Assert.AreEqual(1, historyList.ItemCount);
@@ -122,7 +122,7 @@ public sealed class ShellHistoryScreenshotTests
         var archive = main.GetVisualDescendants().OfType<ArchivedWorkTasksView>().Single();
         Assert.IsTrue(archive.IsEffectivelyVisible);
         Assert.IsTrue(archive.GetVisualDescendants().OfType<TextBlock>()
-            .Single(block => block.Text == Lang.Current.EmptyArchivedWorkTasksText).IsEffectivelyVisible);
+            .Single(block => block.Text == Lang.Current.Archive.Empty).IsEffectivelyVisible);
         Assert.IsEmpty(session.Model.ArchivedWorkTasks);
         session.Click(BackButton());
         session.Capture("chat-after-archive");

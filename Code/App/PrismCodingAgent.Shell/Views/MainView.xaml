@@ -29,7 +29,7 @@
             </Border>
             <StackPanel Grid.Column="1" Margin="10,0,0,0">
                 <TextBlock Text="CodingChatRoom" FontSize="16" FontWeight="Bold" Foreground="#24334D" />
-                <TextBlock Text="{Binding ProductSubtitleText, Source={x:Static l:Lang.Current}}" FontSize="12"
+                <TextBlock Text="{Binding App.Subtitle, Source={x:Static l:Lang.Current}}" FontSize="12"
                            Foreground="#62738D" Margin="0,4,0,0" />
             </StackPanel>
         </Grid>
@@ -38,16 +38,16 @@
             <StackPanel Orientation="Horizontal">
                 <Path Width="14" Height="14" Stretch="Uniform" Fill="White" Margin="0,0,10,0"
                       Data="M11,3 L13,3 L13,11 L21,11 L21,13 L13,13 L13,21 L11,21 L11,13 L3,13 L3,11 L11,11 Z" />
-                <TextBlock Text="{Binding NewWorkTaskText, Source={x:Static l:Lang.Current}}" />
+                <TextBlock Text="{Binding WorkTask.New, Source={x:Static l:Lang.Current}}" />
             </StackPanel>
         </Button>
         <Grid Grid.Row="2" Margin="0,0,0,14">
             <TextBox x:Name="TaskSearch" Height="32" Padding="40,3,10,3" BorderBrush="#8A000000"
                      Text="{Binding WorkTaskSearchText, UpdateSourceTrigger=PropertyChanged}"
-                     AutomationProperties.Name="{Binding WorkTaskSearchText, Source={x:Static l:Lang.Current}}" />
+                     AutomationProperties.Name="{Binding WorkTask.Search, Source={x:Static l:Lang.Current}}" />
             <TextBlock Margin="41,0,0,0" VerticalAlignment="Center" Foreground="#B8B8B8"
                        IsHitTestVisible="False"
-                       Text="{Binding WorkTaskSearchText, Source={x:Static l:Lang.Current}}">
+                       Text="{Binding WorkTask.Search, Source={x:Static l:Lang.Current}}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Setter Property="Visibility" Value="Collapsed" />
@@ -64,7 +64,7 @@
                   Data="M10,3 A7,7 0 1 0 10,17 A7,7 0 1 0 10,3 M10,5 A5,5 0 1 1 10,15 A5,5 0 1 1 10,5 M14,14 L21,21 L19.5,22.5 L12.5,15.5 Z" />
         </Grid>
         <TextBlock Grid.Row="3" Margin="6,2,6,12"
-                   Text="{Binding WorkTaskListText, Source={x:Static l:Lang.Current}}" FontSize="12"
+                   Text="{Binding WorkTask.ListTitle, Source={x:Static l:Lang.Current}}" FontSize="12"
                    FontWeight="SemiBold" Foreground="#62738D" />
         <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
@@ -140,7 +140,7 @@
                                             HorizontalAlignment="Right" VerticalAlignment="Center"
                                             Click="OnTaskMenuClick"
                                             Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}"
-                                            ToolTip="{Binding MoreActionsText, Source={x:Static l:Lang.Current}}">
+                                            ToolTip="{Binding WorkTask.MoreActions, Source={x:Static l:Lang.Current}}">
                                         <Path Width="16" Height="16" Stretch="Uniform" Fill="#64748B"
                                               Data="M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10" />
                                         <Button.ContextMenu>
@@ -148,7 +148,7 @@
                                                          Tag="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}"
                                                          Style="{StaticResource TaskMenu}">
                                                 <MenuItem Style="{StaticResource TaskMenuItem}"
-                                                          Header="{Binding PinWorkTaskText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding WorkTask.Pin, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding Tag.PinWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -158,7 +158,7 @@
                                                     </MenuItem.Icon>
                                                 </MenuItem>
                                                 <MenuItem Style="{StaticResource TaskMenuItem}"
-                                                          Header="{Binding RenameWorkTaskText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding WorkTask.Rename, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding Tag.RenameWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -168,7 +168,7 @@
                                                     </MenuItem.Icon>
                                                 </MenuItem>
                                                 <MenuItem Style="{StaticResource TaskMenuItem}"
-                                                          Header="{Binding ArchiveWorkTaskText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding WorkTask.Archive, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding Tag.ArchiveWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -179,7 +179,7 @@
                                                 </MenuItem>
                                                 <Separator />
                                                 <MenuItem Style="{StaticResource DangerTaskMenuItem}"
-                                                          Header="{Binding DeleteSessionText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding Session.Delete, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding Tag.DeleteWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -199,9 +199,9 @@
                                             </Grid.ColumnDefinitions>
                                             <TextBox x:Name="TaskNameEditor" MinHeight="32"
                                                      Text="{Binding EditedDisplayName, UpdateSourceTrigger=PropertyChanged}"
-                                                     AutomationProperties.Name="{Binding RenameWorkTaskText, Source={x:Static l:Lang.Current}}" />
+                                                     AutomationProperties.Name="{Binding WorkTask.Rename, Source={x:Static l:Lang.Current}}" />
                                             <Button x:Name="SaveTaskName" Grid.Column="1" Margin="4,0,0,0" Padding="8,4"
-                                                    Content="{Binding ConfirmTaskNameText, Source={x:Static l:Lang.Current}}"
+                                                    Content="{Binding Common.Confirm, Source={x:Static l:Lang.Current}}"
                                                     Command="{Binding DataContext.SaveWorkTaskNameCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                                     CommandParameter="{Binding}" />
                                         </Grid>
@@ -214,12 +214,12 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Text="{Binding EmptyWorkTaskSearchText, Source={x:Static l:Lang.Current}}"
+                <TextBlock Text="{Binding WorkTask.NoResults, Source={x:Static l:Lang.Current}}"
                            Margin="14,18" Foreground="#718198" TextWrapping="Wrap"
                            Visibility="{Binding IsWorkTaskSearchEmpty, Converter={StaticResource BooleanVisibility}}" />
                 <StackPanel Margin="0,10,0,0"
                             Visibility="{Binding HasFilteredArchivedWorkTasks, Converter={StaticResource BooleanVisibility}}">
-                    <TextBlock Text="{Binding ArchivedSearchResultsText, Source={x:Static l:Lang.Current}}"
+                    <TextBlock Text="{Binding WorkTask.ArchivedResults, Source={x:Static l:Lang.Current}}"
                                Margin="10,0,10,6" FontSize="12" FontWeight="SemiBold" Foreground="#718198" />
                     <ItemsControl x:Name="ArchivedSearchItems" ItemsSource="{Binding FilteredArchivedWorkTasks}">
                         <ItemsControl.ItemTemplate>
@@ -231,17 +231,17 @@
                                     <Button x:Name="RestoreSearchTask" HorizontalContentAlignment="Stretch" Padding="10,8"
                                             Command="{Binding DataContext.RestoreWorkTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
                                             CommandParameter="{Binding}"
-                                            ToolTip="{Binding RestoreWorkTaskText, Source={x:Static l:Lang.Current}}">
+                                            ToolTip="{Binding WorkTask.Restore, Source={x:Static l:Lang.Current}}">
                                         <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"
                                                    ToolTip="{Binding DisplayName}" />
                                     </Button>
                                     <Button x:Name="ArchivedSearchMenu" Grid.Column="1" Content="…" Click="OnTaskMenuClick"
-                                            ToolTip="{Binding MoreActionsText, Source={x:Static l:Lang.Current}}">
+                                            ToolTip="{Binding WorkTask.MoreActions, Source={x:Static l:Lang.Current}}">
                                         <Button.ContextMenu>
                                             <ContextMenu Style="{StaticResource TaskMenu}"
                                                          DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                                 <MenuItem Style="{StaticResource TaskMenuItem}"
-                                                          Header="{Binding RestoreWorkTaskText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding WorkTask.Restore, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding PlacementTarget.Tag.RestoreWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -252,7 +252,7 @@
                                                 </MenuItem>
                                                 <Separator />
                                                 <MenuItem Style="{StaticResource DangerTaskMenuItem}"
-                                                          Header="{Binding DeleteSessionText, Source={x:Static l:Lang.Current}}"
+                                                          Header="{Binding Session.Delete, Source={x:Static l:Lang.Current}}"
                                                           Command="{Binding PlacementTarget.Tag.DeleteArchivedWorkTaskCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
                                                           CommandParameter="{Binding}">
                                                     <MenuItem.Icon>
@@ -278,11 +278,11 @@
             <Border Height="1" Background="#E0E7F1" Margin="8,0,8,16" />
             <Button x:Name="ArchiveButton" Style="{StaticResource NavigationButton}" IsEnabled="True"
                     Command="{Binding OpenArchiveCommand}"
-                    ToolTip="{Binding ArchiveNavigationText, Source={x:Static l:Lang.Current}}">
+                    ToolTip="{Binding Archive.Navigation, Source={x:Static l:Lang.Current}}">
                 <StackPanel Orientation="Horizontal">
                     <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                           Data="M3,4 L21,4 L21,8 L20,8 L20,21 L4,21 L4,8 L3,8 Z M5,6 L19,6 L19,8 L5,8 Z M9,11 L15,11 L15,13 L9,13 Z" />
-                    <TextBlock Text="{Binding ArchiveNavigationText, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Text="{Binding Archive.Navigation, Source={x:Static l:Lang.Current}}" />
                 </StackPanel>
             </Button>
             <Button x:Name="HistoryButton" Style="{StaticResource NavigationButton}" IsEnabled="True"
@@ -290,7 +290,7 @@
                 <StackPanel Orientation="Horizontal">
                     <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                           Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 M11,6 L13,6 L13,12 L17,14 L16,16 L11,13 Z" />
-                    <TextBlock Text="{Binding AllSessionsText, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Text="{Binding History.AllSessions, Source={x:Static l:Lang.Current}}" />
                 </StackPanel>
             </Button>
             <Grid>
@@ -299,7 +299,7 @@
                     <StackPanel Orientation="Horizontal">
                         <Path Width="16" Height="16" Margin="0,0,12,0" Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                               Data="M4,3 L6,3 L6,8 L9,8 L9,10 L6,10 L6,21 L4,21 L4,10 L1,10 L1,8 L4,8 Z M11,3 L13,3 L13,14 L16,14 L16,16 L13,16 L13,21 L11,21 L11,16 L8,16 L8,14 L11,14 Z M18,3 L20,3 L20,6 L23,6 L23,8 L20,8 L20,21 L18,21 L18,8 L15,8 L15,6 L18,6 Z" />
-                        <TextBlock Text="{Binding SettingsNavigationText, Source={x:Static l:Lang.Current}}" />
+                        <TextBlock Text="{Binding Settings.Navigation, Source={x:Static l:Lang.Current}}" />
                     </StackPanel>
                 </Button>
                 <TextBlock x:Name="PrimaryQuotaLabel" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -349,7 +349,7 @@
                             <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
                         <TextBlock FontSize="11" Margin="0,0,0,7" Foreground="{StaticResource TextSecondaryBrush}"
-                                   Text="{Binding WorkDirectoryText, Source={x:Static l:Lang.Current}}" />
+                                   Text="{Binding Workspace.Directory, Source={x:Static l:Lang.Current}}" />
                         <Grid Grid.Column="1" Style="{StaticResource TopModelSettings}">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="228" /><ColumnDefinition Width="96" />
@@ -365,7 +365,7 @@
                             </TextBlock>
                             <TextBlock x:Name="ReasoningEffortLabel" Grid.Column="1" FontSize="11" Margin="0,0,0,7"
                                        Foreground="{StaticResource TextSecondaryBrush}"
-                                       Text="{Binding ReasoningEffortText, Source={x:Static l:Lang.Current}}" />
+                                       Text="{Binding Chat.ReasoningEffort.Label, Source={x:Static l:Lang.Current}}" />
                         </Grid>
                         <Grid Grid.Row="1" Margin="0,0,16,0">
                             <Grid.ColumnDefinitions>
@@ -374,7 +374,7 @@
                             <TextBox x:Name="WorkspaceInput" Height="32" MinHeight="32" BorderBrush="#8A000000"
                                      Text="{Binding WorkspaceInput, UpdateSourceTrigger=PropertyChanged}"
                                      ToolTip="{Binding WorkspaceStatusText}"
-                                     AutomationProperties.Name="{Binding WorkspacePlaceholderText, Source={x:Static l:Lang.Current}}">
+                                     AutomationProperties.Name="{Binding Workspace.Placeholder, Source={x:Static l:Lang.Current}}">
                                 <TextBox.Template>
                                     <ControlTemplate TargetType="TextBox">
                                         <Border CornerRadius="4" Background="{TemplateBinding Background}"
@@ -382,7 +382,7 @@
                                             <Grid>
                                                 <ScrollViewer x:Name="PART_ContentHost" />
                                                 <TextBlock x:Name="Placeholder" Margin="{TemplateBinding Padding}"
-                                                           Text="{Binding WorkspacePlaceholderText, Source={x:Static l:Lang.Current}}"
+                                                           Text="{Binding Workspace.Placeholder, Source={x:Static l:Lang.Current}}"
                                                            Foreground="#999999" IsHitTestVisible="False" Visibility="Collapsed" />
                                             </Grid>
                                         </Border>
@@ -405,7 +405,7 @@
                             </TextBox>
                             <Button x:Name="ApplyWorkspaceButton" Grid.Column="1" Height="32" MinWidth="72"
                                     Margin="8,0,0,0" Style="{StaticResource ChatPrimaryButton}"
-                                    Content="{Binding ApplyText, Source={x:Static l:Lang.Current}}"
+                                    Content="{Binding Common.Apply, Source={x:Static l:Lang.Current}}"
                                     Command="{Binding ApplyWorkspaceCommand}" IsEnabled="{Binding CanApplyWorkspace}" />
                         </Grid>
                         <Grid Grid.Row="1" Grid.Column="1" Style="{StaticResource TopModelSettings}">
@@ -414,7 +414,7 @@
                             </Grid.ColumnDefinitions>
                             <ComboBox x:Name="ModelSelector" Height="32" Margin="0,0,8,0" MinHeight="32"
                                       ItemsSource="{Binding AvailableModels}" SelectedItem="{Binding SelectedModel, Mode=TwoWay}"
-                                      DisplayMemberPath="DisplayName" ToolTip="{Binding SelectModel, Source={x:Static l:Lang.Current}}">
+                                      DisplayMemberPath="DisplayName" ToolTip="{Binding Chat.Model.Select, Source={x:Static l:Lang.Current}}">
                                 <ComboBox.Style>
                                     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
                                         <Style.Triggers>
@@ -428,7 +428,7 @@
                             <ComboBox Grid.Column="1" x:Name="ReasoningEffortSelector" Height="32" MinHeight="32" Margin="0"
                                       ItemsSource="{Binding AvailableReasoningEfforts}"
                                       SelectedItem="{Binding SelectedReasoningEffort, Mode=TwoWay}" DisplayMemberPath="DisplayName"
-                                      ToolTip="{Binding ReasoningEffortToolTip, Source={x:Static l:Lang.Current}}">
+                                      ToolTip="{Binding Chat.ReasoningEffort.ToolTip, Source={x:Static l:Lang.Current}}">
                                 <ComboBox.Style>
                                     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
                                         <Style.Triggers>
@@ -444,16 +444,16 @@
                                     DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
                             <Button x:Name="TaskHistoryButton" Style="{StaticResource ShellSecondaryButton}"
                                     Width="32" Height="32" Padding="7"
-                                    ToolTip="{Binding SessionListTitle, Source={x:Static l:Lang.Current}}"
-                                    AutomationProperties.Name="{Binding SessionListTitle, Source={x:Static l:Lang.Current}}"
+                                    ToolTip="{Binding History.Title, Source={x:Static l:Lang.Current}}"
+                                    AutomationProperties.Name="{Binding History.Title, Source={x:Static l:Lang.Current}}"
                                     Command="{Binding OpenTaskHistoryCommand}">
                                 <Path Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                                       Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 M11,6 L13,6 L13,12 L17,14 L16,16 L11,13 Z" />
                             </Button>
                             <Button x:Name="OpenChatSettingsButton" Style="{StaticResource ShellSecondaryButton}"
                                     Width="32" Height="32" Padding="7" Margin="8,0,0,0"
-                                    ToolTip="{Binding ChatSettingsTitle, Source={x:Static l:Lang.Current}}"
-                                    AutomationProperties.Name="{Binding ChatSettingsTitle, Source={x:Static l:Lang.Current}}"
+                                    ToolTip="{Binding Chat.Settings.Title, Source={x:Static l:Lang.Current}}"
+                                    AutomationProperties.Name="{Binding Chat.Settings.Title, Source={x:Static l:Lang.Current}}"
                                     Command="{Binding ChatViewModel.ToggleChatSettingsCommand}">
                                 <Path Stretch="Uniform" Fill="{StaticResource TextPrimaryBrush}"
                                       Data="F0 M9,2 L15,2 L15.5,5 L17,6 L20,5 L23,10 L20.5,12 L20.5,14 L23,16 L20,21 L17,20 L15.5,21 L15,24 L9,24 L8.5,21 L7,20 L4,21 L1,16 L3.5,14 L3.5,12 L1,10 L4,5 L7,6 L8.5,5 Z M16,13 A4,4 0 1 0 8,13 A4,4 0 1 0 16,13 Z" />

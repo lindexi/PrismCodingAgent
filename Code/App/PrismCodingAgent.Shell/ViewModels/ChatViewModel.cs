@@ -71,7 +71,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// </summary>
     public ChatViewModel()
     {
-        _modelStatusText = Lang.Current.InitializingText;
+        _modelStatusText = Lang.Current.App.Initializing;
         SendCommand = new SimpleCommand(static () => { }, static () => false);
         CompressConversationCommand = new SimpleCommand(static () => { }, static () => false);
         StopCommand = new SimpleCommand(static () => { }, static () => false);
@@ -169,7 +169,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     public bool ShowWelcome => Messages.All(item => item is MessageItemViewModel { Message.IsPresetInfo: true });
 
     /// <summary>获取当前会话标题。</summary>
-    public string CurrentSessionTitle => _subscribedSession?.Title ?? Lang.Current.ChatTitle;
+    public string CurrentSessionTitle => _subscribedSession?.Title ?? Lang.Current.Chat.Title;
 
     /// <summary>获取或设置待更新的当前会话标题。</summary>
     public string EditedSessionTitle
@@ -199,10 +199,10 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// 获取当前状态说明。
     /// </summary>
     public string StatusText => _runStatusText ?? (SelectedModel is { } model
-        ? Localizations.Lang.Format(Lang.Current.CurrentModel, model.DisplayName)
+        ? Localizations.Lang.Format(Lang.Current.Chat.Model.Current, model.DisplayName)
         : _chatManager is not null
-            ? Lang.Current.NoModels
-            : Lang.Current.InitializingText);
+            ? Lang.Current.Chat.Model.Empty
+            : Lang.Current.App.Initializing);
 
     /// <summary>
     /// 获取当前进程可用的语言模型。
@@ -249,7 +249,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             if (_chatManager is not null)
             {
                 _chatManager.AgentApiEndpointManager.PrimaryModel = value.Model;
-                _modelStatusText = Localizations.Lang.Format(Lang.Current.CurrentModel, value.DisplayName);
+                _modelStatusText = Localizations.Lang.Format(Lang.Current.Chat.Model.Current, value.DisplayName);
                 OnPropertyChanged(nameof(StatusText));
             }
         }
@@ -258,7 +258,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取发送按钮文本。
     /// </summary>
-    public string SendButtonText => IsRunning ? Lang.Current.InterruptText : Lang.Current.SendText;
+    public string SendButtonText => IsRunning ? Lang.Current.Chat.Input.Interrupt : Lang.Current.Chat.Input.Send;
 
     /// <summary>获取或设置是否在当前运行成功后发送草稿。</summary>
     public bool IsAppendPending
@@ -274,7 +274,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     }
 
     /// <summary>获取追加按钮文本。</summary>
-    public string AppendButtonText => IsAppendPending ? Lang.Current.AppendPendingText : Lang.Current.AppendText;
+    public string AppendButtonText => IsAppendPending ? Lang.Current.Chat.Input.AppendPending : Lang.Current.Chat.Input.Append;
 
     /// <summary>获取可选择的发送前能力。</summary>
     public ObservableCollection<AbilityOptionViewModel> AvailableAbilities { get; } = [];
@@ -435,7 +435,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取工作路径状态文本。
     /// </summary>
-    public string WorkspaceStatusText => _workspaceController?.StatusText ?? Lang.Current.WorkspaceUninitialized;
+    public string WorkspaceStatusText => _workspaceController?.StatusText ?? Lang.Current.Workspace.Uninitialized;
 
     /// <summary>
     /// 获取是否正在切换工作路径。
@@ -486,11 +486,11 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         if (selectedModel is not null)
         {
             _chatManager.AgentApiEndpointManager.PrimaryModel = selectedModel.Model;
-            _modelStatusText = Localizations.Lang.Format(Lang.Current.CurrentModel, selectedModel.DisplayName);
+            _modelStatusText = Localizations.Lang.Format(Lang.Current.Chat.Model.Current, selectedModel.DisplayName);
         }
         else
         {
-            _modelStatusText = Lang.Current.NoModels;
+            _modelStatusText = Lang.Current.Chat.Model.Empty;
         }
 
         OnPropertyChanged(nameof(AvailableModels));
@@ -593,7 +593,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
         catch (OperationCanceledException)
         {
-            string message = Lang.Current.WorkspaceCancelled;
+            string message = Lang.Current.Workspace.Cancelled;
             await (session?.Logger).TryLogDiagnosticAsync("[ChatViewModel][ChangeWorkspace]", message);
             await AddSystemMessageAsync(session, message).ConfigureAwait(true);
         }
@@ -601,7 +601,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         {
             await (session?.Logger).TryLogDiagnosticAsync("[ChatViewModel][ChangeWorkspace]", "工作路径切换失败。", exception);
             await AddSystemMessageAsync
-                (session, Localizations.Lang.Format(Lang.Current.WorkspaceFailed, exception.Message)).ConfigureAwait
+                (session, Localizations.Lang.Format(Lang.Current.Workspace.Failed, exception.Message)).ConfigureAwait
                 (true);
         }
     }
@@ -684,13 +684,13 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         {
             bool stopped = await _workTaskController.StopLanguageServerAsync().ConfigureAwait(true);
             _runStatusText = stopped
-                ? Lang.Current.LspStopped
-                : Lang.Current.LspNotRunning;
+                ? Lang.Current.LanguageServer.Stopped
+                : Lang.Current.LanguageServer.NotRunning;
         }
         catch (Exception exception)
         {
             level = CopilotChatNoticeLevel.Error;
-            _runStatusText = Localizations.Lang.Format(Lang.Current.LspStopFailed, exception.Message);
+            _runStatusText = Localizations.Lang.Format(Lang.Current.LanguageServer.StopFailed, exception.Message);
         }
         finally
         {
@@ -710,26 +710,26 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
 
         CopilotChatSession? session = _subscribedSession;
-        _runStatusText = Lang.Current.Compacting;
+        _runStatusText = Lang.Current.Chat.Compression.InProgress;
         OnPropertyChanged(nameof(StatusText));
         try
         {
             ICodingChatRunner runner = SelectRunner(_workTaskController);
             if (!await _workTaskController.CompressConversationAsync(compressionRequest, runner).ConfigureAwait(true))
             {
-                _runStatusText = Lang.Current.CompactUnavailable;
+                _runStatusText = Lang.Current.Chat.Compression.Unavailable;
                 return;
             }
 
-            _runStatusText = Lang.Current.Compacted;
+            _runStatusText = Lang.Current.Chat.Compression.Completed;
         }
         catch (OperationCanceledException)
         {
-            _runStatusText = Lang.Current.CompactCancelled;
+            _runStatusText = Lang.Current.Chat.Compression.Cancelled;
         }
         catch (Exception exception)
         {
-            _runStatusText = Localizations.Lang.Format(Lang.Current.CompactFailed, exception.Message);
+            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message);
         }
         finally
         {
@@ -775,7 +775,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         InputText = string.Empty;
         PendingImages.Clear();
         SelectProgrammingAbility();
-        _runStatusText = isInterruption ? Lang.Current.InterruptSubmitting : Lang.Current.Running;
+        _runStatusText = isInterruption ? Lang.Current.Chat.Input.InterruptSubmitting : Lang.Current.Chat.Running;
         OnPropertyChanged(nameof(StatusText));
         try
         {
@@ -799,21 +799,21 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             }
 
             _runStatusText = isInterruption && IsRunning
-                ? Lang.Current.InterruptSubmitted
+                ? Lang.Current.Chat.Input.InterruptSubmitted
                 : IsRunning
-                    ? Lang.Current.Running
+                    ? Lang.Current.Chat.Running
                     : null;
         }
         catch (OperationCanceledException)
         {
             if (!isInterruption) IsAppendPending = false;
-            _runStatusText = Lang.Current.RunStopped;
+            _runStatusText = Lang.Current.Chat.Stopped;
             return;
         }
         catch (Exception exception)
         {
             if (!isInterruption) IsAppendPending = false;
-            _runStatusText = Localizations.Lang.Format(Lang.Current.RunFailed, exception.Message);
+            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message);
             return;
         }
         finally
@@ -899,7 +899,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             (
                 new AbilityDefinition
                 (
-                    AbilityCatalog.ProgrammingId, Lang.Current.ProgrammingAbilityText, null, null
+                    AbilityCatalog.ProgrammingId, Lang.Current.Chat.Input.Programming, null, null
                 )
             )
         );
@@ -911,7 +911,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 new AbilityDefinition
                 (
                     AbilityCatalog.CompressionId,
-                    abilities.CompressionDisplayName ?? Lang.Current.CompressWithInstructionsAbilityText,
+                    abilities.CompressionDisplayName ?? Lang.Current.Chat.Input.CompressWithInstructions,
                     abilities.CompressionPrompt,
                     null
                 ), usesDefaultCompressionName: abilities.CompressionDisplayName is null
@@ -983,7 +983,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         exceptionHandler: exception =>
         {
             _ = (_subscribedSession?.Logger).TryLogDiagnosticAsync("[ChatViewModel][GenerateSessionTitle]", "生成会话标题失败。", exception);
-            _runStatusText = Localizations.Lang.Format(Lang.Current.TitleGenerationFailed, exception.Message);
+            _runStatusText = Localizations.Lang.Format(Lang.Current.Session.TitleGenerationFailed, exception.Message);
             OnPropertyChanged(nameof(StatusText));
         }
     );
@@ -1003,7 +1003,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         {
             await _workTaskController.RenameSessionAsync(session, title).ConfigureAwait(true);
             await AddSystemMessageAsync(session,
-                Localizations.Lang.Format(Lang.Current.SessionTitleUpdated, session.Title)).ConfigureAwait(true);
+                Localizations.Lang.Format(Lang.Current.Session.TitleUpdated, session.Title)).ConfigureAwait(true);
         }
     }
 
@@ -1154,12 +1154,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                     $"从快照创建会话失败。SnapshotId={item.Message.SessionSnapshotId}", exception);
                 try
                 {
-                    await AddSystemMessageAsync(sourceSession, Lang.Current.HistoryOperationFailed, CopilotChatNoticeLevel.Error);
+                    await AddSystemMessageAsync(sourceSession, Lang.Current.History.OperationFailed, CopilotChatNoticeLevel.Error);
                 }
                 catch (Exception noticeException)
                 {
                     await sourceSession.Logger.TryLogDiagnosticAsync("[ChatViewModel][CreateSessionFromSnapshotNotice]", "添加会话通知失败。", noticeException);
-                    _runStatusText = Lang.Current.HistoryOperationFailed;
+                    _runStatusText = Lang.Current.History.OperationFailed;
                     OnPropertyChanged(nameof(StatusText));
                 }
             }
@@ -1178,7 +1178,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 if (sourceSession is null || sourceSession.SessionId == Guid.Empty ||
                     _workTaskController is null || _chatManager is null)
                 {
-                    throw new InvalidOperationException(Lang.Current.SpeakPlainlyNoSession);
+                    throw new InvalidOperationException(Lang.Current.Chat.SpeakPlainly.NoSession);
                 }
 
                 var session = await _workTaskController.LoadSessionAsync(sourceSession.SessionId);
@@ -1191,7 +1191,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             {
                 if (ReferenceEquals(sourceSession, _subscribedSession))
                 {
-                    var notice = new CopilotChatNotice(Lang.Format(Lang.Current.SpeakPlainlyFailed, exception.Message),
+                    var notice = new CopilotChatNotice(Lang.Format(Lang.Current.Chat.SpeakPlainly.Failed, exception.Message),
                         CopilotChatNoticeLevel.Error);
                     Messages.Add(CreateEntryViewModel(notice));
                     OnPropertyChanged(nameof(ShowWelcome));
@@ -1203,7 +1203,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private async Task ContinueChatAsync(CopilotChatNotice? notice)
     {
         if (_workTaskController is null || notice is null) return;
-        _runStatusText = Lang.Current.Running;
+        _runStatusText = Lang.Current.Chat.Running;
         OnPropertyChanged(nameof(StatusText));
         try
         {
@@ -1212,11 +1212,11 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
         catch (OperationCanceledException)
         {
-            _runStatusText = Lang.Current.RunStopped;
+            _runStatusText = Lang.Current.Chat.Stopped;
         }
         catch (Exception exception)
         {
-            _runStatusText = Localizations.Lang.Format(Lang.Current.RunFailed, exception.Message);
+            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message);
         }
         finally
         {

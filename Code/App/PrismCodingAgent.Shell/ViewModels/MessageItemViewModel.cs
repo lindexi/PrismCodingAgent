@@ -108,7 +108,7 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
                 return totalUsageSummaryText;
             }
 
-            string currentUsageSummaryText = Localizations.Lang.Format(Lang.Current.UsageCurrent, currentTotalTokenCount);
+            string currentUsageSummaryText = Localizations.Lang.Format(Lang.Current.Chat.Usage.Current, currentTotalTokenCount);
             return string.IsNullOrWhiteSpace(totalUsageSummaryText)
                 ? currentUsageSummaryText
                 : $"{currentUsageSummaryText} {totalUsageSummaryText}";
@@ -123,11 +123,11 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
         }
 
         var parts = new System.Collections.Generic.List<string>();
-        if (usage.TotalTokenCount is { } total) parts.Add(Lang.Format(Lang.Current.UsageTotal, total));
-        if (usage.InputTokenCount is { } input) parts.Add(Lang.Format(Lang.Current.UsageInput, input));
-        if (usage.OutputTokenCount is { } output) parts.Add(Lang.Format(Lang.Current.UsageOutput, output));
-        if (usage.ReasoningTokenCount is { } reasoning) parts.Add(Lang.Format(Lang.Current.UsageReasoning, reasoning));
-        if (usage.CachedInputTokenCount is { } cached) parts.Add(Lang.Format(Lang.Current.UsageCached, cached));
+        if (usage.TotalTokenCount is { } total) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Total, total));
+        if (usage.InputTokenCount is { } input) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Input, input));
+        if (usage.OutputTokenCount is { } output) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Output, output));
+        if (usage.ReasoningTokenCount is { } reasoning) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Reasoning, reasoning));
+        if (usage.CachedInputTokenCount is { } cached) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Cached, cached));
         return string.Join(" | ", parts);
     }
 

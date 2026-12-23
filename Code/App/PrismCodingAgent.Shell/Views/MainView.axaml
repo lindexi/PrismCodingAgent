@@ -18,7 +18,7 @@
                     </Border>
                     <StackPanel Grid.Column="1" Spacing="4">
                         <TextBlock Text="CodingChatRoom" FontSize="16" FontWeight="Bold" Foreground="#24334D" />
-                        <TextBlock Text="{Binding ProductSubtitleText, Source={x:Static localizations:Lang.Current}}"
+                        <TextBlock Text="{Binding App.Subtitle, Source={x:Static localizations:Lang.Current}}"
                                    FontSize="12" Foreground="#62738D" />
                     </StackPanel>
                 </Grid>
@@ -27,11 +27,11 @@
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <PathIcon Width="14" Height="14"
                                   Data="M11,3 L13,3 L13,11 L21,11 L21,13 L13,13 L13,21 L11,21 L11,13 L3,13 L3,11 L11,11 Z" />
-                        <TextBlock Text="{Binding NewWorkTaskText, Source={x:Static localizations:Lang.Current}}" />
+                        <TextBlock Text="{Binding WorkTask.New, Source={x:Static localizations:Lang.Current}}" />
                     </StackPanel>
                 </Button>
                 <TextBox Grid.Row="2" Classes="Rounded" Margin="0,0,0,2"
-                         PlaceholderText="{Binding WorkTaskSearchText, Source={x:Static localizations:Lang.Current}}"
+                         PlaceholderText="{Binding WorkTask.Search, Source={x:Static localizations:Lang.Current}}"
                          Text="{Binding WorkTaskSearchText, UpdateSourceTrigger=PropertyChanged}">
                     <TextBox.InnerLeftContent>
                         <PathIcon Width="15" Height="15" Margin="8,0,7,0" Foreground="#65758B"
@@ -39,7 +39,7 @@
                     </TextBox.InnerLeftContent>
                 </TextBox>
                 <TextBlock Grid.Row="3" Margin="6,2,6,0"
-                           Text="{Binding WorkTaskListText, Source={x:Static localizations:Lang.Current}}"
+                           Text="{Binding WorkTask.ListTitle, Source={x:Static localizations:Lang.Current}}"
                            FontSize="13" FontWeight="SemiBold" Foreground="#62738D" />
                 <ScrollViewer Grid.Row="4" VerticalScrollBarVisibility="Auto" Margin="-4,0,-4,0">
                     <StackPanel>
@@ -77,13 +77,13 @@
                                             </Button>
                                             <Button Grid.Column="1" Classes="Icon TaskMore"
                                                     IsVisible="{Binding !IsEditing}" VerticalAlignment="Center"
-                                                    ToolTip.Tip="{Binding MoreActionsText, Source={x:Static localizations:Lang.Current}}">
+                                                    ToolTip.Tip="{Binding WorkTask.MoreActions, Source={x:Static localizations:Lang.Current}}">
                                                 <PathIcon Width="16" Height="16"
                                                           Data="M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10" />
                                                 <Button.Flyout>
                                                     <MenuFlyout FlyoutPresenterClasses="TaskMenuFlyout">
                                                         <MenuItem Classes="TaskMenuItem"
-                                                                  Header="{Binding PinWorkTaskText, Source={x:Static localizations:Lang.Current}}"
+                                                                  Header="{Binding WorkTask.Pin, Source={x:Static localizations:Lang.Current}}"
                                                                   Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).PinWorkTaskCommand}"
                                                                   CommandParameter="{Binding}">
                                                             <MenuItem.Icon>
@@ -92,7 +92,7 @@
                                                             </MenuItem.Icon>
                                                         </MenuItem>
                                                         <MenuItem Classes="TaskMenuItem"
-                                                                  Header="{Binding RenameWorkTaskText, Source={x:Static localizations:Lang.Current}}"
+                                                                  Header="{Binding WorkTask.Rename, Source={x:Static localizations:Lang.Current}}"
                                                                   Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).RenameWorkTaskCommand}"
                                                                   CommandParameter="{Binding}">
                                                             <MenuItem.Icon>
@@ -101,7 +101,7 @@
                                                             </MenuItem.Icon>
                                                         </MenuItem>
                                                         <MenuItem Classes="TaskMenuItem"
-                                                                  Header="{Binding ArchiveWorkTaskText, Source={x:Static localizations:Lang.Current}}"
+                                                                  Header="{Binding WorkTask.Archive, Source={x:Static localizations:Lang.Current}}"
                                                                   Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).ArchiveWorkTaskCommand}"
                                                                   CommandParameter="{Binding}">
                                                             <MenuItem.Icon>
@@ -111,7 +111,7 @@
                                                         </MenuItem>
                                                         <Separator Margin="4,4" />
                                                         <MenuItem Classes="TaskMenuItem Danger"
-                                                                  Header="{Binding DeleteSessionText, Source={x:Static localizations:Lang.Current}}"
+                                                                  Header="{Binding Session.Delete, Source={x:Static localizations:Lang.Current}}"
                                                                   Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).DeleteWorkTaskCommand}"
                                                                   CommandParameter="{Binding}">
                                                             <MenuItem.Icon>
@@ -128,9 +128,9 @@
                                                 <TextBox
                                                     Text="{Binding EditedDisplayName, UpdateSourceTrigger=PropertyChanged}"
                                                     MinHeight="32"
-                                                    AutomationProperties.Name="{Binding RenameWorkTaskText, Source={x:Static localizations:Lang.Current}}" />
+                                                    AutomationProperties.Name="{Binding WorkTask.Rename, Source={x:Static localizations:Lang.Current}}" />
                                                 <Button Grid.Column="1"
-                                                        Content="{Binding ConfirmTaskNameText, Source={x:Static localizations:Lang.Current}}"
+                                                        Content="{Binding Common.Confirm, Source={x:Static localizations:Lang.Current}}"
                                                         Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).SaveWorkTaskNameCommand}"
                                                         CommandParameter="{Binding}" />
                                             </Grid>
@@ -140,12 +140,12 @@
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
                         <TextBlock
-                            Text="{Binding EmptyWorkTaskSearchText, Source={x:Static localizations:Lang.Current}}"
+                            Text="{Binding WorkTask.NoResults, Source={x:Static localizations:Lang.Current}}"
                             Margin="14,18" Foreground="#718198" TextWrapping="Wrap" HorizontalAlignment="Center"
                             IsVisible="{Binding IsWorkTaskSearchEmpty}" />
                         <StackPanel Margin="0,10,0,0" IsVisible="{Binding HasFilteredArchivedWorkTasks}">
                             <TextBlock
-                                Text="{Binding ArchivedSearchResultsText, Source={x:Static localizations:Lang.Current}}"
+                                Text="{Binding WorkTask.ArchivedResults, Source={x:Static localizations:Lang.Current}}"
                                 Margin="10,0,10,6" FontSize="12" FontWeight="SemiBold" Foreground="#718198" />
                             <ItemsControl ItemsSource="{Binding FilteredArchivedWorkTasks}">
                                 <ItemsControl.ItemTemplate>
@@ -158,7 +158,7 @@
                                                         CommandParameter="{Binding}">
                                                     <Grid ColumnDefinitions="20,*" ColumnSpacing="10">
                                                         <Border Classes="TaskStatusIcon Archived"
-                                                                ToolTip.Tip="{Binding ArchivedTaskBadgeText, Source={x:Static localizations:Lang.Current}}">
+                                                                ToolTip.Tip="{Binding WorkTask.ArchivedBadge, Source={x:Static localizations:Lang.Current}}">
                                                             <PathIcon Width="14" Height="14" Foreground="#65758B"
                                                                       Data="M3,4 L21,4 L21,8 L20,8 L20,21 L4,21 L4,8 L3,8 Z M5,6 L19,6 L19,8 L5,8 Z M9,11 L15,11 L15,13 L9,13 Z" />
                                                         </Border>
@@ -171,13 +171,13 @@
                                                 </Button>
                                                 <Button Grid.Column="1" Classes="Icon TaskMore"
                                                         VerticalAlignment="Center"
-                                                        ToolTip.Tip="{Binding MoreActionsText, Source={x:Static localizations:Lang.Current}}">
+                                                        ToolTip.Tip="{Binding WorkTask.MoreActions, Source={x:Static localizations:Lang.Current}}">
                                                     <PathIcon Width="16" Height="16"
                                                               Data="M4,10 A2,2 0 1 0 4,14 A2,2 0 1 0 4,10 M12,10 A2,2 0 1 0 12,14 A2,2 0 1 0 12,10 M20,10 A2,2 0 1 0 20,14 A2,2 0 1 0 20,10" />
                                                     <Button.Flyout>
                                                         <MenuFlyout FlyoutPresenterClasses="TaskMenuFlyout">
                                                             <MenuItem Classes="TaskMenuItem"
-                                                                      Header="{Binding RestoreWorkTaskText, Source={x:Static localizations:Lang.Current}}"
+                                                                      Header="{Binding WorkTask.Restore, Source={x:Static localizations:Lang.Current}}"
                                                                       Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).RestoreWorkTaskCommand}"
                                                                       CommandParameter="{Binding}">
                                                                 <MenuItem.Icon>
@@ -187,7 +187,7 @@
                                                             </MenuItem>
                                                             <Separator Margin="4,4" />
                                                             <MenuItem Classes="TaskMenuItem Danger"
-                                                                      Header="{Binding DeleteSessionText, Source={x:Static localizations:Lang.Current}}"
+                                                                      Header="{Binding Session.Delete, Source={x:Static localizations:Lang.Current}}"
                                                                       Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).DeleteArchivedWorkTaskCommand}"
                                                                       CommandParameter="{Binding}">
                                                                 <MenuItem.Icon>
@@ -214,7 +214,7 @@
                             <PathIcon Width="16" Height="16"
                                       Data="M3,4 L21,4 L21,8 L20,8 L20,21 L4,21 L4,8 L3,8 Z M5,6 L19,6 L19,8 L5,8 Z M9,11 L15,11 L15,13 L9,13 Z" />
                             <TextBlock
-                                Text="{Binding ArchiveNavigationText, Source={x:Static localizations:Lang.Current}}" />
+                                Text="{Binding Archive.Navigation, Source={x:Static localizations:Lang.Current}}" />
                         </StackPanel>
                     </Button>
                     <Button Name="HistoryButton" Classes="Navigation" Classes.Active="{Binding IsHistoryOpen}"
@@ -222,7 +222,7 @@
                         <StackPanel Orientation="Horizontal" Spacing="12">
                             <PathIcon Width="16" Height="16"
                                       Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 M11,6 L13,6 L13,12 L17,14 L16,16 L11,13 Z" />
-                            <TextBlock Text="{Binding AllSessionsText, Source={x:Static localizations:Lang.Current}}" />
+                            <TextBlock Text="{Binding History.AllSessions, Source={x:Static localizations:Lang.Current}}" />
                         </StackPanel>
                     </Button>
                     <Grid>
@@ -232,7 +232,7 @@
                                 <PathIcon Width="16" Height="16"
                                           Data="M4,3 L6,3 L6,8 L9,8 L9,10 L6,10 L6,21 L4,21 L4,10 L1,10 L1,8 L4,8 Z M11,3 L13,3 L13,14 L16,14 L16,16 L13,16 L13,21 L11,21 L11,16 L8,16 L8,14 L11,14 Z M18,3 L20,3 L20,6 L23,6 L23,8 L20,8 L20,21 L18,21 L18,8 L15,8 L15,6 L18,6 Z" />
                                 <TextBlock
-                                    Text="{Binding SettingsNavigationText, Source={x:Static localizations:Lang.Current}}" />
+                                    Text="{Binding Settings.Navigation, Source={x:Static localizations:Lang.Current}}" />
                             </StackPanel>
                         </Button>
                         <TextBlock x:Name="PrimaryQuotaLabel" HorizontalAlignment="Right" VerticalAlignment="Center"
@@ -265,9 +265,9 @@
                                     BorderThickness="1" CornerRadius="12" MaxWidth="1040" BoxShadow="0 8 28 0 #20000000">
                                 <Grid RowDefinitions="Auto,*,Auto" x:DataType="vm:SettingsViewModel">
                                     <StackPanel Margin="24,20,24,16" Spacing="6">
-                                        <TextBlock Text="{Binding ModelSetupTitle, Source={x:Static localizations:Lang.Current}}"
+                                        <TextBlock Text="{Binding Settings.Models.SetupTitle, Source={x:Static localizations:Lang.Current}}"
                                                    FontSize="20" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" />
-                                        <TextBlock Text="{Binding ModelSetupRequiredText, Source={x:Static localizations:Lang.Current}}"
+                                        <TextBlock Text="{Binding Settings.Models.SetupRequired, Source={x:Static localizations:Lang.Current}}"
                                                    FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <Border Grid.Row="1" Background="{StaticResource SettingsMutedSurfaceBrush}"
@@ -281,7 +281,7 @@
                                     <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="16" Margin="24,16">
                                         <TextBlock Text="{Binding StatusMessage}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
                                         <Button Grid.Column="1"
-                                                Content="{Binding SaveModelSettingsText, Source={x:Static localizations:Lang.Current}}"
+                                                Content="{Binding Settings.Models.Save, Source={x:Static localizations:Lang.Current}}"
                                                 Command="{Binding SaveCommand}" Classes="Primary accent SaveSettings"
                                                 IsEnabled="{Binding !IsBusy}" />
                                     </Grid>
@@ -306,7 +306,7 @@
                 </Panel>
                 <Grid RowDefinitions="Auto,*" IsVisible="{Binding !IsChatOpen}">
                     <Button Classes="Flat" Margin="24,16" HorizontalAlignment="Left" IsVisible="{Binding !IsSettingsOpen}"
-                            Content="{Binding BackToChatText, Source={x:Static localizations:Lang.Current}}"
+                            Content="{Binding History.BackToChat, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding CloseHistoryCommand}" />
                     <ContentControl Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"
                                     Classes.Archive="{Binding IsArchiveOpen}" Classes.History="{Binding IsHistoryOpen}"

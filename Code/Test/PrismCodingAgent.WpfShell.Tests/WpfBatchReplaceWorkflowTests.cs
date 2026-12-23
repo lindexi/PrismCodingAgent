@@ -113,7 +113,7 @@ public sealed class WpfBatchReplaceWorkflowTests
                 _ => null,
             })
             .Where(value => !string.IsNullOrEmpty(value)).ToArray();
-        CollectionAssert.AreEqual(new[] { Note, FilePath, Note, "−", "before", "+", "after", Lang.Current.ToolOutputText, tool.OutputText },
+        CollectionAssert.AreEqual(new[] { Note, FilePath, Note, "−", "before", "+", "after", Lang.Current.Chat.Tool.Output, tool.OutputText },
             text, $"Visible preview text: {string.Join(" | ", text)}");
     }
 

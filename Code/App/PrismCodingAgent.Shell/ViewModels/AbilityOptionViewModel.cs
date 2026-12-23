@@ -23,9 +23,9 @@ public sealed class AbilityOptionViewModel : ViewModelBase
 
     /// <summary>获取当前语言下的显示名称。</summary>
     public string DisplayName => Id == AbilityCatalog.ProgrammingId
-        ? Lang.Current.ProgrammingAbilityText
+        ? Lang.Current.Chat.Input.Programming
         : _usesDefaultCompressionName
-            ? Lang.Current.CompressWithInstructionsAbilityText
+            ? Lang.Current.Chat.Input.CompressWithInstructions
             : Definition.DisplayName;
 
     internal void RefreshDisplayName() => OnPropertyChanged(nameof(DisplayName));

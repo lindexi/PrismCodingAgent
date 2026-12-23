@@ -26,7 +26,7 @@ namespace PrismCodingAgent.CodingShell.Views;
 /// </summary>
 public partial class ChatView : UserControl
 {
-    private static FilePickerFileType ImageFileType => new(Lang.Current.ImageType)
+    private static FilePickerFileType ImageFileType => new(Lang.Current.Chat.Image.Type)
     {
         Patterns = ["*.png", "*.jpg", "*.jpeg", "*.gif", "*.webp", "*.bmp"],
         MimeTypes = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp"],
@@ -258,7 +258,7 @@ public partial class ChatView : UserControl
         {
             files = await storageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
             {
-                Title = Lang.Current.ImagePickerTitle,
+                Title = Lang.Current.Chat.Image.PickerTitle,
                 AllowMultiple = true,
                 FileTypeFilter = [ImageFileType],
             });
@@ -266,7 +266,7 @@ public partial class ChatView : UserControl
         catch (Exception exception)
         {
             await (session?.Logger).TryLogDiagnosticAsync("[ChatView][OpenImagePicker]", "打开图片选择器失败。", exception);
-            await viewModel.AddSystemNoticeAsync(session, Localizations.Lang.Format(Lang.Current.ImagePickerFailed, exception.Message));
+            await viewModel.AddSystemNoticeAsync(session, Localizations.Lang.Format(Lang.Current.Chat.Image.PickerFailed, exception.Message));
             return;
         }
         foreach (IStorageFile file in files)
@@ -289,7 +289,7 @@ public partial class ChatView : UserControl
             using var bitmap = new Bitmap(validationStream);
             if (!viewModel.TryAddImageAttachment(file.Name, data))
             {
-                notice = Localizations.Lang.Format(Lang.Current.ImageUnsupported, file.Name);
+                notice = Localizations.Lang.Format(Lang.Current.Chat.Image.Unsupported, file.Name);
                 level = CopilotChatNoticeLevel.Warning;
             }
         }
@@ -298,7 +298,7 @@ public partial class ChatView : UserControl
                                           or InvalidOperationException
                                           or ArgumentException)
         {
-            notice = Localizations.Lang.Format(Lang.Current.ImageAttachFailed, file.Name, exception.Message);
+            notice = Localizations.Lang.Format(Lang.Current.Chat.Image.AttachFailed, file.Name, exception.Message);
         }
 
         if (notice is not null)
@@ -398,7 +398,7 @@ public partial class ChatView : UserControl
                                           or InvalidOperationException
                                           or ArgumentException)
         {
-            await viewModel.AddSystemNoticeAsync(session, Localizations.Lang.Format(Lang.Current.ImagePasteFailed, exception.Message));
+            await viewModel.AddSystemNoticeAsync(session, Localizations.Lang.Format(Lang.Current.Chat.Image.PasteFailed, exception.Message));
             return true;
         }
     }

@@ -42,7 +42,7 @@ public sealed class SessionItemViewModel : ViewModelBase
     public string? WorkTaskName { get; private set; }
 
     public string WorkTaskText => WorkTaskId is Guid workTaskId
-        ? $"{WorkTaskName ?? Lang.Current.UnnamedTask} ({workTaskId})"
+        ? $"{WorkTaskName ?? Lang.Current.WorkTask.Unnamed} ({workTaskId})"
         : WorkTaskName ?? string.Empty;
 
     public DateTimeOffset StartedTime { get; }
@@ -93,5 +93,5 @@ public sealed class SessionItemViewModel : ViewModelBase
     }
 
     public string Subtitle => Localizations.Lang.Format
-        (Lang.Current.SessionSubtitle, StartedTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture));
+        (Lang.Current.Session.Subtitle, StartedTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.CurrentCulture));
 }

@@ -20,16 +20,16 @@
         <ContextMenu.ItemContainerStyle>
             <StaticResource ResourceKey="MessageMenuItem" />
         </ContextMenu.ItemContainerStyle>
-        <MenuItem Header="{Binding CopyBody, Source={x:Static l:Lang.Current}}" Command="ApplicationCommands.Copy"
+        <MenuItem Header="{Binding Chat.Message.CopyBody, Source={x:Static l:Lang.Current}}" Command="ApplicationCommands.Copy"
                   CommandParameter="{Binding Content}"
                   CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="{Binding CopyMessage, Source={x:Static l:Lang.Current}}"
+        <MenuItem Header="{Binding Chat.Message.CopyMessage, Source={x:Static l:Lang.Current}}"
                   Command="ApplicationCommands.Copy" CommandParameter="{Binding FullContent}"
                   CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-        <MenuItem Header="{Binding CreateSessionFromHere, Source={x:Static l:Lang.Current}}"
+        <MenuItem Header="{Binding Chat.Message.CreateSessionFromHere, Source={x:Static l:Lang.Current}}"
                   Visibility="{Binding IsAssistantMessage, Converter={StaticResource BooleanVisibility}}"
                   Command="{Binding CreateSessionFromSnapshotCommand}" CommandParameter="{Binding}" />
-        <MenuItem Header="{Binding SpeakPlainly, Source={x:Static l:Lang.Current}}"
+        <MenuItem Header="{Binding Chat.SpeakPlainly.Action, Source={x:Static l:Lang.Current}}"
                   Visibility="{Binding IsAssistantMessage, Converter={StaticResource BooleanVisibility}}"
                   Command="{Binding SpeakPlainlyCommand}" />
     </ContextMenu>
@@ -50,14 +50,14 @@
                     <MenuItem Command="ApplicationCommands.Paste"
                               CommandTarget="{Binding PlacementTarget, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
                     <Separator />
-                    <MenuItem Header="{Binding CopyBody, Source={x:Static l:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CopyBody, Source={x:Static l:Lang.Current}}"
                               Click="OnCopyMessageText" CommandParameter="{Binding Content}" />
-                    <MenuItem Header="{Binding CopyMessage, Source={x:Static l:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CopyMessage, Source={x:Static l:Lang.Current}}"
                               Click="OnCopyMessageText" CommandParameter="{Binding FullContent}" />
-                    <MenuItem Header="{Binding CreateSessionFromHere, Source={x:Static l:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CreateSessionFromHere, Source={x:Static l:Lang.Current}}"
                               Visibility="{Binding IsAssistantMessage, Converter={StaticResource BooleanVisibility}}"
                               Command="{Binding CreateSessionFromSnapshotCommand}" CommandParameter="{Binding}" />
-                    <MenuItem Header="{Binding SpeakPlainly, Source={x:Static l:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.SpeakPlainly.Action, Source={x:Static l:Lang.Current}}"
                               Visibility="{Binding IsAssistantMessage, Converter={StaticResource BooleanVisibility}}"
                               Command="{Binding SpeakPlainlyCommand}" />
                 </ContextMenu>
@@ -74,7 +74,7 @@
         <views:DeferredExpander Details="{Binding}" IsExpanded="False" Margin="0,0,0,8" HorizontalAlignment="Left" FontFamily="Microsoft YaHei UI"
                                 FontSize="13" Visibility="{Binding HasText, Converter={StaticResource BooleanVisibility}}">
             <views:DeferredExpander.Header>
-                <TextBlock Text="{Binding ReasoningProcess, Source={x:Static l:Lang.Current}}" FontSize="12"
+                <TextBlock Text="{Binding Chat.Message.ReasoningProcess, Source={x:Static l:Lang.Current}}" FontSize="12"
                            FontWeight="SemiBold" Foreground="#546E7A" />
             </views:DeferredExpander.Header>
             <views:DeferredExpander.Template>
@@ -141,7 +141,7 @@
                        TextTrimming="CharacterEllipsis" Foreground="{StaticResource TextSecondaryBrush}"
                        Visibility="{Binding HasSecondaryText, Converter={StaticResource BooleanVisibility}}" />
             <TextBlock Grid.Column="3" Margin="8,0,0,0" Foreground="{StaticResource TextSecondaryBrush}"
-                       Text="{Binding WorkingText, Source={x:Static l:Lang.Current}, StringFormat='{}{0}...'}">
+                       Text="{Binding WorkTask.Working, Source={x:Static l:Lang.Current}, StringFormat='{}{0}...'}">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
                         <Style.Triggers>
@@ -199,7 +199,7 @@
                     <Border Background="#F5F5F5" BorderBrush="#BDBDBD" BorderThickness="1" Padding="8,6" Margin="0,4" CornerRadius="6">
                         <StackPanel>
                             <StackPanel Visibility="{Binding HasInputText, Converter={StaticResource BooleanVisibility}}">
-                                <TextBlock Text="{Binding ToolInputText, Source={x:Static l:Lang.Current}}"
+                                <TextBlock Text="{Binding Chat.Tool.Input, Source={x:Static l:Lang.Current}}"
                                            Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock Text="{Binding InputText}" TextWrapping="Wrap" Padding="2" Margin="0,0,0,6" />
                             </StackPanel>
@@ -222,7 +222,7 @@
                                 </TextBlock.Text>
                             </TextBlock>
                             <StackPanel Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                                <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}"
+                                <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}"
                                            Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" Padding="2" />
                             </StackPanel>
@@ -243,14 +243,14 @@
                     <Border Background="#E8EAF6" BorderBrush="#BDBDBD" BorderThickness="1" Padding="8,6" Margin="0,4" CornerRadius="6">
                         <StackPanel>
                             <StackPanel Visibility="{Binding HasInputText, Converter={StaticResource BooleanVisibility}}">
-                                <TextBlock Text="{Binding TaskInput, Source={x:Static l:Lang.Current}}"
+                                <TextBlock Text="{Binding Chat.Tool.TaskInput, Source={x:Static l:Lang.Current}}"
                                            Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock Text="{Binding InputText}" TextWrapping="Wrap" Padding="2" Margin="0,0,0,6" />
                             </StackPanel>
                             <ItemsControl ItemsSource="{Binding MessageItems}"
                                           ItemTemplateSelector="{Binding ItemTemplateSelector, RelativeSource={RelativeSource AncestorType={x:Type ItemsControl}}}" />
                             <StackPanel Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                                <TextBlock Text="{Binding ParentAgentOutput, Source={x:Static l:Lang.Current}}"
+                                <TextBlock Text="{Binding Chat.Tool.ParentAgentOutput, Source={x:Static l:Lang.Current}}"
                                            Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                                 <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" Padding="2" />
                             </StackPanel>
@@ -268,28 +268,28 @@
                     <TextBlock Text="{Binding ApprovalStateText}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="8,0,0,0" />
                 </StackPanel>
                 <StackPanel Margin="0,0,0,6" Visibility="{Binding HasApprovalDescription, Converter={StaticResource BooleanVisibility}}">
-                    <TextBlock Text="{Binding ApprovalDescription, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                    <TextBlock Text="{Binding Chat.Tool.ApprovalDescription, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                     <TextBlock Text="{Binding ApprovalDescription}" TextWrapping="Wrap" Padding="2" />
                 </StackPanel>
                 <StackPanel Margin="0,0,0,6" Visibility="{Binding HasInputText, Converter={StaticResource BooleanVisibility}}">
-                    <TextBlock Text="{Binding ToolInputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                    <TextBlock Text="{Binding Chat.Tool.Input, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                     <TextBlock Text="{Binding InputText}" TextWrapping="Wrap" Padding="2" />
                 </StackPanel>
                 <StackPanel Margin="0,0,0,6" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                    <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                    <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                     <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" Padding="2" />
                 </StackPanel>
                 <StackPanel Margin="0,0,0,6" Visibility="{Binding HasDecisionReason, Converter={StaticResource BooleanVisibility}}">
-                    <TextBlock Text="{Binding DecisionReason, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
+                    <TextBlock Text="{Binding Chat.Tool.DecisionReason, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" />
                     <TextBlock Text="{Binding DecisionReason}" TextWrapping="Wrap" Padding="2" />
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Visibility="{Binding CanRespondToApproval, Converter={StaticResource BooleanVisibility}}"
                             IsEnabled="{Binding CanRespondToApproval}">
                     <Button Style="{StaticResource PrimaryButton}" Background="#0078D4" Padding="12,5"
-                            Content="{Binding ApproveText, Source={x:Static l:Lang.Current}}"
+                            Content="{Binding Chat.Tool.Approve, Source={x:Static l:Lang.Current}}"
                             CommandParameter="{Binding}" Click="OnApproveToolClick" Margin="0,0,8,0" />
                     <Button Background="#33000000" Foreground="#C42B1C" Padding="12,5"
-                            Content="{Binding RejectText, Source={x:Static l:Lang.Current}}"
+                            Content="{Binding Chat.Tool.Reject, Source={x:Static l:Lang.Current}}"
                             CommandParameter="{Binding}" Click="OnRejectToolClick" />
                 </StackPanel>
             </StackPanel>
@@ -317,7 +317,7 @@
                                     <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                                    <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>
@@ -345,7 +345,7 @@
                                     </ContentControl>
                                 </StackPanel>
                                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                                    <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>
@@ -380,7 +380,7 @@
                                                 </Style.Triggers>
                                             </Style>
                                         </StackPanel.Style>
-                                        <TextBlock Text="{Binding ToolInputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                        <TextBlock Text="{Binding Chat.Tool.Input, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
                                         <TextBox Text="{Binding RawText, Mode=OneWay}" />
                                     </StackPanel>
                                     <TextBox Text="{Binding Explanation, Mode=OneWay}" Margin="0,0,0,6">
@@ -400,7 +400,7 @@
                                     </ItemsControl>
                                 </StackPanel>
                                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
-                                    <TextBlock Text="{Binding ToolOutputText, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
+                                    <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
                                     <TextBox Text="{Binding OutputText, Mode=OneWay}" />
                                 </StackPanel>
                             </StackPanel>
@@ -459,7 +459,7 @@
                 <TextBlock Text="{Binding TimeText}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,4" />
                 <TextBlock Text="{Binding Content}" TextWrapping="Wrap" />
                 <Button x:Name="RetryChatButton" Background="#33000000"
-                        Content="{Binding RetryChatText, Source={x:Static l:Lang.Current}}"
+                        Content="{Binding Chat.Retry, Source={x:Static l:Lang.Current}}"
                         Command="{Binding RetryCommand}" CommandParameter="{Binding Notice}"
                         Visibility="{Binding HasContinuation, Converter={StaticResource BooleanVisibility}}"
                         HorizontalAlignment="Left" Margin="0,4,0,0" />

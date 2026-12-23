@@ -44,7 +44,7 @@ public sealed class WpfModelSettingsTests
             var add = (Button)catalog.FindName("AddManualButton");
             add.BringIntoView();
             await WpfInput.ClickAsync(add);
-            await WpfInput.WaitAsync(() => ((TextBlock)catalog.FindName("CatalogStatus")).Text == Lang.Current.SetupModelRequired,
+            await WpfInput.WaitAsync(() => ((TextBlock)catalog.FindName("CatalogStatus")).Text == Lang.Current.Setup.Models.Required,
                 "Empty model validation did not appear.");
             await screenshots.CaptureAsync("empty-model-validation");
             var endpoint = Descendants(editor).OfType<TextBox>().Single(input => input.Name == "EndpointInput");
@@ -70,7 +70,7 @@ public sealed class WpfModelSettingsTests
             await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             var name = Descendants(editor).OfType<TextBox>().Single(input => input.Name == "ModelNameInput");
             await ReplaceAsync(name, "Edited offline model");
-            Assert.IsTrue(Descendants(editor).OfType<CheckBox>().Any(option => Equals(option.Content, Lang.Current.ModelFastText)));
+            Assert.IsTrue(Descendants(editor).OfType<CheckBox>().Any(option => Equals(option.Content, Lang.Current.Settings.Models.Fast)));
             scroll.ScrollToEnd();
             await window.Dispatcher.InvokeAsync(() => window.UpdateLayout(), System.Windows.Threading.DispatcherPriority.ApplicationIdle);
             await screenshots.CaptureAsync("model-fields-bottom");
@@ -82,7 +82,7 @@ public sealed class WpfModelSettingsTests
             await WpfInput.WaitAsync(() => model.IsSettingsOpen, "Settings did not reopen.");
             Assert.AreEqual("Edited offline model", name.Text);
             await WpfInput.ClickAsync((Button)settings.FindName("SaveButton"));
-            await WpfInput.WaitAsync(() => model.SettingsViewModel!.StatusMessage == Lang.Current.SettingsSaved, "Settings were not saved.");
+            await WpfInput.WaitAsync(() => model.SettingsViewModel!.StatusMessage == Lang.Current.Settings.Saved, "Settings were not saved.");
             await screenshots.CaptureAsync("saved");
             await WpfInput.ClickAsync((Button)settings.FindName("BackButton"));
             await WpfInput.WaitAsync(() => !model.IsSettingsOpen, "Saved settings did not return.");
@@ -168,7 +168,7 @@ public sealed class WpfModelSettingsTests
             var vm = main.SettingsViewModel!;
             var first = vm.Providers.Single();
             await EditServiceAsync(editor, first, "alpha", "key-alpha-offline");
-            await ClickContentAsync(editor, Lang.Current.AddModelServiceText);
+            await ClickContentAsync(editor, Lang.Current.Settings.Models.AddService);
             await WpfInput.WaitAsync(() => vm.Providers.Count == 2, "Second service was not added.");
             var second = vm.Providers.Last();
             await EditServiceAsync(editor, second, "beta", "key-beta-offline");
@@ -248,9 +248,9 @@ public sealed class WpfModelSettingsTests
             await restoredShots.CaptureAsync("multi-service-open-restored");
             await ClickContentAsync(editor, "×", beta);
             await SaveAndCheckPrimaryAsync(settings, root, "alpha/alpha");
-            await ClickContentAsync(editor, Lang.Current.RemoveModelServiceText, providers[1]);
+            await ClickContentAsync(editor, Lang.Current.Settings.Models.RemoveService, providers[1]);
             await WpfInput.WaitAsync(() => providers.Count == 1, "Service was not removed.");
-            await ClickContentAsync(editor, Lang.Current.RemoveModelServiceText, providers[0]);
+            await ClickContentAsync(editor, Lang.Current.Settings.Models.RemoveService, providers[0]);
             await SaveAndCheckPrimaryAsync(settings, root, null);
             await restoredShots.CaptureAsync("multi-service-deleted");
         }
@@ -315,7 +315,7 @@ public sealed class WpfModelSettingsTests
         await WpfInput.ClickAsync((Button)settings.FindName("SaveButton"));
         await WpfInput.WaitAsync(() =>
         {
-            if (((SettingsViewModel)settings.DataContext).IsBusy || ((SettingsViewModel)settings.DataContext).StatusMessage != Lang.Current.SettingsSaved)
+            if (((SettingsViewModel)settings.DataContext).IsBusy || ((SettingsViewModel)settings.DataContext).StatusMessage != Lang.Current.Settings.Saved)
                 return false;
             string path = Path.Combine(root, "AgentConfiguration.json");
             if (!File.Exists(path)) return false;

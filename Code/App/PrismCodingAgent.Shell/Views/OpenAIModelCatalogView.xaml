@@ -10,9 +10,9 @@
     <StackPanel x:Name="CatalogPanel">
         <DockPanel Margin="0,0,0,12">
             <Button x:Name="DiscoverButton" DockPanel.Dock="Right"
-                    Content="{Binding SetupDiscoverAction, Source={x:Static l:Lang.Current}}"
+                    Content="{Binding Setup.Catalog.Discover, Source={x:Static l:Lang.Current}}"
                     Command="{Binding LoadCommand}" />
-            <TextBlock Text="{Binding SetupModelsLabel, Source={x:Static l:Lang.Current}}" FontSize="16"
+            <TextBlock Text="{Binding Setup.Models.Label, Source={x:Static l:Lang.Current}}" FontSize="16"
                        FontWeight="SemiBold" VerticalAlignment="Center" />
         </DockPanel>
         <ProgressBar x:Name="CatalogProgress" Height="3" IsIndeterminate="True"
@@ -23,7 +23,7 @@
                     <DataTemplate>
                         <DockPanel Margin="0,4">
                             <Button DockPanel.Dock="Right"
-                                    Content="{Binding SetupAddModel, Source={x:Static l:Lang.Current}}"
+                                    Content="{Binding Setup.Models.Add, Source={x:Static l:Lang.Current}}"
                                     Command="{Binding DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                     CommandParameter="{Binding}" />
                             <TextBlock Text="{Binding}" TextWrapping="Wrap" ToolTip="{Binding}"
@@ -33,21 +33,21 @@
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
         </ScrollViewer>
-        <TextBlock Text="{Binding SetupManualHint, Source={x:Static l:Lang.Current}}" TextWrapping="Wrap" Margin="0,12" />
+        <TextBlock Text="{Binding Setup.Models.ManualHint, Source={x:Static l:Lang.Current}}" TextWrapping="Wrap" Margin="0,12" />
         <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <Button Grid.Column="1" x:Name="AddManualButton" VerticalAlignment="Center" Height="32"
                     DockPanel.Dock="Right" Margin="12,0,0,0"
-                    Content="{Binding SetupAddModel, Source={x:Static l:Lang.Current}}"
+                    Content="{Binding Setup.Models.Add, Source={x:Static l:Lang.Current}}"
                     Command="{Binding AddManualCommand}" />
             <Grid>
                 <TextBox x:Name="ManualModelId" Height="38" MinHeight="38"
                          Text="{Binding ModelId, UpdateSourceTrigger=PropertyChanged}"
-                         AutomationProperties.Name="{Binding SetupModelIdText, Source={x:Static l:Lang.Current}}" />
+                         AutomationProperties.Name="{Binding Setup.Models.ModelId, Source={x:Static l:Lang.Current}}" />
                 <TextBlock Margin="11,0" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"
-                           IsHitTestVisible="False" Text="{Binding SetupModelIdText, Source={x:Static l:Lang.Current}}">
+                           IsHitTestVisible="False" Text="{Binding Setup.Models.ModelId, Source={x:Static l:Lang.Current}}">
                     <TextBlock.Style>
                         <Style TargetType="TextBlock">
                             <Setter Property="Visibility" Value="Collapsed" />

@@ -14,8 +14,8 @@ public sealed class WpfChatSettingsTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
-    [DataRow("ChatRunSettingsTitle", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
-    [DataRow("ChatToolSettingsTitle", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
+    [DataRow("Chat.Settings.RunOptions", "ChatAutomaticCompressionToggle,ChatResponsesApiToggle")]
+    [DataRow("Chat.Settings.ToolOptions", "ChatDotNetRunToggle,ChatWebFetchToggle,ChatWebSearchToggle,ChatCodingSubAgentToggle,ChatThinkingSubAgentToggle")]
     public async Task SettingsSectionsShouldContainOnlyOrderedOptionsAsync(string titleKey, string names)
         => await WpfTestClassAttribute.RunUiAsync(async () =>
         {
@@ -29,9 +29,9 @@ public sealed class WpfChatSettingsTests
             {
                 PrismCodingAgent.CodingShell.Localizations.Lang.SetCurrent(language);
                 await settings.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
-                string title = titleKey == "ChatRunSettingsTitle"
-                    ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.ChatRunSettingsTitle
-                    : PrismCodingAgent.CodingShell.Localizations.Lang.Current.ChatToolSettingsTitle;
+                string title = titleKey == "Chat.Settings.RunOptions"
+                    ? PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.RunOptions
+                    : PrismCodingAgent.CodingShell.Localizations.Lang.Current.Chat.Settings.ToolOptions;
                 Assert.IsFalse(string.IsNullOrWhiteSpace(title));
                 Assert.AreEqual(title, section.Children.OfType<TextBlock>().Single().Text);
             }

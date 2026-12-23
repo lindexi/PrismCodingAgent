@@ -157,9 +157,9 @@ public sealed class TokenUsageTests
             {
                 Lang.SetCurrent(tag);
                 Dispatcher.UIThread.RunJobs();
-                Assert.AreEqual(Lang.Current.TokenHour, ((UsagePeriod)periods.Items[0]!).Label);
-                Assert.AreEqual(Lang.Current.TokenTasks, selector.SelectedItem);
-                Assert.AreEqual(Lang.Current.TokenLoadMonth, ToolTip.GetTip(view.FindControl<Button>("LoadMonth")!));
+                Assert.AreEqual(Lang.Current.TokenUsage.Hour, ((UsagePeriod)periods.Items[0]!).Label);
+                Assert.AreEqual(Lang.Current.TokenUsage.Tasks, selector.SelectedItem);
+                Assert.AreEqual(Lang.Current.TokenUsage.LoadMonth, ToolTip.GetTip(view.FindControl<Button>("LoadMonth")!));
             }
         }
         finally { Lang.SetCurrent(original); }

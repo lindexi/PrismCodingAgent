@@ -2,16 +2,16 @@
              xmlns:l="using:PrismCodingAgent.CodingShell.Localizations" xmlns:views="using:PrismCodingAgent.CodingShell.Views"
              x:Class="PrismCodingAgent.CodingShell.Views.TokenUsageView">
     <Expander x:Name="UsagePanel" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-              Header="{Binding TokenUsageTitle, Source={x:Static l:Lang.Current}}">
+              Header="{Binding TokenUsage.Title, Source={x:Static l:Lang.Current}}">
         <StackPanel Margin="4,8" Spacing="12">
             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                 <TextBlock x:Name="Status" VerticalAlignment="Center" TextWrapping="Wrap" Classes="Subtitle" />
                 <Button Grid.Column="1" x:Name="LoadMonth" Classes="Secondary" Padding="9" IsVisible="False"
-                        ToolTip.Tip="{Binding TokenLoadMonth, Source={x:Static l:Lang.Current}}"
-                        AutomationProperties.Name="{Binding TokenLoadMonth, Source={x:Static l:Lang.Current}}">
+                        ToolTip.Tip="{Binding TokenUsage.LoadMonth, Source={x:Static l:Lang.Current}}"
+                        AutomationProperties.Name="{Binding TokenUsage.LoadMonth, Source={x:Static l:Lang.Current}}">
                     <PathIcon Width="16" Height="16" Data="M4,3 H6 V1 H8 V3 H16 V1 H18 V3 H20 A2,2 0 0 1 22,5 V20 A2,2 0 0 1 20,22 H4 A2,2 0 0 1 2,20 V5 A2,2 0 0 1 4,3 Z M4,5 V8 H20 V5 Z M4,10 V20 H20 V10 Z M7,13 H10 V16 H7 Z" />
                 </Button>
-                <Button Grid.Column="2" x:Name="Refresh" Classes="Secondary" Content="{Binding RefreshHistoryText, Source={x:Static l:Lang.Current}}" />
+                <Button Grid.Column="2" x:Name="Refresh" Classes="Secondary" Content="{Binding History.Refresh, Source={x:Static l:Lang.Current}}" />
             </Grid>
             <ProgressBar x:Name="Progress" Height="4" IsVisible="False" />
             <StackPanel x:Name="Results" IsVisible="False" Spacing="12">
@@ -29,10 +29,10 @@
                 <TextBlock x:Name="Summary" TextWrapping="Wrap" LineHeight="22" />
                 <ComboBox x:Name="ViewSelector" HorizontalAlignment="Left" MinWidth="144" />
                 <WrapPanel x:Name="Legend" ItemSpacing="10">
-                    <TextBlock Foreground="#5398DE" FontSize="12" Text="{Binding TokenCachedInput, Source={x:Static l:Lang.Current}}" />
-                    <TextBlock Foreground="#5464BE" FontSize="12" Text="{Binding TokenUncached, Source={x:Static l:Lang.Current}}" />
-                    <TextBlock Foreground="#27A588" FontSize="12" Text="{Binding TokenOutput, Source={x:Static l:Lang.Current}}" />
-                    <TextBlock x:Name="UnknownLegend" Foreground="#8291A8" FontSize="12" Text="{Binding TokenUnknownCache, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Foreground="#5398DE" FontSize="12" Text="{Binding TokenUsage.CachedInput, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Foreground="#5464BE" FontSize="12" Text="{Binding TokenUsage.Uncached, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock Foreground="#27A588" FontSize="12" Text="{Binding TokenUsage.Output, Source={x:Static l:Lang.Current}}" />
+                    <TextBlock x:Name="UnknownLegend" Foreground="#8291A8" FontSize="12" Text="{Binding TokenUsage.UnknownCache, Source={x:Static l:Lang.Current}}" />
                 </WrapPanel>
                 <ListBox x:Name="Ranking" MaxHeight="280" Background="Transparent" IsVisible="False" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
                     <ListBox.Styles>

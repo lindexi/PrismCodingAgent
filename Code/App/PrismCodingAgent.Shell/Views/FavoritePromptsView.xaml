@@ -44,14 +44,14 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition /><ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding FavoritePromptsTitle, Source={x:Static l:Lang.Current}}" FontSize="22"
+            <TextBlock Text="{Binding FavoritePrompts.Title, Source={x:Static l:Lang.Current}}" FontSize="22"
                        FontWeight="SemiBold" VerticalAlignment="Center" />
             <Button Grid.Column="1" Style="{StaticResource PromptAction}" Content="{StaticResource PromptCloseIcon}"
-                    ToolTip="{Binding FavoritePromptsClose, Source={x:Static l:Lang.Current}}" Click="OnClose" />
+                    ToolTip="{Binding FavoritePrompts.Close, Source={x:Static l:Lang.Current}}" Click="OnClose" />
         </Grid>
         <TextBox x:Name="PromptSearch" Grid.Row="1" MaxWidth="400" Margin="0,16" Style="{StaticResource PromptInput}"
-                 input:TextBoxPlaceholder.Text="{Binding FavoritePromptsSearch, Source={x:Static l:Lang.Current}}"
-                 AutomationProperties.Name="{Binding FavoritePromptsSearch, Source={x:Static l:Lang.Current}}" />
+                 input:TextBoxPlaceholder.Text="{Binding FavoritePrompts.Search, Source={x:Static l:Lang.Current}}"
+                 AutomationProperties.Name="{Binding FavoritePrompts.Search, Source={x:Static l:Lang.Current}}" />
         <Grid Grid.Row="2" MaxWidth="920">
             <ListBox x:Name="PromptList" Background="Transparent" Padding="0" BorderThickness="0"
                      ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto"
@@ -89,8 +89,8 @@
                                     <TextBox x:Name="PromptEditor" Text="{Binding DisplayText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                              AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"
                                              VerticalContentAlignment="Top"
-                                             input:TextBoxPlaceholder.Text="{Binding FavoritePromptsPlaceholder, Source={x:Static l:Lang.Current}}"
-                                             AutomationProperties.Name="{Binding FavoritePromptsPlaceholder, Source={x:Static l:Lang.Current}}">
+                                             input:TextBoxPlaceholder.Text="{Binding FavoritePrompts.Placeholder, Source={x:Static l:Lang.Current}}"
+                                             AutomationProperties.Name="{Binding FavoritePrompts.Placeholder, Source={x:Static l:Lang.Current}}">
                                         <TextBox.Style>
                                             <Style TargetType="TextBox" BasedOn="{StaticResource PromptInput}">
                                                 <Setter Property="IsReadOnly" Value="True" />
@@ -117,7 +117,7 @@
                                             Visibility="{Binding CanToggle, Converter={StaticResource BooleanVisibility}}" Click="OnToggle">
                                         <Button.Style>
                                             <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="Content" Value="{Binding FavoritePromptsExpand, Source={x:Static l:Lang.Current}}" />
+                                                <Setter Property="Content" Value="{Binding FavoritePrompts.Expand, Source={x:Static l:Lang.Current}}" />
                                                 <Setter Property="ContentTemplate">
                                                     <Setter.Value>
                                                         <DataTemplate>
@@ -141,7 +141,7 @@
                                                 </Setter>
                                                 <Style.Triggers>
                                                     <DataTrigger Binding="{Binding IsExpanded}" Value="True">
-                                                        <Setter Property="Content" Value="{Binding FavoritePromptsCollapse, Source={x:Static l:Lang.Current}}" />
+                                                        <Setter Property="Content" Value="{Binding FavoritePrompts.Collapse, Source={x:Static l:Lang.Current}}" />
                                                     </DataTrigger>
                                                 </Style.Triggers>
                                             </Style>
@@ -150,13 +150,13 @@
                                 </StackPanel>
                                 <StackPanel x:Name="PromptActions" Grid.Column="1" Visibility="Hidden" Orientation="Vertical">
                                     <Button x:Name="EditPrompt" Style="{StaticResource PromptAction}" Content="{StaticResource PromptEditIcon}"
-                                            ToolTip="{Binding FavoritePromptsEdit, Source={x:Static l:Lang.Current}}" Click="OnEditAsync" />
+                                            ToolTip="{Binding FavoritePrompts.Edit, Source={x:Static l:Lang.Current}}" Click="OnEditAsync" />
                                     <Button x:Name="DeletePrompt" Style="{StaticResource PromptAction}" Content="{StaticResource PromptDeleteIcon}"
-                                            ToolTip="{Binding FavoritePromptsDelete, Source={x:Static l:Lang.Current}}" Click="OnRequestDelete" />
+                                            ToolTip="{Binding FavoritePrompts.Delete, Source={x:Static l:Lang.Current}}" Click="OnRequestDelete" />
                                     <Button x:Name="DoneEditing" Style="{StaticResource PromptAction}" Content="{StaticResource PromptDoneIcon}"
-                                            ToolTip="{Binding FavoritePromptsDone, Source={x:Static l:Lang.Current}}" Click="OnDoneAsync" Visibility="Collapsed" />
+                                            ToolTip="{Binding FavoritePrompts.Done, Source={x:Static l:Lang.Current}}" Click="OnDoneAsync" Visibility="Collapsed" />
                                     <Button x:Name="CancelEditing" Style="{StaticResource PromptAction}" Content="{StaticResource PromptCloseIcon}"
-                                            ToolTip="{Binding FavoritePromptsCancel, Source={x:Static l:Lang.Current}}" Click="OnCancel" Visibility="Collapsed" />
+                                            ToolTip="{Binding FavoritePrompts.Cancel, Source={x:Static l:Lang.Current}}" Click="OnCancel" Visibility="Collapsed" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -192,15 +192,15 @@
                 <TextBlock x:Name="PromptNotice" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
                 <StackPanel x:Name="DeleteConfirmation" Margin="0,6,0,0" Orientation="Horizontal" Visibility="Collapsed">
                     <Button Style="{StaticResource ShellSecondaryButton}" Foreground="{StaticResource ErrorBrush}"
-                            Content="{Binding FavoritePromptsDelete, Source={x:Static l:Lang.Current}}" Click="OnConfirmDeleteAsync" />
-                    <Button Margin="8,0,0,0" Content="{Binding FavoritePromptsCancel, Source={x:Static l:Lang.Current}}" Click="OnCancelDelete" />
+                            Content="{Binding FavoritePrompts.Delete, Source={x:Static l:Lang.Current}}" Click="OnConfirmDeleteAsync" />
+                    <Button Margin="8,0,0,0" Content="{Binding FavoritePrompts.Cancel, Source={x:Static l:Lang.Current}}" Click="OnCancelDelete" />
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                 <Button x:Name="NewPromptButton" MinWidth="80" IsEnabled="False" Style="{StaticResource ShellSecondaryButton}"
-                        Content="{Binding FavoritePromptsNew, Source={x:Static l:Lang.Current}}" Click="OnNewAsync" />
+                        Content="{Binding FavoritePrompts.New, Source={x:Static l:Lang.Current}}" Click="OnNewAsync" />
                 <Button x:Name="ApplyPromptButton" Margin="8,0,0,0" MinWidth="80" IsEnabled="False" Style="{StaticResource ChatPrimaryButton}"
-                        Content="{Binding FavoritePromptsApply, Source={x:Static l:Lang.Current}}" Click="OnApply" />
+                        Content="{Binding FavoritePrompts.Apply, Source={x:Static l:Lang.Current}}" Click="OnApply" />
             </StackPanel>
         </Grid>
     </Grid>

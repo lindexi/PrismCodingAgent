@@ -74,7 +74,7 @@ public partial class ChatView : UserControl
             catch (Exception exception) when (exception is IOException or InvalidOperationException or ArgumentException or ExternalException)
             {
                 e.Handled = true;
-                await pasteModel.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.ImagePasteFailed, exception.Message));
+                await pasteModel.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.PasteFailed, exception.Message));
             }
             return;
         }
@@ -114,9 +114,9 @@ public partial class ChatView : UserControl
         var session = model.NoticeSession;
         var picker = new OpenFileDialog
         {
-            Title = Lang.Current.ImagePickerTitle,
+            Title = Lang.Current.Chat.Image.PickerTitle,
             Multiselect = true,
-            Filter = $"{Lang.Current.ImageType}|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp"
+            Filter = $"{Lang.Current.Chat.Image.Type}|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp"
         };
         if (picker.ShowDialog(Window.GetWindow(this)) != true)
         {
@@ -139,12 +139,12 @@ public partial class ChatView : UserControl
             _ = BitmapDecoder.Create(stream, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
             if (!model.TryAddImageAttachment(name, bytes))
             {
-                await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.ImageUnsupported, name), CopilotChatNoticeLevel.Warning);
+                await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.Unsupported, name), CopilotChatNoticeLevel.Warning);
             }
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
         {
-            await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.ImageAttachFailed, name, exception.Message));
+            await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.AttachFailed, name, exception.Message));
         }
     }
 }

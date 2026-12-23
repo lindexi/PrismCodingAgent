@@ -124,7 +124,7 @@ internal sealed class ShellScreenshotSession : IAsyncDisposable
         ReplaceText(catalog.GetVisualDescendants().OfType<TextBox>().Single(),
             "screenshot-offline-model", "offline-model-name");
         Button add = catalog.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, Lang.Current.SetupAddModel));
+            .Single(button => Equals(button.Content, Lang.Current.Setup.Models.Add));
         ScrollTo(add);
         Click(add);
         Capture("offline-model-added");

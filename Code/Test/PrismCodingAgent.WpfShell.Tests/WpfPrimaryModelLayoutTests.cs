@@ -40,8 +40,8 @@ public sealed class WpfPrimaryModelLayoutTests
             var input = (TextBox)view.FindName("PrimaryModelInput");
             var label = (TextBlock)view.FindName("PrimaryModelLabel");
             var hint = (TextBlock)view.FindName("PrimaryModelHint");
-            Assert.AreEqual(Lang.Current.DefaultModelLabel, label.Text);
-            Assert.AreEqual(Lang.Current.DefaultModelHint, hint.Text);
+            Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
+            Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
             Assert.AreSame(label, AutomationProperties.GetLabeledBy(input));
             input.Text = "nova/chat";
             Assert.AreEqual("nova/chat", model.PrimaryModel);
@@ -86,8 +86,8 @@ public sealed class WpfPrimaryModelLayoutTests
             await screenshots.CaptureAsync($"{language}-{width}-overview");
             Lang.SetCurrent(language == "de" ? "en" : "de");
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, DispatcherPriority.ApplicationIdle);
-            Assert.AreEqual(Lang.Current.DefaultModelLabel, label.Text);
-            Assert.AreEqual(Lang.Current.DefaultModelHint, hint.Text);
+            Assert.AreEqual(Lang.Current.Settings.Models.DefaultLabel, label.Text);
+            Assert.AreEqual(Lang.Current.Settings.Models.DefaultHint, hint.Text);
         }
         finally { window.Close(); Lang.SetCurrent(original); }
     });

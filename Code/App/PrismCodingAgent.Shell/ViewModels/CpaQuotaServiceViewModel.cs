@@ -20,7 +20,7 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
     private string _managementKey = "";
     private string _name = "";
     private bool _isPrimary;
-    private string _status = Lang.Current.QuotaPending;
+    private string _status = Lang.Current.Quota.Pending;
     private IReadOnlyList<CpaQuotaWindow> _windows = [];
 
     internal CpaQuotaServiceViewModel(HttpClient client)
@@ -100,13 +100,13 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
                         (" / ", windows.Select(window => $"{window.RemainingPercent:0.##}%"));
                     string details = windows.Length == 1
                         ? Lang.Format
-                            (Lang.Current.QuotaResetLine, QuotaTimeFormatter.FormatResetTime(windows[0].ResetAt, now))
+                            (Lang.Current.Quota.ResetLine, QuotaTimeFormatter.FormatResetTime(windows[0].ResetAt, now))
                         : string.Join
                         (
                             Environment.NewLine, windows.Select
                             (window => Lang.Format
                                 (
-                                    Lang.Current.QuotaWindowDetail,
+                                    Lang.Current.Quota.Window.Detail,
                                     QuotaTimeFormatter.FormatWindowDuration(window.WindowMinutes),
                                     $"{window.RemainingPercent:0.##}%",
                                     QuotaTimeFormatter.FormatResetTime(window.ResetAt, now)
@@ -114,7 +114,7 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
                             )
                         );
                     return Lang.Format
-                        (Lang.Current.QuotaAccountDetails, account.Key, percentages, details).ReplaceLineEndings
+                        (Lang.Current.Quota.AccountDetails, account.Key, percentages, details).ReplaceLineEndings
                         (Environment.NewLine);
                 }
             )
@@ -122,7 +122,7 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
     }
 
     private static string Format
-        (DateTimeOffset? time) => time?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? Lang.Current.QuotaUnknown;
+        (DateTimeOffset? time) => time?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? Lang.Current.Quota.Unknown;
 
     internal CpaQuotaConfiguration ToConfiguration() => new(Address, ManagementKey, Name, IsPrimary);
 
@@ -138,7 +138,7 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
     {
         _request?.Cancel();
         _windows = [];
-        Status = Lang.Current.QuotaPending;
+        Status = Lang.Current.Quota.Pending;
         Publish();
     }
 
@@ -148,31 +148,31 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         cancellation.CancelAfter(TimeSpan.FromSeconds(30));
         _request = cancellation;
-        Status = Lang.Current.QuotaLoading;
+        Status = Lang.Current.Quota.Loading;
         try
         {
             var result = await CpaQuotaClient.QueryAsync(_client, Address, ManagementKey, cancellation.Token);
             if (cancellation.IsCancellationRequested) return;
             _windows = result;
-            Status = result.Count == 0 ? Lang.Current.QuotaEmpty : "";
+            Status = result.Count == 0 ? Lang.Current.Quota.Empty : "";
             Publish();
         }
         catch (OperationCanceledException)
         {
             Status = cancellation.IsCancellationRequested
-                ? Lang.Current.QuotaCancelled
-                : Lang.Current.QuotaNetworkFailed;
+                ? Lang.Current.Quota.Cancelled
+                : Lang.Current.Quota.NetworkFailed;
         }
         catch (HttpRequestException exception)
         {
             Status = exception.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden
-                ? Lang.Current.QuotaAuthFailed
-                : Lang.Current.QuotaNetworkFailed;
+                ? Lang.Current.Quota.AuthFailed
+                : Lang.Current.Quota.NetworkFailed;
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException
                                               or KeyNotFoundException or FormatException)
         {
-            Status = Lang.Current.QuotaInvalidResponse;
+            Status = Lang.Current.Quota.InvalidResponse;
         }
         catch (ArgumentException exception)
         {

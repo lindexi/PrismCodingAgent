@@ -40,7 +40,7 @@ internal static class ShellStartup
                 CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntimeFactory
                     .InitializeAsync(paths, dispatcher, fileLogger, processLogger).ConfigureAwait(true);
                 runtimes.Add(runtime);
-                WorkTaskRecord record = await workTaskManager.CreateAsync($"{Lang.Current.WorkTaskText} 1",
+                WorkTaskRecord record = await workTaskManager.CreateAsync($"{Lang.Current.WorkTask.Title} 1",
                     null, runtime.PrimaryModel is null ? null : runtime.ModelDisplayName, null).ConfigureAwait(true);
                 tasks.Add(MainViewModel.CreateRuntimeTask(runtime, record, abilityCatalog));
             }
@@ -127,6 +127,6 @@ internal static class ShellStartup
 
     private static string? FormatWorkTaskRecoveryMessage(WorkTaskRecoveryInfo? recoveryInfo)
         => recoveryInfo is null ? null
-            : Localizations.Lang.Format(Lang.Current.WorkTaskRecoveryMessage,
+            : Localizations.Lang.Format(Lang.Current.WorkTask.RecoveryMessage,
                 recoveryInfo.AssignedMissingIdCount, recoveryInfo.ReassignedDuplicateIdCount, recoveryInfo.BackupFilePath);
 }

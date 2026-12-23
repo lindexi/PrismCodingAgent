@@ -87,7 +87,7 @@ public sealed class ShellModelSettingsScreenshotTests
         const string modelId = "screenshot-offline-model";
         ReplaceText(catalog.GetVisualDescendants().OfType<TextBox>().Single(), modelId);
         Button add = catalog.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, Lang.Current.SetupAddModel));
+            .Single(button => Equals(button.Content, Lang.Current.Setup.Models.Add));
         ScrollTo(add);
         session.Click(add);
         session.Capture("model-added");
@@ -95,9 +95,9 @@ public sealed class ShellModelSettingsScreenshotTests
             .Single(border => border.Classes.Contains("ModelCard"));
         ReplaceText(modelCard.GetVisualDescendants().OfType<TextBox>()
             .Single(input => input.Parent is StackPanel panel && panel.Children.OfType<TextBlock>()
-                .Any(label => label.Text == Lang.Current.ModelDisplayNameText)), "Edited offline model");
+                .Any(label => label.Text == Lang.Current.Settings.Models.DisplayName)), "Edited offline model");
         ScrollTo(editor.GetVisualDescendants().OfType<Button>()
-            .Single(button => Equals(button.Content, Lang.Current.AddModelServiceText)));
+            .Single(button => Equals(button.Content, Lang.Current.Settings.Models.AddService)));
         Point bottomWheel = scroll.TranslatePoint(new Point(scroll.Bounds.Width - 30, scroll.Bounds.Height / 2), session.Window)
             ?? throw new InvalidOperationException("Settings scroll viewer is not attached.");
         session.Window.MouseWheel(bottomWheel, new Vector(0, -1000));
@@ -128,6 +128,6 @@ public sealed class ShellModelSettingsScreenshotTests
         session.Capture("main-without-model-restored");
         Assert.IsEmpty(session.Model.ChatViewModel.AvailableModels);
         Assert.IsTrue(session.Window.GetVisualDescendants().OfType<TextBlock>()
-            .Any(block => block.Text == Lang.Current.ModelSetupRequiredText && block.IsEffectivelyVisible));
+            .Any(block => block.Text == Lang.Current.Settings.Models.SetupRequired && block.IsEffectivelyVisible));
     }
 }

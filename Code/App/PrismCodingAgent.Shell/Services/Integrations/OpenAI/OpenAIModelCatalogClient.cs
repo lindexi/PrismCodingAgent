@@ -24,12 +24,12 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
     {
         if (string.IsNullOrWhiteSpace(endPoint))
         {
-            return OpenAIModelCatalogResult.Failure(Lang.Current.CatalogEndpointRequired);
+            return OpenAIModelCatalogResult.Failure(Lang.Current.ModelCatalog.EndpointRequired);
         }
 
         if (!Uri.TryCreate(endPoint, UriKind.Absolute, out Uri? endpointUri))
         {
-            return OpenAIModelCatalogResult.Failure(Lang.Current.CatalogEndpointInvalid);
+            return OpenAIModelCatalogResult.Failure(Lang.Current.ModelCatalog.EndpointInvalid);
         }
 
         var options = new OpenAIClientOptions
@@ -45,27 +45,27 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
         }
         catch (ClientResultException exception)
         {
-            return await FailureAsync(Lang.Current.CatalogResponseError, exception).ConfigureAwait(false);
+            return await FailureAsync(Lang.Current.ModelCatalog.ResponseError, exception).ConfigureAwait(false);
         }
         catch (JsonException exception)
         {
-            return await FailureAsync(Lang.Current.CatalogJsonInvalid, exception).ConfigureAwait(false);
+            return await FailureAsync(Lang.Current.ModelCatalog.JsonInvalid, exception).ConfigureAwait(false);
         }
         catch (HttpRequestException exception)
         {
-            return await FailureAsync(Lang.Current.CatalogConnectionFailed, exception).ConfigureAwait(false);
+            return await FailureAsync(Lang.Current.ModelCatalog.ConnectionFailed, exception).ConfigureAwait(false);
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
-            return OpenAIModelCatalogResult.Failure(Lang.Current.CatalogTimeout);
+            return OpenAIModelCatalogResult.Failure(Lang.Current.ModelCatalog.Timeout);
         }
         catch (IOException exception)
         {
-            return await FailureAsync(Lang.Current.CatalogReadFailed, exception).ConfigureAwait(false);
+            return await FailureAsync(Lang.Current.ModelCatalog.ReadFailed, exception).ConfigureAwait(false);
         }
         catch (InvalidOperationException exception)
         {
-            return await FailureAsync(Lang.Current.CatalogProtocolInvalid, exception).ConfigureAwait(false);
+            return await FailureAsync(Lang.Current.ModelCatalog.ProtocolInvalid, exception).ConfigureAwait(false);
         }
 
         var modelIds = new List<string>(result.Value.Count);
@@ -75,12 +75,12 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
             string modelId = result.Value[index].Id;
             if (string.IsNullOrWhiteSpace(modelId))
             {
-                return OpenAIModelCatalogResult.Failure(Localizations.Lang.Format(Lang.Current.CatalogBlankId, index + 1));
+                return OpenAIModelCatalogResult.Failure(Localizations.Lang.Format(Lang.Current.ModelCatalog.BlankId, index + 1));
             }
 
             if (!uniqueModelIds.Add(modelId))
             {
-                return OpenAIModelCatalogResult.Failure(Localizations.Lang.Format(Lang.Current.CatalogDuplicateId, modelId));
+                return OpenAIModelCatalogResult.Failure(Localizations.Lang.Format(Lang.Current.ModelCatalog.DuplicateId, modelId));
             }
 
             modelIds.Add(modelId);

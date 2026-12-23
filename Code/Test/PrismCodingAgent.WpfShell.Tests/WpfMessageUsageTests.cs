@@ -37,11 +37,11 @@ public sealed class WpfMessageUsageTests
             Assert.IsFalse(summary.IsVisible);
             message.AppendUsageDetails(new UsageDetails { InputTokenCount = 12, OutputTokenCount = 8, TotalTokenCount = 20 });
             await WpfInput.WaitAsync(() => summary.IsVisible && summary.Text == projection.UsageSummaryText, "Usage did not appear.");
-            string expected = $"{Lang.Current.UsageCurrent.ToString(20)} {Lang.Current.UsageTotal.ToString(20)} | {Lang.Current.UsageInput.ToString(12)} | {Lang.Current.UsageOutput.ToString(8)}";
+            string expected = $"{Lang.Current.Chat.Usage.Current.ToString(20)} {Lang.Current.Chat.Usage.Total.ToString(20)} | {Lang.Current.Chat.Usage.Input.ToString(12)} | {Lang.Current.Chat.Usage.Output.ToString(8)}";
             Assert.AreEqual(expected, summary.Text);
             await screenshots.CaptureAsync("usage-first-response-public-projection");
             message.AppendUsageDetails(new UsageDetails { InputTokenCount = 3, OutputTokenCount = 2, TotalTokenCount = 5 });
-            string updated = $"{Lang.Current.UsageCurrent.ToString(5)} {Lang.Current.UsageTotal.ToString(25)} | {Lang.Current.UsageInput.ToString(15)} | {Lang.Current.UsageOutput.ToString(10)}";
+            string updated = $"{Lang.Current.Chat.Usage.Current.ToString(5)} {Lang.Current.Chat.Usage.Total.ToString(25)} | {Lang.Current.Chat.Usage.Input.ToString(15)} | {Lang.Current.Chat.Usage.Output.ToString(10)}";
             await WpfInput.WaitAsync(() => summary.Text == updated, "Usage did not update.");
             Assert.AreEqual(updated, summary.Text);
             await window.Dispatcher.InvokeAsync(window.UpdateLayout, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
@@ -81,7 +81,7 @@ public sealed class WpfMessageUsageTests
 
             child.AppendUsageDetails(new UsageDetails { InputTokenCount = 7, OutputTokenCount = 3 });
             child.AppendUsageDetails(new UsageDetails { InputTokenCount = 5, OutputTokenCount = 2 });
-            string expected = $"{Lang.Current.UsageInput.ToString(12)} | {Lang.Current.UsageOutput.ToString(5)}";
+            string expected = $"{Lang.Current.Chat.Usage.Input.ToString(12)} | {Lang.Current.Chat.Usage.Output.ToString(5)}";
             await WpfInput.WaitAsync(() => summary.IsVisible && summary.Text == expected, "Child usage did not update.");
         }
         finally

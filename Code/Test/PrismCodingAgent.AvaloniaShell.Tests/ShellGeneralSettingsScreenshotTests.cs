@@ -65,7 +65,7 @@ public sealed class ShellGeneralSettingsScreenshotTests
         ScrollTo(toggles[0]);
         session.Capture("sandbox-config");
         var bottom = scroll.TranslatePoint(new Point(scroll.Bounds.Width - 30, scroll.Bounds.Height / 2), session.Window)!.Value;
-        var lsp = settings.GetVisualDescendants().OfType<Button>().Single(b => b.Command is null && b.Classes.Contains("accent") && b.Content?.ToString() == Lang.Current.InstallOrUpdateLanguageServerText);
+        var lsp = settings.GetVisualDescendants().OfType<Button>().Single(b => b.Command is null && b.Classes.Contains("accent") && b.Content?.ToString() == Lang.Current.LanguageServer.InstallOrUpdate);
         ScrollTo(lsp);
         session.Window.MouseMove(bottom);
         session.Window.MouseWheel(bottom, new Vector(0, -3));

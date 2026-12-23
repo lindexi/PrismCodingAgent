@@ -20,7 +20,7 @@
             <Binding Path="ChatViewModel.NextRunWorkspacePath" />
             <Binding Path="ChatViewModel.CurrentSessionTitle" />
             <Binding Path="ActiveWorkTask.DisplayName" />
-            <Binding Path="ApplicationTitle" Source="{x:Static localizations:Lang.Current}" />
+            <Binding Path="App.Title" Source="{x:Static localizations:Lang.Current}" />
         </MultiBinding>
     </Window.Title>
     <Grid>
@@ -33,20 +33,20 @@
                     BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
                 <StackPanel Spacing="16">
                     <TextBlock FontSize="20" FontWeight="SemiBold"
-                               Text="{Binding ExitConfirmationTitle, Source={x:Static localizations:Lang.Current}}" />
+                               Text="{Binding ExitConfirmation.Title, Source={x:Static localizations:Lang.Current}}" />
                     <TextBlock TextWrapping="Wrap" Foreground="{DynamicResource TextSecondaryBrush}"
-                               Text="{Binding ExitConfirmationDescription, Source={x:Static localizations:Lang.Current}}" />
+                               Text="{Binding ExitConfirmation.Description, Source={x:Static localizations:Lang.Current}}" />
                     <TextBlock x:Name="ExitProgress" IsVisible="False" TextWrapping="Wrap"
-                               Text="{Binding ExitCleanupProgress, Source={x:Static localizations:Lang.Current}}" />
+                               Text="{Binding ExitConfirmation.CleanupProgress, Source={x:Static localizations:Lang.Current}}" />
                     <TextBlock x:Name="ExitError" IsVisible="False" TextWrapping="Wrap"
                                Foreground="{DynamicResource ErrorBrush}"
-                               Text="{Binding ExitCleanupFailed, Source={x:Static localizations:Lang.Current}}" />
+                               Text="{Binding ExitConfirmation.CleanupFailed, Source={x:Static localizations:Lang.Current}}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
                         <Button x:Name="CancelExitButton" Click="OnCancelExit" IsDefault="False"
-                                Content="{Binding ExitCancelText, Source={x:Static localizations:Lang.Current}}" />
+                                Content="{Binding ExitConfirmation.Cancel, Source={x:Static localizations:Lang.Current}}" />
                         <Button x:Name="ConfirmExitButton" Classes="Danger Primary" Click="OnConfirmExit"
                                 IsDefault="False"
-                                Content="{Binding ExitConfirmText, Source={x:Static localizations:Lang.Current}}" />
+                                Content="{Binding ExitConfirmation.Confirm, Source={x:Static localizations:Lang.Current}}" />
                     </StackPanel>
                 </StackPanel>
             </Border>

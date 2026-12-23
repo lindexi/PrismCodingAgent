@@ -81,7 +81,7 @@ public sealed class ModelConfigurationControlTests
             var inputPosition = input.TranslatePoint(default, view) ?? throw new InvalidOperationException();
             var statusPosition = status.TranslatePoint(default, view) ?? throw new InvalidOperationException();
             Assert.IsTrue(status.IsVisible
-                && status.Text == Lang.Current.SetupAlreadyAdded
+                && status.Text == Lang.Current.Setup.Models.AlreadyAdded
                 && statusPosition.Y >= inputPosition.Y + input.Bounds.Height);
         }
         finally { window.Close(); }

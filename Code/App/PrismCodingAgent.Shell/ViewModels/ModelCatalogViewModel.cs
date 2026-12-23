@@ -22,7 +22,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
         _provider = provider;
         _client = client ?? new OpenAIModelCatalogClient();
         LoadCommand = new SimpleAsyncCommand
-            (LoadAsync, exceptionHandler: _ => Status = Lang.Current.SetupCatalogFailed);
+            (LoadAsync, exceptionHandler: _ => Status = Lang.Current.Setup.Catalog.Failed);
         AddCommand = new SimpleCommand<string>(Add);
         AddManualCommand = new SimpleCommand
         (() =>
@@ -58,8 +58,8 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
 
     internal static string EndpointValidationMessage(ProviderSettingsViewModel provider)
         => string.IsNullOrWhiteSpace(provider.EndPoint)
-            ? Lang.Current.SetupEndpointRequired
-            : Lang.Current.SetupInvalidEndpoint;
+            ? Lang.Current.Setup.Connection.EndpointRequired
+            : Lang.Current.Setup.Connection.InvalidEndpoint;
 
     internal async Task LoadAsync()
     {
@@ -74,7 +74,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
         using var request = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         _request = request;
         IsBusy = true;
-        Status = Lang.Current.SetupCatalogLoading;
+        Status = Lang.Current.Setup.Catalog.Loading;
         try
         {
             var result = await _client.GetModelIdsAsync(_provider.EndPoint.Trim(), _provider.ApiKey, request.Token);
@@ -86,12 +86,12 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
             }
 
             Status = result.IsSuccessful
-                ? (Models.Count == 0 ? Lang.Current.SetupCatalogEmpty : Lang.Current.SetupCatalogReady)
-                : Lang.Current.SetupCatalogFailed;
+                ? (Models.Count == 0 ? Lang.Current.Setup.Catalog.Empty : Lang.Current.Setup.Catalog.Ready)
+                : Lang.Current.Setup.Catalog.Failed;
         }
         catch (OperationCanceledException) when (request.IsCancellationRequested)
         {
-            if (_request == request) Status = Lang.Current.SetupCatalogTimeout;
+            if (_request == request) Status = Lang.Current.Setup.Catalog.Timeout;
         }
         finally
         {
@@ -110,7 +110,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
     {
         if (string.IsNullOrWhiteSpace(id))
         {
-            Status = Lang.Current.SetupModelRequired;
+            Status = Lang.Current.Setup.Models.Required;
             return;
         }
 
@@ -118,7 +118,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
         if (IsModelAdded(id))
         {
             Models.Remove(id);
-            Status = Lang.Current.SetupAlreadyAdded;
+            Status = Lang.Current.Setup.Models.AlreadyAdded;
             return;
         }
 
@@ -140,7 +140,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
 
         Models.Remove(id);
         ModelId = string.Empty;
-        Status = Lang.Current.SetupModelAdded;
+        Status = Lang.Current.Setup.Models.Added;
     }
 
     private void OnConnectionChanged(object? sender, PropertyChangedEventArgs e)

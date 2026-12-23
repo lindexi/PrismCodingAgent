@@ -10,7 +10,7 @@
             <Binding Path="ChatViewModel.NextRunWorkspacePath" />
             <Binding Path="ChatViewModel.CurrentSessionTitle" />
             <Binding Path="ActiveWorkTask.DisplayName" />
-            <Binding Path="ApplicationTitle" Source="{x:Static l:Lang.Current}" />
+            <Binding Path="App.Title" Source="{x:Static l:Lang.Current}" />
         </MultiBinding>
     </Window.Title>
     <Grid Background="{StaticResource SurfaceBrush}">
@@ -20,23 +20,23 @@
             <Border Width="460" Padding="24" HorizontalAlignment="Center" VerticalAlignment="Center" Background="White"
                     BorderBrush="Gray" BorderThickness="1" CornerRadius="8">
                 <StackPanel>
-                    <TextBlock Text="{Binding ExitConfirmationTitle, Source={x:Static l:Lang.Current}}" FontSize="20"
+                    <TextBlock Text="{Binding ExitConfirmation.Title, Source={x:Static l:Lang.Current}}" FontSize="20"
                                FontWeight="SemiBold" />
-                    <TextBlock Text="{Binding ExitConfirmationDescription, Source={x:Static l:Lang.Current}}"
+                    <TextBlock Text="{Binding ExitConfirmation.Description, Source={x:Static l:Lang.Current}}"
                                TextWrapping="Wrap" FontSize="13" LineHeight="18" Foreground="#62738D" Margin="0,16,0,0" />
                     <TextBlock x:Name="ExitProgress" Visibility="Collapsed"
-                               Text="{Binding ExitCleanupProgress, Source={x:Static l:Lang.Current}}"
+                               Text="{Binding ExitConfirmation.CleanupProgress, Source={x:Static l:Lang.Current}}"
                                TextWrapping="Wrap" Margin="0,16,0,0" />
                     <TextBlock x:Name="ExitError" Visibility="Collapsed"
-                               Text="{Binding ExitCleanupFailed, Source={x:Static l:Lang.Current}}"
+                               Text="{Binding ExitConfirmation.CleanupFailed, Source={x:Static l:Lang.Current}}"
                                Foreground="DarkRed" TextWrapping="Wrap" Margin="0,16,0,0" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                         <Button x:Name="CancelExitButton" Background="#CCCCCC" Click="OnCancelExit"
-                                Content="{Binding ExitCancelText, Source={x:Static l:Lang.Current}}" Padding="12,6"
+                                Content="{Binding ExitConfirmation.Cancel, Source={x:Static l:Lang.Current}}" Padding="12,6"
                                 Margin="0,0,12,0" />
                         <Button x:Name="ConfirmExitButton" Foreground="#F44336" Background="#CCCCCC"
                                 Click="OnConfirmExit"
-                                Content="{Binding ExitConfirmText, Source={x:Static l:Lang.Current}}" Padding="12,6" />
+                                Content="{Binding ExitConfirmation.Confirm, Source={x:Static l:Lang.Current}}" Padding="12,6" />
                     </StackPanel>
                 </StackPanel>
             </Border>

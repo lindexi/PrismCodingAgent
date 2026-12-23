@@ -98,7 +98,7 @@ public partial class SettingsView : UserControl
     private async void OnInstallOrUpdateLanguageServerClick(object sender, RoutedEventArgs e)
     {
         InstallLanguageServerButton.IsEnabled = false;
-        LanguageServerStatus.Text = Lang.Current.LanguageServerInstalling;
+        LanguageServerStatus.Text = Lang.Current.LanguageServer.Installing;
         try
         {
             var startInfo = new ProcessStartInfo("dotnet") { UseShellExecute = false, CreateNoWindow = false };
@@ -108,15 +108,15 @@ public partial class SettingsView : UserControl
             startInfo.ArgumentList.Add(LanguageServerInstallCommand.ToolName);
             startInfo.ArgumentList.Add(LanguageServerInstallCommand.PrereleaseArgument);
             using Process process = Process.Start(startInfo)
-                ?? throw new InvalidOperationException(Lang.Current.LanguageServerInstallFailed);
+                ?? throw new InvalidOperationException(Lang.Current.LanguageServer.InstallFailed);
             await process.WaitForExitAsync();
             LanguageServerStatus.Text = process.ExitCode == 0
-                ? Lang.Current.LanguageServerInstallSucceeded : Lang.Current.LanguageServerInstallFailed;
+                ? Lang.Current.LanguageServer.InstallSucceeded : Lang.Current.LanguageServer.InstallFailed;
         }
         catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
         {
-            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsView][InstallLanguageServer]", Lang.Current.LanguageServerInstallFailed, exception);
-            LanguageServerStatus.Text = Lang.Current.LanguageServerInstallFailed;
+            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsView][InstallLanguageServer]", Lang.Current.LanguageServer.InstallFailed, exception);
+            LanguageServerStatus.Text = Lang.Current.LanguageServer.InstallFailed;
         }
         finally
         {
@@ -129,12 +129,12 @@ public partial class SettingsView : UserControl
         try
         {
             Clipboard.SetText(LanguageServerInstallCommand.Text);
-            LanguageServerStatus.Text = Lang.Current.LanguageServerCommandCopied;
+            LanguageServerStatus.Text = Lang.Current.LanguageServer.CommandCopied;
         }
         catch (ExternalException exception)
         {
-            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsView][CopyInstallCommand]", Lang.Current.LanguageServerCopyFailed, exception);
-            LanguageServerStatus.Text = Lang.Current.LanguageServerCopyFailed;
+            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsView][CopyInstallCommand]", Lang.Current.LanguageServer.CopyFailed, exception);
+            LanguageServerStatus.Text = Lang.Current.LanguageServer.CopyFailed;
         }
     }
 }

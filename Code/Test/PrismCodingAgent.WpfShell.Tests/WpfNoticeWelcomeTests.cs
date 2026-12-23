@@ -55,9 +55,9 @@ public sealed class WpfNoticeWelcomeTests
             Assert.IsFalse(messages.IsVisible);
             CollectionAssert.AreEqual(new[]
             {
-                Lang.Current.WelcomeTitleText.ToString(),
-                Lang.Current.WelcomeDescriptionText.ToString(),
-                Lang.Current.WelcomeExamplesText.ToString()
+                Lang.Current.Chat.Welcome.Title.ToString(),
+                Lang.Current.Chat.Welcome.Description.ToString(),
+                Lang.Current.Chat.Welcome.Examples.ToString()
             }, welcome.Children.OfType<TextBlock>().Select(text => text.Text).ToArray());
             await screenshots.CaptureAsync("welcome-before-chat");
             var composer = (ChatView)window.FindName("ChatComposer");
@@ -90,7 +90,7 @@ public sealed class WpfNoticeWelcomeTests
             var retry = Descendants(history).OfType<Button>().Single(button => button.Name == "RetryChatButton" && button.IsVisible);
             Assert.AreSame(notice.RetryCommand, retry.Command);
             Assert.AreSame(notice.Notice, retry.CommandParameter);
-            Assert.AreEqual((string)Lang.Current.RetryChatText, retry.Content?.ToString());
+            Assert.AreEqual((string)Lang.Current.Chat.Retry, retry.Content?.ToString());
             Assert.IsTrue(notice.IsError);
             await screenshots.CaptureAsync("notice-before-retry");
             if (renderOnly)

@@ -35,7 +35,7 @@
                                Foreground="{StaticResource TextSecondaryBrush}"
                                IsVisible="{Binding HasSecondaryText}" />
                     <TextBlock Grid.Column="3" Foreground="{StaticResource TextSecondaryBrush}"
-                               Text="{Binding WorkingText, Source={x:Static localizations:Lang.Current}, StringFormat='{}{0}...'}"
+                               Text="{Binding WorkTask.Working, Source={x:Static localizations:Lang.Current}, StringFormat='{}{0}...'}"
                                IsVisible="{Binding !HasOutputText}" />
                 </Grid>
             </DataTemplate>
@@ -47,24 +47,24 @@
             <Setter Property="ContextMenu">
                 <ContextMenu PlacementTarget="{Binding $parent[TextBox]}"
                              DataContext="{Binding PlacementTarget.Tag, RelativeSource={RelativeSource Self}}">
-                    <MenuItem Header="{Binding CutText, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Common.Cut, Source={x:Static localizations:Lang.Current}}"
                               Command="{Binding $parent[ContextMenu].PlacementTarget.Cut}"
                               IsEnabled="{Binding $parent[ContextMenu].PlacementTarget.CanCut}" />
-                    <MenuItem Header="{Binding CopyText, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Common.Copy, Source={x:Static localizations:Lang.Current}}"
                               Command="{Binding $parent[ContextMenu].PlacementTarget.Copy}"
                               IsEnabled="{Binding $parent[ContextMenu].PlacementTarget.CanCopy}" />
-                    <MenuItem Header="{Binding PasteText, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Common.Paste, Source={x:Static localizations:Lang.Current}}"
                               Command="{Binding $parent[ContextMenu].PlacementTarget.Paste}"
                               IsEnabled="{Binding $parent[ContextMenu].PlacementTarget.CanPaste}" />
                     <Separator />
-                    <MenuItem Header="{Binding CopyBody, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CopyBody, Source={x:Static localizations:Lang.Current}}"
                               Click="CopyContentMenuItem_OnClick" CommandParameter="{Binding}" />
-                    <MenuItem Header="{Binding CopyMessage, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CopyMessage, Source={x:Static localizations:Lang.Current}}"
                               Click="CopyFullMessageMenuItem_OnClick" CommandParameter="{Binding}" />
-                    <MenuItem Header="{Binding CreateSessionFromHere, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.Message.CreateSessionFromHere, Source={x:Static localizations:Lang.Current}}"
                               IsVisible="{Binding IsAssistantMessage}"
                               Command="{Binding CreateSessionFromSnapshotCommand}" CommandParameter="{Binding}" />
-                    <MenuItem Header="{Binding SpeakPlainly, Source={x:Static localizations:Lang.Current}}"
+                    <MenuItem Header="{Binding Chat.SpeakPlainly.Action, Source={x:Static localizations:Lang.Current}}"
                               IsVisible="{Binding IsAssistantMessage}" Command="{Binding SpeakPlainlyCommand}" />
                 </ContextMenu>
             </Setter>
@@ -96,7 +96,7 @@
                                             </StackPanel>
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">
-                                            <TextBlock Classes="SecondaryLabel" Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
+                                            <TextBlock Classes="SecondaryLabel" Text="{Binding Chat.Tool.Output, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
@@ -120,7 +120,7 @@
                                             </StackPanel>
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">
-                                            <TextBlock Classes="SecondaryLabel" Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
+                                            <TextBlock Classes="SecondaryLabel" Text="{Binding Chat.Tool.Output, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
                                         </StackPanel>
                                     </StackPanel>
@@ -145,7 +145,7 @@
                                                             <Binding Path="#BatchReplaceDetails.((model:CopilotChatToolItem)DataContext).HasOutputText" />
                                                         </MultiBinding>
                                                     </StackPanel.IsVisible>
-                                                    <TextBlock Classes="SecondaryLabel" Text="{Binding ToolInputText, Source={x:Static localizations:Lang.Current}}" />
+                                                    <TextBlock Classes="SecondaryLabel" Text="{Binding Chat.Tool.Input, Source={x:Static localizations:Lang.Current}}" />
                                                     <TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True"
                                                              Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                                 </StackPanel>
@@ -162,7 +162,7 @@
                                             </StackPanel>
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">
-                                            <TextBlock Classes="SecondaryLabel" Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
+                                            <TextBlock Classes="SecondaryLabel" Text="{Binding Chat.Tool.Output, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBox Text="{Binding OutputText, Mode=OneWay}" IsReadOnly="True"
                                                      Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                         </StackPanel>
@@ -190,7 +190,7 @@
                             Background="Transparent"
                             BorderThickness="0"
                             Cursor="Hand"
-                            ToolTip.Tip="{Binding OpenImageExternallyText, Source={x:Static localizations:Lang.Current}}"
+                            ToolTip.Tip="{Binding Chat.Image.OpenExternally, Source={x:Static localizations:Lang.Current}}"
                             CommandParameter="{Binding}"
                             Click="ImageButton_OnClick">
                         <views:BinaryImage Width="240"
@@ -207,7 +207,7 @@
                               IsExpanded="False"
                               IsVisible="{Binding HasText}">
                         <views:DeferredExpander.Header>
-                            <TextBlock Text="{Binding ReasoningProcess, Source={x:Static localizations:Lang.Current}}"
+                            <TextBlock Text="{Binding Chat.Message.ReasoningProcess, Source={x:Static localizations:Lang.Current}}"
                                        FontSize="12"
                                        FontWeight="SemiBold"
                                        Foreground="#FF546E7A" />
@@ -235,33 +235,33 @@
                             </StackPanel>
                             <StackPanel IsVisible="{Binding HasApprovalDescription}">
                                 <TextBlock Classes="SecondaryLabel"
-                                           Text="{Binding ApprovalDescription, Source={x:Static localizations:Lang.Current}}" />
+                                           Text="{Binding Chat.Tool.ApprovalDescription, Source={x:Static localizations:Lang.Current}}" />
                                 <TextBox Classes="ChatOutput" Text="{Binding ApprovalDescription}" />
                             </StackPanel>
                             <StackPanel IsVisible="{Binding HasInputText}">
                                 <TextBlock Classes="SecondaryLabel"
-                                           Text="{Binding ToolInputText, Source={x:Static localizations:Lang.Current}}" />
+                                           Text="{Binding Chat.Tool.Input, Source={x:Static localizations:Lang.Current}}" />
                                 <TextBox Classes="ChatOutput" Text="{Binding InputText}" />
                             </StackPanel>
                             <StackPanel IsVisible="{Binding HasOutputText}">
                                 <TextBlock Classes="SecondaryLabel"
-                                           Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
+                                           Text="{Binding Chat.Tool.Output, Source={x:Static localizations:Lang.Current}}" />
                                 <TextBox Classes="ChatOutput" Text="{Binding OutputText}" />
                             </StackPanel>
                             <StackPanel IsVisible="{Binding HasDecisionReason}">
                                 <TextBlock Classes="SecondaryLabel"
-                                           Text="{Binding DecisionReason, Source={x:Static localizations:Lang.Current}}" />
+                                           Text="{Binding Chat.Tool.DecisionReason, Source={x:Static localizations:Lang.Current}}" />
                                 <TextBox Classes="ChatOutput" Text="{Binding DecisionReason}" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal"
                                         Spacing="8"
                                         IsVisible="{Binding CanRespondToApproval}">
                                 <Button Classes="Primary accent"
-                                        Content="{Binding ApproveText, Source={x:Static localizations:Lang.Current}}"
+                                        Content="{Binding Chat.Tool.Approve, Source={x:Static localizations:Lang.Current}}"
                                         Click="ApproveToolButton_OnClick"
                                         CommandParameter="{Binding}" />
                                 <Button Classes="Danger"
-                                        Content="{Binding RejectText, Source={x:Static localizations:Lang.Current}}"
+                                        Content="{Binding Chat.Tool.Reject, Source={x:Static localizations:Lang.Current}}"
                                         Click="RejectToolButton_OnClick"
                                         CommandParameter="{Binding}" />
                             </StackPanel>
@@ -279,7 +279,7 @@
                                     <StackPanel Spacing="6">
                                         <StackPanel IsVisible="{Binding HasInputText}">
                                             <TextBlock Classes="SecondaryLabel"
-                                                       Text="{Binding ToolInputText, Source={x:Static localizations:Lang.Current}}" />
+                                                       Text="{Binding Chat.Tool.Input, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBox Classes="ChatOutput" Text="{Binding InputText}" />
                                         </StackPanel>
                                         <ItemsControl ItemsSource="{Binding Details.MessageItems}" />
@@ -296,7 +296,7 @@
                                         </Border>
                                         <StackPanel IsVisible="{Binding HasOutputText}">
                                             <TextBlock Classes="SecondaryLabel"
-                                                       Text="{Binding ToolOutputText, Source={x:Static localizations:Lang.Current}}" />
+                                                       Text="{Binding Chat.Tool.Output, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBox Classes="ChatOutput" Text="{Binding OutputText}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -318,14 +318,14 @@
                                     <StackPanel Spacing="6">
                                         <StackPanel IsVisible="{Binding HasInputText}">
                                             <TextBlock Classes="SecondaryLabel"
-                                                       Text="{Binding TaskInput, Source={x:Static localizations:Lang.Current}}" />
+                                                       Text="{Binding Chat.Tool.TaskInput, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBox Classes="ChatOutput" Text="{Binding InputText}" />
                                         </StackPanel>
                                         <ItemsControl ItemsSource="{Binding MessageItems}"
                                                       IsVisible="{Binding HasMessageItems}" />
                                         <StackPanel IsVisible="{Binding HasOutputText}">
                                             <TextBlock Classes="SecondaryLabel"
-                                                       Text="{Binding ParentAgentOutput, Source={x:Static localizations:Lang.Current}}" />
+                                                       Text="{Binding Chat.Tool.ParentAgentOutput, Source={x:Static localizations:Lang.Current}}" />
                                             <TextBox Classes="ChatOutput" Text="{Binding OutputText}" />
                                         </StackPanel>
                                     </StackPanel>
@@ -346,13 +346,13 @@
                 BorderBrush="#10000000" BorderThickness="1">
             <Grid ColumnDefinitions="*,Auto,72" RowDefinitions="Auto,Auto" RowSpacing="7"
                   ColumnSpacing="16">
-                <TextBlock Text="{Binding WorkDirectoryText, Source={x:Static localizations:Lang.Current}}"
+                <TextBlock Text="{Binding Workspace.Directory, Source={x:Static localizations:Lang.Current}}"
                            Classes="Subtitle" FontSize="11" />
                 <Grid Grid.Column="1" Classes="ModelSettings" ColumnDefinitions="*,96" ColumnSpacing="8">
-                    <TextBlock Text="{Binding ModelText, Source={x:Static localizations:Lang.Current}}"
+                    <TextBlock Text="{Binding Chat.Model.Label, Source={x:Static localizations:Lang.Current}}"
                                Classes="Subtitle" FontSize="11" />
                     <TextBlock Grid.Column="1"
-                               Text="{Binding ReasoningEffortText, Source={x:Static localizations:Lang.Current}}"
+                               Text="{Binding Chat.ReasoningEffort.Label, Source={x:Static localizations:Lang.Current}}"
                                Classes="Subtitle" FontSize="11" />
                 </Grid>
                 <Grid Grid.Row="1" Grid.Column="0"
@@ -364,13 +364,13 @@
                              Classes="Rounded"
                              ToolTip.Tip="{Binding WorkspaceStatusText}"
                              Text="{Binding WorkspaceInput, UpdateSourceTrigger=PropertyChanged}"
-                             PlaceholderText="{Binding WorkspacePlaceholderText, Source={x:Static localizations:Lang.Current}}"
+                             PlaceholderText="{Binding Workspace.Placeholder, Source={x:Static localizations:Lang.Current}}"
                              IsEnabled="{Binding !IsChangingWorkspace}" />
                     <Button x:Name="ApplyWorkspaceButton" Grid.Column="1"
                             MinWidth="72"
                             MinHeight="32"
                             Classes="Primary accent"
-                            Content="{Binding ApplyText, Source={x:Static localizations:Lang.Current}}"
+                            Content="{Binding Common.Apply, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding ApplyWorkspaceCommand}"
                             IsEnabled="{Binding CanApplyWorkspace}" />
                 </Grid>
@@ -380,7 +380,7 @@
                               HorizontalAlignment="Stretch"
                               MinWidth="0"
                               MinHeight="32"
-                              ToolTip.Tip="{Binding SelectModel, Source={x:Static localizations:Lang.Current}}"
+                              ToolTip.Tip="{Binding Chat.Model.Select, Source={x:Static localizations:Lang.Current}}"
                               ItemsSource="{Binding AvailableModels}"
                               SelectedItem="{Binding SelectedModel}"
                               IsEnabled="{Binding !IsRunning}">
@@ -396,7 +396,7 @@
                               Grid.Column="1"
                               Width="96"
                               MinHeight="32"
-                              ToolTip.Tip="{Binding ReasoningEffortToolTip, Source={x:Static localizations:Lang.Current}}"
+                              ToolTip.Tip="{Binding Chat.ReasoningEffort.ToolTip, Source={x:Static localizations:Lang.Current}}"
                               ItemsSource="{Binding AvailableReasoningEfforts}"
                               SelectedItem="{Binding SelectedReasoningEffort}"
                               IsEnabled="{Binding !IsRunning}">
@@ -410,15 +410,15 @@
                 <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" Spacing="8"
                             VerticalAlignment="Bottom">
                     <Button x:Name="TaskHistoryButton" Classes="Secondary" Width="32" Height="32" Padding="7"
-                            ToolTip.Tip="{Binding SessionListTitle, Source={x:Static localizations:Lang.Current}}"
-                            AutomationProperties.Name="{Binding SessionListTitle, Source={x:Static localizations:Lang.Current}}"
+                            ToolTip.Tip="{Binding History.Title, Source={x:Static localizations:Lang.Current}}"
+                            AutomationProperties.Name="{Binding History.Title, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).OpenTaskHistoryCommand}">
                         <PathIcon Width="16" Height="16"
                                   Data="M12,2 A10,10 0 1 0 12,22 A10,10 0 1 0 12,2 M12,4 A8,8 0 1 1 12,20 A8,8 0 1 1 12,4 M11,6 L13,6 L13,12 L17,14 L16,16 L11,13 Z" />
                     </Button>
                     <Button x:Name="OpenChatSettingsButton" Classes="Secondary" Width="32" Height="32" Padding="7"
-                            ToolTip.Tip="{Binding ChatSettingsTitle, Source={x:Static localizations:Lang.Current}}"
-                            AutomationProperties.Name="{Binding ChatSettingsTitle, Source={x:Static localizations:Lang.Current}}"
+                            ToolTip.Tip="{Binding Chat.Settings.Title, Source={x:Static localizations:Lang.Current}}"
+                            AutomationProperties.Name="{Binding Chat.Settings.Title, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding ToggleChatSettingsCommand}">
                         <PathIcon Width="16" Height="16"
                                   Data="F0 M9,2 L15,2 L15.5,5 L17,6 L20,5 L23,10 L20.5,12 L20.5,14 L23,16 L20,21 L17,20 L15.5,21 L15,24 L9,24 L8.5,21 L7,20 L4,21 L1,16 L3.5,14 L3.5,12 L1,10 L4,5 L7,6 L8.5,5 Z M16,13 A4,4 0 1 0 8,13 A4,4 0 1 0 16,13 Z" />
@@ -433,11 +433,11 @@
                 <PathIcon Width="26" Height="26" Foreground="#4969B8"
                           Data="M4,4 L20,4 L20,18 L13,18 L8,22 L8,18 L4,18 Z M6,6 L6,16 L10,16 L10,18 L12,16 L18,16 L18,6 Z" />
             </Border>
-            <TextBlock Text="{Binding WelcomeTitleText, Source={x:Static localizations:Lang.Current}}" FontSize="24"
+            <TextBlock Text="{Binding Chat.Welcome.Title, Source={x:Static localizations:Lang.Current}}" FontSize="24"
                        FontWeight="SemiBold" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding WelcomeDescriptionText, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Chat.Welcome.Description, Source={x:Static localizations:Lang.Current}}"
                        Classes="Subtitle" FontSize="14" HorizontalAlignment="Center" />
-            <TextBlock Text="{Binding WelcomeExamplesText, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Chat.Welcome.Examples, Source={x:Static localizations:Lang.Current}}"
                        Classes="Subtitle" HorizontalAlignment="Center" Margin="0,8,0,0" />
         </StackPanel>
         <ScrollViewer x:Name="MessagesScrollViewer" IsVisible="{Binding !ShowWelcome}"
@@ -473,16 +473,16 @@
                                         <Border.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem
-                                                    Header="{Binding CopyBody, Source={x:Static localizations:Lang.Current}}"
+                                                    Header="{Binding Chat.Message.CopyBody, Source={x:Static localizations:Lang.Current}}"
                                                     Click="CopyContentMenuItem_OnClick"
                                                     CommandParameter="{Binding}" />
                                                 <MenuItem
-                                                    Header="{Binding CopyMessage, Source={x:Static localizations:Lang.Current}}"
+                                                    Header="{Binding Chat.Message.CopyMessage, Source={x:Static localizations:Lang.Current}}"
                                                     Click="CopyFullMessageMenuItem_OnClick"
                                                     CommandParameter="{Binding}" />
-                                                <MenuItem Header="{Binding CreateSessionFromHere, Source={x:Static localizations:Lang.Current}}"
+                                                <MenuItem Header="{Binding Chat.Message.CreateSessionFromHere, Source={x:Static localizations:Lang.Current}}"
                                                           Command="{Binding CreateSessionFromSnapshotCommand}" CommandParameter="{Binding}" />
-                                                <MenuItem Header="{Binding SpeakPlainly, Source={x:Static localizations:Lang.Current}}"
+                                                <MenuItem Header="{Binding Chat.SpeakPlainly.Action, Source={x:Static localizations:Lang.Current}}"
                                                           Command="{Binding SpeakPlainlyCommand}" />
                                             </ContextMenu>
                                         </Border.ContextMenu>
@@ -513,11 +513,11 @@
                                         <Border.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem
-                                                    Header="{Binding CopyBody, Source={x:Static localizations:Lang.Current}}"
+                                                    Header="{Binding Chat.Message.CopyBody, Source={x:Static localizations:Lang.Current}}"
                                                     Click="CopyContentMenuItem_OnClick"
                                                     CommandParameter="{Binding}" />
                                                 <MenuItem
-                                                    Header="{Binding CopyMessage, Source={x:Static localizations:Lang.Current}}"
+                                                    Header="{Binding Chat.Message.CopyMessage, Source={x:Static localizations:Lang.Current}}"
                                                     Click="CopyFullMessageMenuItem_OnClick"
                                                     CommandParameter="{Binding}" />
                                             </ContextMenu>
@@ -545,11 +545,11 @@
                                     <Border.ContextMenu>
                                         <ContextMenu>
                                             <MenuItem
-                                                Header="{Binding CopyBody, Source={x:Static localizations:Lang.Current}}"
+                                                Header="{Binding Chat.Message.CopyBody, Source={x:Static localizations:Lang.Current}}"
                                                 Click="CopyContentMenuItem_OnClick"
                                                 CommandParameter="{Binding}" />
                                             <MenuItem
-                                                Header="{Binding CopyMessage, Source={x:Static localizations:Lang.Current}}"
+                                                Header="{Binding Chat.Message.CopyMessage, Source={x:Static localizations:Lang.Current}}"
                                                 Click="CopyFullMessageMenuItem_OnClick"
                                                 CommandParameter="{Binding}" />
                                         </ContextMenu>
@@ -577,7 +577,7 @@
                                         <TextBlock Text="{Binding TimeText}" Classes="Timestamp" />
                                         <TextBlock Text="{Binding Content}" TextWrapping="Wrap" />
                                         <Button
-                                            Content="{Binding RetryChatText, Source={x:Static localizations:Lang.Current}}"
+                                            Content="{Binding Chat.Retry, Source={x:Static localizations:Lang.Current}}"
                                             Command="{Binding RetryCommand}"
                                             CommandParameter="{Binding Notice}"
                                             IsVisible="{Binding HasContinuation}"
@@ -611,23 +611,23 @@
                 </Style>
             </StackPanel.Styles>
             <Button x:Name="PreviousMessageButton" Classes="Icon" Click="OnPreviousMessage"
-                    ToolTip.Tip="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}"
-                    AutomationProperties.Name="{Binding PreviousMessage, Source={x:Static localizations:Lang.Current}}">
+                    ToolTip.Tip="{Binding Chat.Message.Previous, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding Chat.Message.Previous, Source={x:Static localizations:Lang.Current}}">
                 <PathIcon Width="9" Height="10" Data="M0,6 L6,0 L12,6 L11,7 L6,2 L1,7 Z M0,12 L6,6 L12,12 L11,13 L6,8 L1,13 Z" />
             </Button>
             <Button x:Name="PreviousSectionButton" Classes="Icon" Click="OnPreviousSection"
-                    ToolTip.Tip="{Binding PreviousSection, Source={x:Static localizations:Lang.Current}}"
-                    AutomationProperties.Name="{Binding PreviousSection, Source={x:Static localizations:Lang.Current}}">
+                    ToolTip.Tip="{Binding Chat.Message.PreviousSection, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding Chat.Message.PreviousSection, Source={x:Static localizations:Lang.Current}}">
                 <PathIcon Width="9" Height="5" Data="M0,6 L6,0 L12,6 L11,7 L6,2 L1,7 Z" />
             </Button>
             <Button x:Name="NextSectionButton" Classes="Icon" Click="OnNextSection"
-                    ToolTip.Tip="{Binding NextSection, Source={x:Static localizations:Lang.Current}}"
-                    AutomationProperties.Name="{Binding NextSection, Source={x:Static localizations:Lang.Current}}">
+                    ToolTip.Tip="{Binding Chat.Message.NextSection, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding Chat.Message.NextSection, Source={x:Static localizations:Lang.Current}}">
                 <PathIcon Width="9" Height="5" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z" />
             </Button>
             <Button x:Name="NextMessageButton" Classes="Icon" Click="OnNextMessage"
-                    ToolTip.Tip="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}"
-                    AutomationProperties.Name="{Binding NextMessage, Source={x:Static localizations:Lang.Current}}">
+                    ToolTip.Tip="{Binding Chat.Message.Next, Source={x:Static localizations:Lang.Current}}"
+                    AutomationProperties.Name="{Binding Chat.Message.Next, Source={x:Static localizations:Lang.Current}}">
                 <PathIcon Width="9" Height="10" Data="M0,1 L1,0 L6,5 L11,0 L12,1 L6,7 Z M0,7 L1,6 L6,11 L11,6 L12,7 L6,13 Z" />
             </Button>
         </StackPanel>
@@ -666,7 +666,7 @@
                                                 VerticalAlignment="Top"
                                                 Padding="0"
                                                 Content="×"
-                                                ToolTip.Tip="{Binding RemoveImageText, Source={x:Static localizations:Lang.Current}}"
+                                                ToolTip.Tip="{Binding Chat.Image.Remove, Source={x:Static localizations:Lang.Current}}"
                                                 Click="RemoveImageButton_OnClick"
                                                 CommandParameter="{Binding}" />
                                     </Grid>
@@ -687,26 +687,26 @@
                             </ComboBox.ItemTemplate>
                         </ComboBox>
                         <Button Classes="Secondary"
-                                Content="{Binding AddImageText, Source={x:Static localizations:Lang.Current}}"
+                                Content="{Binding Chat.Image.Add, Source={x:Static localizations:Lang.Current}}"
                                 Click="AddImageButton_OnClick" />
                     </StackPanel>
                     <TextBox Grid.Row="1" Grid.ColumnSpan="3" x:Name="MessageInputTextBox"
                              Classes="ComposerInput" Text="{Binding InputText, UpdateSourceTrigger=PropertyChanged}"
-                             PlaceholderText="{Binding MessageInputPlaceholder, Source={x:Static localizations:Lang.Current}}" />
+                             PlaceholderText="{Binding Chat.Input.Placeholder, Source={x:Static localizations:Lang.Current}}" />
                     <TextBlock Grid.Row="2" Grid.Column="1"
-                               Text="{Binding InputShortcutText, Source={x:Static localizations:Lang.Current}}"
+                               Text="{Binding Chat.Input.Shortcut, Source={x:Static localizations:Lang.Current}}"
                                Classes="Subtitle" Margin="12,0" VerticalAlignment="Center"
                                IsVisible="{Binding !IsRunning}" />
                     <StackPanel Grid.Row="2" Grid.Column="2" Orientation="Horizontal" Spacing="16">
                         <CheckBox x:Name="LoopIterationCheckBox" MinHeight="32" VerticalAlignment="Center"
-                                  Content="{Binding LoopIterationText, Source={x:Static localizations:Lang.Current}}"
+                                  Content="{Binding Chat.Loop.Action, Source={x:Static localizations:Lang.Current}}"
                                   IsChecked="{Binding LoopOptions.IsEnabled}"
-                                  ToolTip.Tip="{Binding LoopSettingsHint, Source={x:Static localizations:Lang.Current}}" />
+                                  ToolTip.Tip="{Binding Chat.Loop.Hint, Source={x:Static localizations:Lang.Current}}" />
                         <Button HorizontalAlignment="Right" Classes="Danger"
-                                Content="{Binding StopText, Source={x:Static localizations:Lang.Current}}"
+                                Content="{Binding Chat.Input.Stop, Source={x:Static localizations:Lang.Current}}"
                                 Command="{Binding StopCommand}" IsVisible="{Binding IsRunning}" />
                         <ToggleButton Content="{Binding AppendButtonText}"
-                                      ToolTip.Tip="{Binding AppendHint, Source={x:Static localizations:Lang.Current}}"
+                                      ToolTip.Tip="{Binding Chat.Input.AppendHint, Source={x:Static localizations:Lang.Current}}"
                                       IsChecked="{Binding IsAppendPending, Mode=TwoWay}"
                                       IsVisible="{Binding IsRunning}" />
                         <Button x:Name="SendButton" Classes="Primary accent" MinWidth="88"
@@ -721,15 +721,15 @@
             </Border>
             <Grid Grid.Row="2" ColumnDefinitions="*,Auto" ColumnSpacing="12">
                 <Button x:Name="OpenFavoritePromptsButton" Classes="Secondary" HorizontalAlignment="Left"
-                        Content="{Binding PromptsEntryText, Source={x:Static localizations:Lang.Current}}"
+                        Content="{Binding FavoritePrompts.Entry, Source={x:Static localizations:Lang.Current}}"
                         IsEnabled="{Binding !!$parent[views:ChatView].PromptsFile}" Click="OnOpenFavoritePrompts" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
                     <Button x:Name="CompressConversationButton" Classes="Secondary"
-                            Content="{Binding CompressConversationText, Source={x:Static localizations:Lang.Current}}"
+                            Content="{Binding Chat.Compression.Action, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding CompressConversationCommand}"
                             IsEnabled="{Binding CanCompressConversation}" />
                     <Button x:Name="NewSessionButton" Classes="Secondary"
-                            Content="{Binding NewSessionText, Source={x:Static localizations:Lang.Current}}"
+                            Content="{Binding Session.New, Source={x:Static localizations:Lang.Current}}"
                             Command="{Binding $parent[views:MainView].((vm:MainViewModel)DataContext).SessionListViewModel.CreateNewSessionCommand}" />
                 </StackPanel>
             </Grid>

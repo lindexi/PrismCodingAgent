@@ -76,8 +76,8 @@ public partial class FavoritePromptsView : UserControl
         PromptList.SelectedItem = selection is not null && visible.Contains(selection) ? selection : null;
         EmptyNotice.IsVisible = _loaded && visible.Length == 0;
         EmptyNotice.Text = _rows.Count == 0
-            ? Lang.Current.FavoritePromptsEmpty.ToString()
-            : Lang.Current.FavoritePromptsNoResults.ToString();
+            ? Lang.Current.FavoritePrompts.Empty.ToString()
+            : Lang.Current.FavoritePrompts.NoResults.ToString();
         UpdateButtons();
     }
 
@@ -153,7 +153,7 @@ public partial class FavoritePromptsView : UserControl
         string text = row.DisplayText;
         if (string.IsNullOrWhiteSpace(text))
         {
-            PromptNotice.Text = Lang.Current.FavoritePromptsPlaceholder.ToString();
+            PromptNotice.Text = Lang.Current.FavoritePrompts.Placeholder.ToString();
             return;
         }
 
@@ -178,7 +178,7 @@ public partial class FavoritePromptsView : UserControl
     {
         if (_busy || _editing is not null || sender is not Button { DataContext: FavoritePromptRow row }) return;
         _deleting = row;
-        PromptNotice.Text = Lang.Current.FavoritePromptsConfirmDelete.ToString();
+        PromptNotice.Text = Lang.Current.FavoritePrompts.ConfirmDelete.ToString();
         DeleteConfirmation.IsVisible = true;
     }
 
@@ -206,7 +206,7 @@ public partial class FavoritePromptsView : UserControl
     private void RequestClose()
     {
         if (_busy) return;
-        if (_editing is not null) PromptNotice.Text = Lang.Current.FavoritePromptsFinishFirst.ToString();
+        if (_editing is not null) PromptNotice.Text = Lang.Current.FavoritePrompts.FinishFirst.ToString();
         else CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -226,7 +226,7 @@ public partial class FavoritePromptsView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            PromptNotice.Text = Lang.Current.FavoritePromptsSaveError.ToString();
+            PromptNotice.Text = Lang.Current.FavoritePrompts.SaveError.ToString();
             return false;
         }
         finally

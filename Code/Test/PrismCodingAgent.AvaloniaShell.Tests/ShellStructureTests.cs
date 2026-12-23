@@ -49,7 +49,7 @@ public sealed class ShellStructureTests
         var viewModel = new ChatViewModel();
 
         CollectionAssert.AreEqual(
-            new string[] { Lang.Current.ReasoningDefault, Lang.Current.ReasoningLow, Lang.Current.ReasoningMedium, Lang.Current.ReasoningHigh },
+            new string[] { Lang.Current.Chat.ReasoningEffort.Default, Lang.Current.Chat.ReasoningEffort.Low, Lang.Current.Chat.ReasoningEffort.Medium, Lang.Current.Chat.ReasoningEffort.High },
             viewModel.AvailableReasoningEfforts.Select(option => option.DisplayName).ToArray());
         Assert.IsNull(viewModel.SelectedReasoningEffort?.Value);
     }

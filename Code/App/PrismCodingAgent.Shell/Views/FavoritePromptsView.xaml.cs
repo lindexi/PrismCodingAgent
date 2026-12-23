@@ -68,7 +68,7 @@ public partial class FavoritePromptsView : UserControl
         PromptList.ItemsSource = visible;
         PromptList.SelectedItem = selection is not null && visible.Contains(selection) ? selection : null;
         EmptyNotice.Visibility = _loaded && visible.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyNotice.Text = _rows.Count == 0 ? Lang.Current.FavoritePromptsEmpty : Lang.Current.FavoritePromptsNoResults;
+        EmptyNotice.Text = _rows.Count == 0 ? Lang.Current.FavoritePrompts.Empty : Lang.Current.FavoritePrompts.NoResults;
         UpdateButtons();
     }
 
@@ -163,7 +163,7 @@ public partial class FavoritePromptsView : UserControl
         string text = row.DisplayText;
         if (string.IsNullOrWhiteSpace(text))
         {
-            PromptNotice.Text = Lang.Current.FavoritePromptsPlaceholder;
+            PromptNotice.Text = Lang.Current.FavoritePrompts.Placeholder;
             return;
         }
 
@@ -190,7 +190,7 @@ public partial class FavoritePromptsView : UserControl
     {
         if (_busy || _editing is not null || sender is not Button { DataContext: FavoritePromptRow row }) return;
         _deleting = row;
-        PromptNotice.Text = Lang.Current.FavoritePromptsConfirmDelete;
+        PromptNotice.Text = Lang.Current.FavoritePrompts.ConfirmDelete;
         DeleteConfirmation.Visibility = Visibility.Visible;
     }
 
@@ -223,7 +223,7 @@ public partial class FavoritePromptsView : UserControl
     private void RequestClose()
     {
         if (_busy) return;
-        if (_editing is not null) PromptNotice.Text = Lang.Current.FavoritePromptsFinishFirst;
+        if (_editing is not null) PromptNotice.Text = Lang.Current.FavoritePrompts.FinishFirst;
         else CloseRequested?.Invoke(this, EventArgs.Empty);
     }
 
@@ -238,7 +238,7 @@ public partial class FavoritePromptsView : UserControl
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
-            PromptNotice.Text = Lang.Current.FavoritePromptsSaveError;
+            PromptNotice.Text = Lang.Current.FavoritePrompts.SaveError;
             return false;
         }
         finally

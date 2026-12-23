@@ -85,11 +85,11 @@
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Text="{Binding SetupConnectionLabel, Source={x:Static l:Lang.Current}}"
+                                <TextBlock Text="{Binding Setup.Connection.Label, Source={x:Static l:Lang.Current}}"
                                            Style="{StaticResource ModelLabel}" VerticalAlignment="Center"
                                            Margin="0,0,12,0" />
                                 <Button Grid.Column="1" HorizontalAlignment="Right" Foreground="DarkRed"
-                                        Content="{Binding RemoveModelServiceText, Source={x:Static l:Lang.Current}}"
+                                        Content="{Binding Settings.Models.RemoveService, Source={x:Static l:Lang.Current}}"
                                         Command="{Binding DataContext.RemoveProviderCommand, RelativeSource={RelativeSource AncestorType=views:ModelSettingsView}}"
                                         CommandParameter="{Binding}" />
                             </Grid>
@@ -98,22 +98,22 @@
                                     <ColumnDefinition /><ColumnDefinition />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="{Binding SetupEndpointText, Source={x:Static l:Lang.Current}}"
+                                    <TextBlock Text="{Binding Setup.Connection.Endpoint, Source={x:Static l:Lang.Current}}"
                                                FontSize="12" FontWeight="SemiBold" Foreground="#344454"
                                                Margin="0,0,0,6" />
                                     <TextBox x:Name="EndpointInput" Height="38"
                                              Text="{Binding EndPoint, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{Binding SetupEndpointHint, Source={x:Static l:Lang.Current}}"
+                                    <TextBlock Text="{Binding Setup.Connection.EndpointHint, Source={x:Static l:Lang.Current}}"
                                                TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="0,6,0,0" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Margin="12,0,0,0">
-                                    <TextBlock Text="{Binding SetupKeyText, Source={x:Static l:Lang.Current}}"
+                                    <TextBlock Text="{Binding Setup.Connection.Key, Source={x:Static l:Lang.Current}}"
                                                FontSize="12" FontWeight="SemiBold" Foreground="#344454"
                                                Margin="0,0,0,6" />
                                     <views:SecretInput Height="38"
                                                        Text="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                    <TextBlock Text="{Binding SetupKeyHint, Source={x:Static l:Lang.Current}}"
+                                    <TextBlock Text="{Binding Setup.Connection.KeyHint, Source={x:Static l:Lang.Current}}"
                                                TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}"
                                                Margin="0,6,0,0" />
                                 </StackPanel>
@@ -133,21 +133,21 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel>
                                                         <TextBlock Style="{StaticResource ModelLabel}"
-                                                                   Text="{Binding ModelProviderText, Source={x:Static l:Lang.Current}}"
+                                                                   Text="{Binding Settings.Models.Provider, Source={x:Static l:Lang.Current}}"
                                                                    Margin="0,0,0,6" />
                                                         <TextBox x:Name="ProviderInput"
                                                                  Text="{Binding Provider, UpdateSourceTrigger=PropertyChanged}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
                                                         <TextBlock Style="{StaticResource ModelLabel}"
-                                                                   Text="{Binding ModelDisplayNameText, Source={x:Static l:Lang.Current}}"
+                                                                   Text="{Binding Settings.Models.DisplayName, Source={x:Static l:Lang.Current}}"
                                                                    Margin="0,0,0,6" />
                                                         <TextBox x:Name="ModelNameInput"
                                                                  Text="{Binding ModelName, UpdateSourceTrigger=PropertyChanged}" />
                                                     </StackPanel>
                                                     <Button Grid.Column="4" VerticalAlignment="Bottom"
                                                             Foreground="DarkRed" Content="×"
-                                                            ToolTip="{Binding SetupRemoveModel, Source={x:Static l:Lang.Current}}"
+                                                            ToolTip="{Binding Setup.Models.Remove, Source={x:Static l:Lang.Current}}"
                                                             Command="{Binding DataContext.RemoveModelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                             CommandParameter="{Binding}" />
                                                 </Grid>
@@ -159,14 +159,14 @@
                                                     </Grid.ColumnDefinitions>
                                                     <StackPanel>
                                                         <TextBlock Style="{StaticResource ModelLabel}"
-                                                                   Text="{Binding ModelApiIdText, Source={x:Static l:Lang.Current}}"
+                                                                   Text="{Binding Settings.Models.ApiId, Source={x:Static l:Lang.Current}}"
                                                                    Margin="0,0,0,6" />
                                                         <TextBox x:Name="ModelIdInput"
                                                                  Text="{Binding ModelId, UpdateSourceTrigger=PropertyChanged}" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="2">
                                                         <TextBlock Style="{StaticResource ModelLabel}"
-                                                                   Text="{Binding ModelContextSizeText, Source={x:Static l:Lang.Current}}"
+                                                                   Text="{Binding Settings.Models.ContextSize, Source={x:Static l:Lang.Current}}"
                                                                    Margin="0,0,0,6" />
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -189,7 +189,7 @@
                                                     </StackPanel>
                                                     <StackPanel Grid.Column="4">
                                                         <TextBlock Style="{StaticResource ModelLabel}"
-                                                                   Text="{Binding ModelOutputSizeText, Source={x:Static l:Lang.Current}}"
+                                                                   Text="{Binding Settings.Models.OutputSize, Source={x:Static l:Lang.Current}}"
                                                                    Margin="0,0,0,6" />
                                                         <Grid>
                                                             <Grid.ColumnDefinitions>
@@ -213,16 +213,16 @@
                                                 </Grid>
                                                 <WrapPanel>
                                                     <CheckBox
-                                                        Content="{Binding ModelReasoningText, Source={x:Static l:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Reasoning, Source={x:Static l:Lang.Current}}"
                                                         IsChecked="{Binding SupportsReasoning}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelToolsText, Source={x:Static l:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Tools, Source={x:Static l:Lang.Current}}"
                                                         IsChecked="{Binding SupportsToolCall}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelImagesText, Source={x:Static l:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Images, Source={x:Static l:Lang.Current}}"
                                                         IsChecked="{Binding SupportsImageInput}" Margin="0,0,16,0" />
                                                     <CheckBox
-                                                        Content="{Binding ModelFastText, Source={x:Static l:Lang.Current}}"
+                                                        Content="{Binding Settings.Models.Fast, Source={x:Static l:Lang.Current}}"
                                                         IsChecked="{Binding IsFlash}" />
                                                 </WrapPanel>
                                             </StackPanel>
@@ -237,7 +237,7 @@
         </ItemsControl>
         <Button HorizontalAlignment="Left" MinHeight="38" BorderThickness="1" Padding="12,10" FontWeight="SemiBold"
                 BorderBrush="#B9D8F2" Foreground="{StaticResource PrimaryBrush}" Margin="0,16,0,0"
-                Content="{Binding AddModelServiceText, Source={x:Static l:Lang.Current}}"
+                Content="{Binding Settings.Models.AddService, Source={x:Static l:Lang.Current}}"
                 Command="{Binding AddProviderCommand}" />
     </StackPanel>
 </UserControl>

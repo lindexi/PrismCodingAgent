@@ -106,9 +106,9 @@ public sealed class WpfProxyTextLayoutTests
             proxy.BringIntoView();
             await screenshots.CaptureAsync(enabled ? "placeholder-on" : "placeholder-off");
             var placeholder = (TextBlock)proxy.Template.FindName("Placeholder", proxy);
-            Assert.AreEqual(Lang.Current.NetworkProxyAddressPlaceholder, placeholder.Text);
+            Assert.AreEqual(Lang.Current.Settings.Proxy.AddressPlaceholder, placeholder.Text);
             Assert.IsTrue(placeholder.IsVisible);
-            Assert.AreEqual(Lang.Current.InstructionsPlaceholder, TextBoxPlaceholder.GetText(instructions));
+            Assert.AreEqual(Lang.Current.Settings.Instructions.Placeholder, TextBoxPlaceholder.GetText(instructions));
             Assert.AreEqual(enabled, proxy.IsEnabled);
         }
     });

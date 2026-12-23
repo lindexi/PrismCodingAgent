@@ -38,7 +38,7 @@ public sealed class WpfTaskMenuTests
             await screenshots.CaptureSurfaceAsync(menu, "production-archived-search-menu-rendering-not-interaction");
             TestContext.WriteLine($"Restore state: highlighted={restore.IsHighlighted}, focus={restore.IsKeyboardFocused}, hover={restore.IsMouseOver}; border={menu.BorderBrush}; background={menu.Background}");
             Assert.IsFalse(restore.IsHighlighted);
-            CollectionAssert.AreEqual(new[] { Lang.Current.RestoreWorkTaskText.ToString(), Lang.Current.DeleteSessionText.ToString() }, menu.Items.OfType<MenuItem>().Select(item => item.Header.ToString()).ToArray());
+            CollectionAssert.AreEqual(new[] { Lang.Current.WorkTask.Restore.ToString(), Lang.Current.Session.Delete.ToString() }, menu.Items.OfType<MenuItem>().Select(item => item.Header.ToString()).ToArray());
             Assert.IsTrue(menu.Items.OfType<MenuItem>().All(item => item.Icon is System.Windows.Shapes.Path));
         }
         finally { menu.IsOpen = false; window.Close(); }

@@ -52,8 +52,8 @@ public sealed class WpfApprovalTests
             using var screenshots = new WpfScreenshotSession(window, TestContext);
             await screenshots.CaptureAsync("approval-fixture-pending-no-execution");
             var buttons = Descendants(content).OfType<Button>().Where(button => ReferenceEquals(button.CommandParameter, approval)).ToArray();
-            var approveButton = buttons.Single(button => Equals(button.Content, Lang.Current.ApproveText));
-            var rejectButton = buttons.Single(button => Equals(button.Content, Lang.Current.RejectText));
+            var approveButton = buttons.Single(button => Equals(button.Content, Lang.Current.Chat.Tool.Approve));
+            var rejectButton = buttons.Single(button => Equals(button.Content, Lang.Current.Chat.Tool.Reject));
             var title = Descendants(content).OfType<TextBlock>().Single(text => text.IsVisible && ReferenceEquals(text.DataContext, approval) && text.Text == approval.DisplayName);
             var card = (Border)VisualTreeHelper.GetParent(VisualTreeHelper.GetParent(VisualTreeHelper.GetParent(title)));
             Rect bounds = card.TransformToAncestor(surface).TransformBounds(new Rect(card.RenderSize));

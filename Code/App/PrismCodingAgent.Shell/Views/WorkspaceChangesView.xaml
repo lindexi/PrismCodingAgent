@@ -50,13 +50,13 @@
     </UserControl.Resources>
     <Expander x:Name="WorkspaceChangesExpander" HorizontalAlignment="Stretch"
               HorizontalContentAlignment="Stretch"
-              Header="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}">
+              Header="{Binding Workspace.ChangedFiles, Source={x:Static l:Lang.Current}}">
         <Expander.Template>
             <ControlTemplate TargetType="Expander">
                 <StackPanel>
                     <Grid Height="24">
                         <ToggleButton x:Name="HeaderSite" Background="Transparent"
-                                      AutomationProperties.Name="{Binding WorkspaceChangedFilesText, Source={x:Static l:Lang.Current}}"
+                                      AutomationProperties.Name="{Binding Workspace.ChangedFiles, Source={x:Static l:Lang.Current}}"
                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                             <ToggleButton.Template>
                                 <ControlTemplate TargetType="ToggleButton">
@@ -108,7 +108,7 @@
         <StackPanel>
             <Button x:Name="ClearWorkspaceChangesButton" HorizontalAlignment="Right" Margin="0,0,0,6" Padding="10,3"
                     Command="{Binding ClearWorkspaceChangesCommand}"
-                    Content="{Binding ClearWorkspaceChangesText, Source={x:Static l:Lang.Current}}" />
+                    Content="{Binding Workspace.ClearChanges, Source={x:Static l:Lang.Current}}" />
             <ScrollViewer x:Name="ChangedFilesScrollViewer" MaxHeight="240"
                           HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
                 <ItemsControl ItemsSource="{Binding ChangedFiles}">

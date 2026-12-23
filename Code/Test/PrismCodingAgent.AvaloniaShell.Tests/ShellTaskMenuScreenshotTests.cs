@@ -48,7 +48,7 @@ public sealed class ShellTaskMenuScreenshotTests
         session.Capture("production-archived-search-menu-rendering-not-interaction");
         TestContext.WriteLine($"Restore state: selected={restore.IsSelected}, focus={restore.IsFocused}, hover={restore.IsPointerOver}");
         Assert.IsFalse(restore.IsSelected);
-        CollectionAssert.AreEqual(new[] { Lang.Current.RestoreWorkTaskText.ToString(), Lang.Current.DeleteSessionText.ToString() }, menu.Items.OfType<MenuItem>().Select(item => item.Header!.ToString()).ToArray());
+        CollectionAssert.AreEqual(new[] { Lang.Current.WorkTask.Restore.ToString(), Lang.Current.Session.Delete.ToString() }, menu.Items.OfType<MenuItem>().Select(item => item.Header!.ToString()).ToArray());
         menu.Hide();
     }
 
@@ -81,7 +81,7 @@ public sealed class ShellTaskMenuScreenshotTests
         session.Click(more);
         var menu = (MenuFlyout)more.Flyout!;
         MenuItem rename = menu.Items.OfType<MenuItem>()
-            .Single(item => Equals(item.Header, Lang.Current.RenameWorkTaskText));
+            .Single(item => Equals(item.Header, Lang.Current.WorkTask.Rename));
         session.Capture("task-rename-menu");
         Assert.IsTrue(menu.IsOpen);
         Assert.IsTrue(rename.IsEffectivelyEnabled);
@@ -99,7 +99,7 @@ public sealed class ShellTaskMenuScreenshotTests
         Assert.AreEqual("菜单重命名任务", editor.Text);
         session.Click(session.Window.GetVisualDescendants().OfType<Button>()
             .Single(button => button.IsEffectivelyVisible && ReferenceEquals(button.DataContext, original)
-                && Equals(button.Content, Lang.Current.ConfirmTaskNameText)));
+                && Equals(button.Content, Lang.Current.Common.Confirm)));
         using (var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15)))
         {
             while (original.IsEditing || !session.Model.SaveWorkTaskNameCommand.CanExecute(original))
@@ -118,7 +118,7 @@ public sealed class ShellTaskMenuScreenshotTests
         session.Click(more);
         menu = (MenuFlyout)more.Flyout!;
         MenuItem pin = menu.Items.OfType<MenuItem>()
-            .Single(item => Equals(item.Header, Lang.Current.PinWorkTaskText));
+            .Single(item => Equals(item.Header, Lang.Current.WorkTask.Pin));
         session.Capture("task-pin-menu");
         Assert.IsTrue(menu.IsOpen);
         Assert.IsTrue(pin.IsEffectivelyEnabled);

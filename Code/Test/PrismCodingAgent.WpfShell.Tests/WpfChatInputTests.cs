@@ -67,7 +67,7 @@ public sealed class WpfChatInputTests
         Assert.IsTrue(card.ActualHeight >= 110 && card.ActualHeight <= 140, $"Composer card height: {card.ActualHeight}");
         double cardTop = card.TranslatePoint(new Point(), content).Y;
         var status = (TextBlock)window.FindName("ConversationStatus");
-        Assert.AreEqual((string)Lang.Current.ModelText, status.Text);
+        Assert.AreEqual((string)Lang.Current.Chat.Model.Label, status.Text);
         Assert.AreEqual(model.StatusText, status.ToolTip);
         Assert.IsTrue(status.IsVisible && status.TranslatePoint(new Point(), content).Y < 150, "Model and run feedback must stay in the top configuration panel.");
         Assert.IsNull(window.FindName("ReadOnlyConversationNotice"));
@@ -354,16 +354,16 @@ public sealed class WpfChatInputTests
             var stopLsp = (Button)settings.FindName("StopLanguageServerButton");
             Assert.AreSame(model.ChatViewModel.CompressConversationCommand, compact.Command);
             Assert.AreSame(model.ChatViewModel.StopLanguageServerCommand, stopLsp.Command);
-            Assert.AreEqual((string)Lang.Current.CompressConversationText, compact.Content?.ToString());
-            Assert.AreEqual((string)Lang.Current.StopLanguageServerText, stopLsp.Content?.ToString());
+            Assert.AreEqual((string)Lang.Current.Chat.Compression.Action, compact.Content?.ToString());
+            Assert.AreEqual((string)Lang.Current.LanguageServer.Stop, stopLsp.Content?.ToString());
             Assert.IsTrue(compact.IsEnabled);
             Assert.IsTrue(stopLsp.IsEnabled);
             await WpfInput.ClickAsync(stopLsp);
             await WpfInput.ClickAsync((Button)settings.FindName("CloseChatSettingsButton"));
             await WpfInput.WaitAsync(() => !model.ChatViewModel.IsChatSettingsOpen, "Chat settings did not close.");
-            await WpfInput.WaitAsync(() => model.ChatViewModel.StatusText == (string)Lang.Current.LspNotRunning
+            await WpfInput.WaitAsync(() => model.ChatViewModel.StatusText == (string)Lang.Current.LanguageServer.NotRunning
                 && Descendants((ItemsControl)window.FindName("HistoryMessages")).OfType<TextBlock>()
-                    .Any(text => text.Text.Contains((string)Lang.Current.LspNotRunning)), "No-service LSP notice did not reach the UI.");
+                    .Any(text => text.Text.Contains((string)Lang.Current.LanguageServer.NotRunning)), "No-service LSP notice did not reach the UI.");
             window.Width = window.MinWidth;
             window.Height = window.MinHeight;
             await screenshots.CaptureAsync("auxiliary-no-lsp-minimum-window");
@@ -450,7 +450,7 @@ public sealed class WpfChatInputTests
             await WpfInput.ClickAsync(input);
             WpfInput.Text("Interruption draft");
             await WpfInput.WaitAsync(() => send.IsEnabled, "Busy interruption send did not enable.");
-            Assert.AreEqual((string)Lang.Current.InterruptText, send.Content);
+            Assert.AreEqual((string)Lang.Current.Chat.Input.Interrupt, send.Content);
             Assert.IsTrue(visibleStatus.IsVisible);
             Assert.AreEqual(model.ChatViewModel.StatusText, visibleStatus.Text);
             await screenshots.CaptureAsync("local-http-busy");

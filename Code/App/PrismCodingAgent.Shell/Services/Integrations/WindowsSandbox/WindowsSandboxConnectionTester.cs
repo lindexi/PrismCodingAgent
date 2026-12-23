@@ -49,16 +49,16 @@ internal sealed class WindowsSandboxConnectionTester : IWindowsSandboxConnection
         {
             if (!process.Start())
             {
-                return new WindowsSandboxConnectionTestResult(false, Lang.Current.SandboxStartFailed);
+                return new WindowsSandboxConnectionTestResult(false, Lang.Current.Settings.Sandbox.StartFailed);
             }
         }
         catch (Win32Exception exception)
         {
-            return new WindowsSandboxConnectionTestResult(false, Localizations.Lang.Format(Lang.Current.SandboxTestFailed, exception.Message));
+            return new WindowsSandboxConnectionTestResult(false, Localizations.Lang.Format(Lang.Current.Settings.Sandbox.TestFailed, exception.Message));
         }
         catch (InvalidOperationException exception)
         {
-            return new WindowsSandboxConnectionTestResult(false, Localizations.Lang.Format(Lang.Current.SandboxTestFailed, exception.Message));
+            return new WindowsSandboxConnectionTestResult(false, Localizations.Lang.Format(Lang.Current.Settings.Sandbox.TestFailed, exception.Message));
         }
 
         Task<string> standardOutputTask = process.StandardOutput.ReadToEndAsync(cancellationToken);
@@ -73,7 +73,7 @@ internal sealed class WindowsSandboxConnectionTester : IWindowsSandboxConnection
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             KillProcess(process);
-            return new WindowsSandboxConnectionTestResult(false, Lang.Current.SandboxTestTimeout);
+            return new WindowsSandboxConnectionTestResult(false, Lang.Current.Settings.Sandbox.TestTimeout);
         }
         catch (OperationCanceledException)
         {
@@ -85,7 +85,7 @@ internal sealed class WindowsSandboxConnectionTester : IWindowsSandboxConnection
         string standardError = await standardErrorTask.ConfigureAwait(false);
         if (process.ExitCode == 0)
         {
-            return new WindowsSandboxConnectionTestResult(true, Lang.Current.SandboxTestSucceeded);
+            return new WindowsSandboxConnectionTestResult(true, Lang.Current.Settings.Sandbox.TestSucceeded);
         }
 
         string detail = string.IsNullOrWhiteSpace(standardError) ? standardOutput : standardError;
@@ -94,7 +94,7 @@ internal sealed class WindowsSandboxConnectionTester : IWindowsSandboxConnection
         return new WindowsSandboxConnectionTestResult
         (
             false,
-            Localizations.Lang.Format(Lang.Current.SandboxExitFailed, process.ExitCode, suffix)
+            Localizations.Lang.Format(Lang.Current.Settings.Sandbox.ExitFailed, process.ExitCode, suffix)
         );
     }
 

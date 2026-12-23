@@ -106,7 +106,7 @@ public sealed class ShellOptionsScreenshotTests
         Assert.IsFalse(address.IsEffectivelyEnabled);
         Assert.IsTrue(string.IsNullOrEmpty(address.Text));
         var instructionsCard = settings.GetVisualDescendants().OfType<TextBox>()
-            .Single(input => input.PlaceholderText == Lang.Current.InstructionsPlaceholder)
+            .Single(input => input.PlaceholderText == Lang.Current.Settings.Instructions.Placeholder)
             .GetVisualAncestors().OfType<Border>().First(border => border.Classes.Contains("SettingsCard"));
         ScrollTo(instructionsCard);
         session.Capture("instructions-default-disabled");

@@ -42,7 +42,7 @@ public sealed class ShellWorkTaskScreenshotTests
         Assert.AreSame(created, session.Model.ActiveWorkTask);
 
         TextBox search = session.Window.GetVisualDescendants().OfType<TextBox>()
-            .Single(box => box.PlaceholderText == Lang.Current.WorkTaskSearchText);
+            .Single(box => box.PlaceholderText == Lang.Current.WorkTask.Search);
         session.Click(search);
         session.Window.KeyTextInput(original.DisplayName);
         session.Capture("search-match");

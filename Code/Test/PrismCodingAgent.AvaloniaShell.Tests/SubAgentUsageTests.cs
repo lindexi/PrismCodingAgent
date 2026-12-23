@@ -45,7 +45,7 @@ public sealed class SubAgentUsageTests
             Dispatcher.UIThread.RunJobs();
             window.UpdateLayout();
 
-            Assert.AreEqual((true, $"{Lang.Current.UsageInput.ToString(12)} | {Lang.Current.UsageOutput.ToString(5)}"),
+            Assert.AreEqual((true, $"{Lang.Current.Chat.Usage.Input.ToString(12)} | {Lang.Current.Chat.Usage.Output.ToString(5)}"),
                 (summary.IsEffectivelyVisible, summary.Text));
         }
         finally

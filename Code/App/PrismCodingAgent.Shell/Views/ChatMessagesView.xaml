@@ -14,13 +14,13 @@
             <Path Width="26" Height="26" Stretch="Uniform" Fill="#4969B8"
                   Data="M4,4 L20,4 L20,18 L13,18 L8,22 L8,18 L4,18 Z M6,6 L6,16 L10,16 L10,18 L12,16 L18,16 L18,6 Z" />
         </Border>
-        <TextBlock Text="{Binding WelcomeTitleText, Source={x:Static l:Lang.Current}}"
+        <TextBlock Text="{Binding Chat.Welcome.Title, Source={x:Static l:Lang.Current}}"
                    FontSize="24" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center"
                    Margin="0,0,0,16" />
-        <TextBlock Text="{Binding WelcomeDescriptionText, Source={x:Static l:Lang.Current}}"
+        <TextBlock Text="{Binding Chat.Welcome.Description, Source={x:Static l:Lang.Current}}"
                    FontSize="14" Foreground="{StaticResource TextSecondaryBrush}"
                    TextWrapping="Wrap" TextAlignment="Center" Margin="0,0,0,24" />
-        <TextBlock Text="{Binding WelcomeExamplesText, Source={x:Static l:Lang.Current}}"
+        <TextBlock Text="{Binding Chat.Welcome.Examples, Source={x:Static l:Lang.Current}}"
                    Foreground="{StaticResource TextSecondaryBrush}" TextWrapping="Wrap"
                    TextAlignment="Center" />
     </StackPanel>
@@ -50,23 +50,23 @@
                             </Style>
                         </DockPanel.Resources>
                         <Button x:Name="NextMessageButton" DockPanel.Dock="Bottom" Click="OnNextMessage"
-                                ToolTip="{Binding NextMessage, Source={x:Static l:Lang.Current}}"
-                                AutomationProperties.Name="{Binding NextMessage, Source={x:Static l:Lang.Current}}">
+                                ToolTip="{Binding Chat.Message.Next, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding Chat.Message.Next, Source={x:Static l:Lang.Current}}">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 L4,4 L8,0 M0,5 L4,9 L8,5" />
                         </Button>
                         <Button x:Name="NextSectionButton" DockPanel.Dock="Bottom" Click="OnNextSection"
-                                ToolTip="{Binding NextSection, Source={x:Static l:Lang.Current}}"
-                                AutomationProperties.Name="{Binding NextSection, Source={x:Static l:Lang.Current}}">
+                                ToolTip="{Binding Chat.Message.NextSection, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding Chat.Message.NextSection, Source={x:Static l:Lang.Current}}">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,0 L4,4 L8,0" />
                         </Button>
                         <Button x:Name="PreviousSectionButton" DockPanel.Dock="Bottom" Click="OnPreviousSection"
-                                ToolTip="{Binding PreviousSection, Source={x:Static l:Lang.Current}}"
-                                AutomationProperties.Name="{Binding PreviousSection, Source={x:Static l:Lang.Current}}">
+                                ToolTip="{Binding Chat.Message.PreviousSection, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding Chat.Message.PreviousSection, Source={x:Static l:Lang.Current}}">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,4 L4,0 L8,4" />
                         </Button>
                         <Button x:Name="PreviousMessageButton" DockPanel.Dock="Bottom" Click="OnPreviousMessage"
-                                ToolTip="{Binding PreviousMessage, Source={x:Static l:Lang.Current}}"
-                                AutomationProperties.Name="{Binding PreviousMessage, Source={x:Static l:Lang.Current}}">
+                                ToolTip="{Binding Chat.Message.Previous, Source={x:Static l:Lang.Current}}"
+                                AutomationProperties.Name="{Binding Chat.Message.Previous, Source={x:Static l:Lang.Current}}">
                             <Path Stroke="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}" Data="M0,4 L4,0 L8,4 M0,9 L4,5 L8,9" />
                         </Button>
                         <ScrollBar x:Name="PART_VerticalScrollBar" Width="Auto" Orientation="Vertical"

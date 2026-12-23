@@ -30,7 +30,7 @@ internal static class CodingChatInterruption
         {
             CopilotChatMessage assistant = run.AssistantChatMessage;
             assistant.ClearPlaceholder();
-            assistant.MessageItems.Add(new CopilotChatToolItem(Guid.NewGuid().ToString("N"), Lang.Current.InterruptText, null)
+            assistant.MessageItems.Add(new CopilotChatToolItem(Guid.NewGuid().ToString("N"), Lang.Current.Chat.Input.Interrupt, null)
             {
                 Details = CopilotChatMessage.CreateUser(contents),
             });

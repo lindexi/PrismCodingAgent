@@ -337,7 +337,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
 
         if (!string.IsNullOrWhiteSpace(snapshot.ModelConfigurationError))
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.ModelReadFailed, snapshot.ModelConfigurationError), isError: true);
+            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.Models.ReadFailed, snapshot.ModelConfigurationError), isError: true);
         }
         else
         {
@@ -364,7 +364,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         _sandboxConnectionTestCancellationTokenSource = cancellationTokenSource;
         IsSandboxConnectionTestRunning = true;
         IsSandboxConnectionStatusError = false;
-        SandboxConnectionStatusMessage = Lang.Current.SandboxConnecting;
+        SandboxConnectionStatusMessage = Lang.Current.Settings.Sandbox.Connecting;
 
         try
         {
@@ -451,7 +451,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
             Lang.SetCurrent(LanguageTag);
             var settings = new CodingChatSettingsSnapshot(modelConfiguration, shellSettings, null);
             SettingsSaved?.Invoke(this, new CodingChatSettingsSavedEventArgs(settings));
-            SetStatus(Lang.Current.SettingsSaved, isError: false);
+            SetStatus(Lang.Current.Settings.Saved, isError: false);
         }
         catch (ArgumentException exception)
         {
@@ -467,11 +467,11 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         }
         catch (IOException exception)
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.SettingsSaveFailed, exception.Message), isError: true);
+            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.SaveFailed, exception.Message), isError: true);
         }
         catch (UnauthorizedAccessException exception)
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.SettingsSaveDenied, exception.Message), isError: true);
+            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.SaveDenied, exception.Message), isError: true);
         }
         finally
         {
@@ -488,14 +488,14 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
 
         if (string.IsNullOrWhiteSpace(NetworkProxyAddress))
         {
-            throw new ArgumentException(Lang.Current.ProxyRequired);
+            throw new ArgumentException(Lang.Current.Settings.Proxy.Required);
         }
 
         string address = NetworkProxyAddress.Trim();
         if (!Uri.TryCreate(address, UriKind.Absolute, out Uri? proxyUri)
             || (proxyUri.Scheme != Uri.UriSchemeHttp && proxyUri.Scheme != Uri.UriSchemeHttps))
         {
-            throw new ArgumentException(Lang.Current.ProxyInvalid);
+            throw new ArgumentException(Lang.Current.Settings.Proxy.Invalid);
         }
 
         return address;
@@ -586,7 +586,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     private void HandleCommandException(Exception exception)
     {
         _ = ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsViewModel]", "设置操作失败。", exception);
-        SetStatus(Localizations.Lang.Format(Lang.Current.SettingsOperationFailed, exception.Message), isError: true);
+        SetStatus(Localizations.Lang.Format(Lang.Current.Settings.OperationFailed, exception.Message), isError: true);
     }
 
     private static ProviderSettingsViewModel CreateEmptyProvider()

@@ -155,14 +155,14 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         ArchiveWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             task => task is null ? Task.CompletedTask
-                : RunTaskCommandAsync(() => ArchiveWorkTaskAsync(task.Id), Lang.Current.TaskArchiveFailed),
+                : RunTaskCommandAsync(() => ArchiveWorkTaskAsync(task.Id), Lang.Current.WorkTask.ArchiveFailed),
             CanRemoveActiveTask,
             HandleCommandException
         );
         DeleteWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
             task => task is null ? Task.CompletedTask
-                : RunTaskCommandAsync(() => DeleteWorkTaskAsync(task.Id), Lang.Current.TaskDeleteFailed),
+                : RunTaskCommandAsync(() => DeleteWorkTaskAsync(task.Id), Lang.Current.WorkTask.DeleteFailed),
             CanRemoveActiveTask,
             HandleCommandException
         );
@@ -176,7 +176,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         DeleteArchivedWorkTaskCommand = new SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>
         (
             item => item is null ? Task.CompletedTask
-                : RunTaskCommandAsync(() => DeleteWorkTaskAsync(item.Id), Lang.Current.TaskDeleteArchiveFailed),
+                : RunTaskCommandAsync(() => DeleteWorkTaskAsync(item.Id), Lang.Current.WorkTask.DeleteArchiveFailed),
             item => CanChangeWorkTasks && item is not null && ArchivedWorkTasks.Contains(item),
             HandleCommandException
         );
@@ -386,7 +386,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         => new(new WorkTaskRecord(Guid.NewGuid(), GetTaskName(1), null, null, null), new ChatViewModel(), new SessionListViewModel());
 
     private static string GetTaskName(int number)
-        => $"{Lang.Current.WorkTaskText} {number}";
+        => $"{Lang.Current.WorkTask.Title} {number}";
 
     private static void StartRenamingTask(WorkTaskItemViewModel? task)
     {
@@ -462,7 +462,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (Exception exception)
         {
-            ReportError(Lang.Format(Lang.Current.TaskSaveFailed, exception.Message), exception);
+            ReportError(Lang.Format(Lang.Current.WorkTask.SaveFailed, exception.Message), exception);
         }
     }
 
@@ -541,7 +541,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (WorkTaskCleanupException exception)
         {
-            ReportError(Lang.Format(Lang.Current.TaskCleanupFailed, exception.DisplayName,
+            ReportError(Lang.Format(Lang.Current.WorkTask.CleanupFailed, exception.DisplayName,
                 exception.InnerException?.Message), exception);
         }
         catch (Exception exception)
@@ -571,14 +571,14 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         WorkTaskItemViewModel task = await CreateWorkTaskAsync().ConfigureAwait(true);
         if (!_isDisposed) await ActivateAsync(task);
-    }, Lang.Current.TaskCreateFailed);
+    }, Lang.Current.WorkTask.CreateFailed);
 
     private Task SaveTaskNameAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(async () =>
     {
         if (task is null) return;
         await RenameWorkTaskAsync(task.Id, task.EditedDisplayName).ConfigureAwait(true);
         task.IsEditing = false;
-    }, Lang.Current.TaskRenameFailed);
+    }, Lang.Current.WorkTask.RenameFailed);
 
     private Task MoveTaskToTopAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(() => RunTaskOperationAsync(async () =>
     {
@@ -590,14 +590,14 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             _workTasks.Move(index, 0);
             RefreshWorkTaskFilter();
         }
-    }), Lang.Current.OperationFailed);
+    }), Lang.Current.Common.OperationFailed);
 
     private Task RestoreAndSelectWorkTaskAsync(ArchivedWorkTaskItemViewModel? item) => RunTaskCommandAsync(async () =>
     {
         if (item is null) return;
         WorkTaskItemViewModel task = await RestoreWorkTaskAsync(item.Id).ConfigureAwait(true);
         if (!_isDisposed) await RunTaskOperationAsync(() => ActivateAsync(task));
-    }, Lang.Current.TaskRestoreFailed);
+    }, Lang.Current.WorkTask.RestoreFailed);
 
     internal Task<WorkTaskItemViewModel> CreateWorkTaskAsync(string? displayName = null) => RunTaskOperationAsync(async () =>
     {
@@ -753,18 +753,18 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private async Task OrganizeHistoryAsync()
     {
         if (ActiveWorkTask.Runtime is not { } runtime) return;
-        HistoryOrganizationResult = Lang.Current.HistoryOrganizingText;
+        HistoryOrganizationResult = Lang.Current.History.Organizing;
         try
         {
             var store = new AgentLib.Logging.Sessions.FileCopilotChatSessionStore
                 (runtime.Paths.SessionDirectory.FullName);
             var result = await store.OrganizeAsync().ConfigureAwait(true);
             HistoryOrganizationResult = Localizations.Lang.Format
-                (Lang.Current.HistoryOrganizedText, result.Upgraded, result.Compressed);
+                (Lang.Current.History.Organized, result.Upgraded, result.Compressed);
         }
         catch (Exception exception) when (IsExpectedOperationException(exception))
         {
-            HistoryOrganizationResult = Lang.Current.HistoryOrganizeFailedText;
+            HistoryOrganizationResult = Lang.Current.History.OrganizeFailed;
             await runtime.ChatLogger.LogDiagnosticAsync
             (
                 runtime.ChatManager.SelectedSession.SessionId,
@@ -801,7 +801,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
         catch (Exception exception) when (IsExpectedOperationException(exception))
         {
-            ReportError(Localizations.Lang.Format(Lang.Current.LogOpenFailed, exception.Message), exception);
+            ReportError(Localizations.Lang.Format(Lang.Current.Session.LogOpenFailed, exception.Message), exception);
         }
     }
 
@@ -934,7 +934,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     }
 
     private void HandleCommandException(Exception exception)
-        => ReportError(Localizations.Lang.Format(Lang.Current.OperationFailed, exception.Message), exception);
+        => ReportError(Localizations.Lang.Format(Lang.Current.Common.OperationFailed, exception.Message), exception);
 
     private static bool IsExpectedOperationException(Exception exception)
         => exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException

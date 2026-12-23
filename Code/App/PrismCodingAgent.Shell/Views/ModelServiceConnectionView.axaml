@@ -20,19 +20,19 @@
     </UserControl.Styles>
     <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="24" RowSpacing="16" SizeChanged="OnConnectionSizeChanged">
         <StackPanel Spacing="6">
-            <TextBlock Text="{Binding SetupEndpointText, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Setup.Connection.Endpoint, Source={x:Static localizations:Lang.Current}}"
                        Classes="SettingsLabel" />
             <TextBox Text="{Binding EndPoint, UpdateSourceTrigger=PropertyChanged}" Classes="Rounded SettingsInput"
                      FontSize="13" PlaceholderText="https://api.openai.com/v1" />
-            <TextBlock Text="{Binding SetupEndpointHint, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Setup.Connection.EndpointHint, Source={x:Static localizations:Lang.Current}}"
                        Classes="SettingsHint" TextWrapping="Wrap" />
         </StackPanel>
         <StackPanel Grid.Column="1" Spacing="6">
-            <TextBlock Text="{Binding SetupKeyText, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Setup.Connection.Key, Source={x:Static localizations:Lang.Current}}"
                        Classes="SettingsLabel" />
             <views:SecretInput Text="{Binding ApiKey, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                                Classes="Rounded SettingsInput" FontSize="13" />
-            <TextBlock Text="{Binding SetupKeyHint, Source={x:Static localizations:Lang.Current}}"
+            <TextBlock Text="{Binding Setup.Connection.KeyHint, Source={x:Static localizations:Lang.Current}}"
                        Classes="SettingsHint" TextWrapping="Wrap" />
         </StackPanel>
     </Grid>

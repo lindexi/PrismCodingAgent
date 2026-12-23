@@ -30,10 +30,10 @@ public sealed class PurposeLocalizationTests
 
     [TestMethod]
     [DynamicData(nameof(Languages))]
-    public void PurposePlaceholdersShouldMatchChinese(string language)
+    public void ResourcePlaceholdersShouldMatchChinese(string language)
     {
         var expected = ReadResources("zh-Hans");
-        foreach (var (key, value) in ReadResources(language).Where(pair => pair.Key.StartsWith("Purpose", StringComparison.Ordinal)))
+        foreach (var (key, value) in ReadResources(language))
         {
             CollectionAssert.AreEqual(Placeholders(expected[key]), Placeholders(value), $"{language}: {key}");
         }
@@ -46,12 +46,12 @@ public sealed class PurposeLocalizationTests
         var english = ReadResources("en");
         // Model is also the correct Dutch word; this is not an untranslated placeholder.
         var untranslated = ReadResources(language)
-            .Where(pair => pair.Key.StartsWith("Purpose", StringComparison.Ordinal))
+            .Where(pair => pair.Key.StartsWith("Settings.PurposeModels.", StringComparison.Ordinal))
             .Where(pair => string.IsNullOrWhiteSpace(pair.Value)
                 || pair.Value.Contains("CustomPurpose", StringComparison.Ordinal)
                 || pair.Value.Contains("PascalCase", StringComparison.Ordinal)
                 || pair.Value.Contains("Purpose key", StringComparison.Ordinal)
-                || (language != "en" && !(language == "nl" && pair.Key == "PurposeModelLabel")
+                || (language != "en" && !(language == "nl" && pair.Key == "Settings.PurposeModels.ModelLabel")
                     && pair.Value == english[pair.Key]))
             .Select(pair => pair.Key).ToArray();
         CollectionAssert.AreEqual(Array.Empty<string>(), untranslated, language);
@@ -87,12 +87,13 @@ public sealed class PurposeLocalizationTests
 
             var resources = ReadResources(language);
             Assert.AreSame(effort, builtIn.SelectedReasoningEffort);
-            Assert.AreEqual(resources["ReasoningHigh"], effort.DisplayName);
+            Assert.AreEqual(resources["Chat.ReasoningEffort.High"], effort.DisplayName);
             CollectionAssert.AreEqual(new[]
             {
-                resources["PurposeDocumentGeneration"], resources["PurposeUnspecified"],
-                resources["PurposeUnavailable"].Replace("{0}", "Provider/Model", StringComparison.Ordinal),
-                resources["PurposeModelInvalid"], resources["PurposeKeyRequired"], resources["PurposeKeyDuplicate"],
+                resources["Settings.PurposeModels.Presets.DocumentGeneration"], resources["Settings.PurposeModels.Unspecified"],
+                resources["Settings.PurposeModels.Unavailable"].Replace("{0}", "Provider/Model", StringComparison.Ordinal),
+                resources["Settings.PurposeModels.ModelInvalid"], resources["Settings.PurposeModels.KeyRequired"],
+                resources["Settings.PurposeModels.KeyDuplicate"],
                 "DocumentGeneration", "Provider/Model", "我的用途 / My purpose", bool.TrueString,
             }, new[]
             {
@@ -145,8 +146,21 @@ public sealed class PurposeLocalizationTests
         using var stream = typeof(PurposeLocalizationTests).Assembly.GetManifestResourceStream($"PurposeResources.{language}.toml")
             ?? throw new InvalidOperationException($"Missing resource: {language}");
         using var reader = new StreamReader(stream);
-        return Regex.Matches(reader.ReadToEnd(), "^([A-Za-z][A-Za-z0-9]*) = \"(.*)\"\\r?$", RegexOptions.Multiline)
-            .ToDictionary(match => match.Groups[1].Value, match => match.Groups[2].Value, StringComparer.Ordinal);
+        var resources = new Dictionary<string, string>(StringComparer.Ordinal);
+        string section = string.Empty;
+        while (reader.ReadLine() is { } line)
+        {
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            if (line.StartsWith('['))
+            {
+                section = line[1..^1];
+                continue;
+            }
+
+            int separator = line.IndexOf('=');
+            resources.Add($"{section}.{line[..separator].Trim()}", line[(separator + 1)..].Trim().Trim('"'));
+        }
+        return resources;
     }
 
     private static string[] Placeholders(string value) => Regex.Matches(value, @"\{\d+\}")

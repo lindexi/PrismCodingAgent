@@ -39,9 +39,9 @@ public sealed class ReasoningEffortOptionViewModel : ViewModelBase
 
     private static string GetDisplayName(ReasoningEffort? effort) => effort switch
     {
-        ReasoningEffort.Low => Lang.Current.ReasoningLow,
-        ReasoningEffort.Medium => Lang.Current.ReasoningMedium,
-        ReasoningEffort.High => Lang.Current.ReasoningHigh,
-        _ => Lang.Current.ReasoningDefault,
+        ReasoningEffort.Low => Lang.Current.Chat.ReasoningEffort.Low,
+        ReasoningEffort.Medium => Lang.Current.Chat.ReasoningEffort.Medium,
+        ReasoningEffort.High => Lang.Current.Chat.ReasoningEffort.High,
+        _ => Lang.Current.Chat.ReasoningEffort.Default,
     };
 }

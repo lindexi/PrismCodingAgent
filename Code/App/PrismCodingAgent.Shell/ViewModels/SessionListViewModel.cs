@@ -205,7 +205,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
                                               or System.Text.Json.JsonException or System.Xml.XmlException)
         {
             await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SessionListViewModel][Load]", "加载历史会话失败。", exception);
-            ErrorMessage = Lang.Current.HistoryLoadFailed;
+            ErrorMessage = Lang.Current.History.LoadFailed;
         }
         finally
         {
@@ -228,7 +228,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
                                               or System.Text.Json.JsonException or System.Xml.XmlException)
         {
             await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SessionListViewModel][Operation]", "历史会话操作失败。", exception);
-            ErrorMessage = Lang.Current.HistoryOperationFailed;
+            ErrorMessage = Lang.Current.History.OperationFailed;
         }
         finally
         {
