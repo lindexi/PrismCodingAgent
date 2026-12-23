@@ -3,7 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:l="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
              xmlns:views="clr-namespace:PrismCodingAgent.CodingShell.Views">
-    <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1" CornerRadius="8" Padding="16,12">
+    <Border Style="{StaticResource SettingsCard}" Padding="24,16">
         <Expander x:Name="UsagePanel" HorizontalContentAlignment="Stretch">
             <Expander.Header>
                 <TextBlock Text="{Binding TokenUsage.Title, Source={x:Static l:Lang.Current}}" FontSize="15" FontWeight="SemiBold" />

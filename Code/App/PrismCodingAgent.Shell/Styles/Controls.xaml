@@ -3,6 +3,11 @@
                     xmlns:input="clr-namespace:PrismCodingAgent.CodingShell.Infrastructure">
     <FontFamily x:Key="ShellFont">Microsoft YaHei UI, Microsoft YaHei, Segoe UI</FontFamily>
     <BooleanToVisibilityConverter x:Key="BooleanVisibility" />
+    <Style x:Key="SettingsCard" TargetType="Border">
+        <Setter Property="Background" Value="White" /><Setter Property="BorderBrush" Value="#E4E9F0" />
+        <Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="12" />
+        <Setter Property="Padding" Value="24" /><Setter Property="Margin" Value="0,4" />
+    </Style>
     <Style TargetType="Window">
         <Setter Property="FontFamily" Value="{StaticResource ShellFont}" />
         <Setter Property="FontSize" Value="13" />

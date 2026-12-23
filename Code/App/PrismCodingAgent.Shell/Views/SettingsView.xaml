@@ -174,11 +174,6 @@
             </Setter>
         </Style>
 
-        <Style x:Key="SettingsCard" TargetType="Border">
-            <Setter Property="Background" Value="White" /><Setter Property="BorderBrush" Value="#E4E9F0" />
-            <Setter Property="BorderThickness" Value="1" /><Setter Property="CornerRadius" Value="12" />
-            <Setter Property="Padding" Value="24" /><Setter Property="Margin" Value="0,4" />
-        </Style>
 
     </UserControl.Resources>
     <Grid Background="#F9F9F9">
@@ -626,7 +621,7 @@
                         </Border>
                     </StackPanel>
                 </Border>
-                <views:TokenUsageView x:Name="SettingsUsage" Margin="0,0,0,16" />
+                <views:TokenUsageView x:Name="SettingsUsage" />
                 <Border x:Name="CpaQuotaSettings" Style="{StaticResource SettingsCard}">
                     <StackPanel>
                         <Grid Margin="0,0,0,16">
