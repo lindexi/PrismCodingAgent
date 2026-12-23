@@ -26,6 +26,7 @@ public partial class ChatSettingsView : UserControl
         Loaded += (_, _) => RefreshDiagnostics();
         PropertyChanged += (_, args) =>
         {
+            if (args.Property == IsVisibleProperty && !IsVisible) ChatUsage.Close();
             if (args.Property == IsVisibleProperty && IsVisible && IsLoaded)
             {
                 RefreshDiagnostics();

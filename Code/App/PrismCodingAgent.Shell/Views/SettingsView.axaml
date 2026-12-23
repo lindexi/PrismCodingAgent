@@ -455,6 +455,8 @@
                     </StackPanel>
                 </Border>
 
+                <views:TokenUsageView />
+
                 <Border Classes="SettingsCard" Padding="24" x:Name="CpaQuotaSettings">
                     <StackPanel Spacing="16">
                         <Grid ColumnDefinitions="*,Auto">

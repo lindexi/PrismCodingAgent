@@ -108,6 +108,7 @@ public partial class ChatView : UserControl
     {
         if (e.PropertyName == nameof(ChatViewModel.CurrentSessionId))
         {
+            ChatSettingsPanel.ChatUsage.Close();
             ResetAndScrollToEnd();
         }
     }
