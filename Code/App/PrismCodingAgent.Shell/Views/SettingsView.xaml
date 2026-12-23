@@ -626,6 +626,7 @@
                         </Border>
                     </StackPanel>
                 </Border>
+                <views:TokenUsageView x:Name="SettingsUsage" Margin="0,0,0,16" />
                 <Border x:Name="CpaQuotaSettings" Style="{StaticResource SettingsCard}">
                     <StackPanel>
                         <Grid Margin="0,0,0,16">

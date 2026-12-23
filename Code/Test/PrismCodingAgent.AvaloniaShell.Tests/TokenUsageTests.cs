@@ -1,5 +1,6 @@
 using AgentLib;
 using AgentLib.Logging.Sessions;
+using PrismCodingAgent.CodingShell.Localizations;
 using AgentLib.Model;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -149,6 +150,19 @@ public sealed class TokenUsageTests
         selector.SelectedIndex = 2;
         Assert.AreEqual(1, ranking.ItemCount);
         session.Capture("tasks");
+        var original = Lang.Current.IetfLanguageTag;
+        try
+        {
+            foreach (var tag in Lang.SupportedLanguageTags)
+            {
+                Lang.SetCurrent(tag);
+                Dispatcher.UIThread.RunJobs();
+                Assert.AreEqual(Lang.Current.TokenHour, ((UsagePeriod)periods.Items[0]!).Label);
+                Assert.AreEqual(Lang.Current.TokenTasks, selector.SelectedItem);
+                Assert.AreEqual(Lang.Current.TokenLoadMonth, ToolTip.GetTip(view.FindControl<Button>("LoadMonth")!));
+            }
+        }
+        finally { Lang.SetCurrent(original); }
         selector.SelectedIndex = 0;
         panel.BringIntoView();
         session.Capture("token-usage");

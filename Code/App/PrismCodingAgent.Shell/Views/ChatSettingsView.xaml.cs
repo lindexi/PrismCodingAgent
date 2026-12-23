@@ -23,9 +23,24 @@ public partial class ChatSettingsView : UserControl
         Loaded += (_, _) => RefreshDiagnostics();
         IsVisibleChanged += (_, _) =>
         {
-            if (IsVisible && IsLoaded) RefreshDiagnostics();
+            if (!IsVisible) ChatUsage.Close();
+            else if (IsLoaded) RefreshDiagnostics();
+        };
+        DataContextChanged += (_, e) =>
+        {
+            if (e.OldValue is ChatViewModel previous)
+            {
+                PropertyChangedEventManager.RemoveHandler(previous, OnSessionChanged, nameof(ChatViewModel.CurrentSessionId));
+                ChatUsage.Close();
+            }
+            if (e.NewValue is ChatViewModel current)
+            {
+                PropertyChangedEventManager.AddHandler(current, OnSessionChanged, nameof(ChatViewModel.CurrentSessionId));
+            }
         };
     }
+
+    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) => ChatUsage.Close();
 
     private void RefreshDiagnostics()
     {
