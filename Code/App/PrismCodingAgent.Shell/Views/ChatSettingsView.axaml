@@ -142,7 +142,8 @@
                         </StackPanel>
                     </Grid>
                     <TextBlock Text="系统提示词" Margin="0,4,0,0" />
-                    <TextBox x:Name="WorkTaskAgentSystemPromptInput" Classes="Rounded" Height="144" VerticalContentAlignment="Top"
+                    <TextBox x:Name="WorkTaskAgentSystemPromptInput" Classes="Rounded"
+                             Height="NaN" MinHeight="96" MaxHeight="320" VerticalContentAlignment="Top"
                              AcceptsReturn="True" TextWrapping="Wrap" ScrollViewer.VerticalScrollBarVisibility="Auto"
                              Text="{Binding EditedWorkTaskAgent.SystemPrompt, Mode=TwoWay}" />
                     <Button Classes="Primary accent" HorizontalAlignment="Right" Content="保存"

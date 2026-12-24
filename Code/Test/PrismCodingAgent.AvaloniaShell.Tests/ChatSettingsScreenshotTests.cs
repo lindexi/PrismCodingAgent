@@ -179,10 +179,13 @@ public sealed class ChatSettingsScreenshotTests
         var panelOrigin = settings.TranslatePoint(default, overlay)!.Value;
         Assert.IsGreaterThanOrEqualTo(0d, panelOrigin.Y);
         Assert.IsLessThanOrEqualTo(overlay.Bounds.Height, panelOrigin.Y + settings.Bounds.Height);
-        session.Click(settings.FindControl<ToggleSwitch>("ChatDotNetRunToggle")!);
-        Assert.IsTrue(settings.FindControl<ToggleSwitch>("ChatDotNetRunToggle")!.IsChecked);
-        session.Click(settings.FindControl<ToggleSwitch>("ChatResponsesApiToggle")!);
-        Assert.IsTrue(settings.FindControl<ToggleSwitch>("ChatResponsesApiToggle")!.IsChecked);
+        foreach (string name in new[] { "ChatDotNetRunToggle", "ChatResponsesApiToggle" })
+        {
+            var toggle = settings.FindControl<ToggleSwitch>(name)!;
+            toggle.BringIntoView();
+            session.Click(toggle);
+            Assert.IsTrue(toggle.IsChecked);
+        }
         Assert.IsTrue(session.Model.ChatViewModel.RunOptions.EnableDotNetRun);
         Assert.IsTrue(session.Model.ChatViewModel.IsResponsesApiEnabled);
         session.Click(close);

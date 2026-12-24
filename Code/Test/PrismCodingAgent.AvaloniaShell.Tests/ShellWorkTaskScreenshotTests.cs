@@ -14,17 +14,43 @@ public sealed class ShellWorkTaskScreenshotTests
     public TestContext TestContext { get; set; } = null!;
 
     [TestMethod]
+    public async Task WorkTaskAgentPromptShouldGrowToItsLimitAndShrinkWhenCleared()
+    {
+        await using var session = await ShellScreenshotSession.OpenAsync(TestContext);
+        await session.ConfigureOfflineModelAsync();
+        session.Click(session.Window.GetVisualDescendants().OfType<Button>()
+            .Single(button => button.Name == "OpenChatSettingsButton"));
+        var prompt = session.Window.GetVisualDescendants().OfType<TextBox>()
+            .Single(box => box.Name == "WorkTaskAgentSystemPromptInput");
+
+        double MeasureHeight(int lines)
+        {
+            prompt.Text = string.Join(Environment.NewLine, Enumerable.Repeat("Review changes", lines));
+            session.Window.UpdateLayout();
+            return prompt.Bounds.Height;
+        }
+
+        double mediumHeight = MeasureHeight(8);
+        Assert.IsGreaterThan(prompt.MinHeight, mediumHeight);
+        Assert.IsLessThan(prompt.MaxHeight, mediumHeight);
+        Assert.AreEqual(prompt.MaxHeight, MeasureHeight(40));
+        Assert.AreEqual(prompt.MinHeight, MeasureHeight(0));
+    }
+
+    [TestMethod]
     public async Task ChatSettingsShouldSaveTheCurrentTaskAgentPrompt()
     {
         await using var session = await ShellScreenshotSession.OpenAsync(TestContext);
         await session.ConfigureOfflineModelAsync();
         session.Click(session.Window.GetVisualDescendants().OfType<Button>()
             .Single(button => button.Name == "OpenChatSettingsButton"));
+        const string firstLine = "请先概括本次改动的目的，再按影响程度列出问题。";
+        const string secondLine = "每个问题请标注文件名和行号，说明影响并给出具体的修改建议。";
         var workTaskAgent = new WorkTaskAgent
         {
             Name = "代码审查助手",
             Description = "检查代码改动，关注可读性与可维护性",
-            SystemPrompt = "请先概括本次改动的目的，再按影响程度列出问题。每个问题请标注文件名和行号，说明影响并给出具体的修改建议。"
+            SystemPrompt = firstLine + Environment.NewLine + secondLine
         };
         void EnterText(string name, string text)
         {
@@ -34,13 +60,19 @@ public sealed class ShellWorkTaskScreenshotTests
 
         EnterText("WorkTaskAgentNameInput", workTaskAgent.Name);
         EnterText("WorkTaskAgentDescriptionInput", workTaskAgent.Description);
-        EnterText("WorkTaskAgentSystemPromptInput", workTaskAgent.SystemPrompt);
+        EnterText("WorkTaskAgentSystemPromptInput", firstLine);
+        session.Window.KeyPressQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        session.Window.KeyReleaseQwerty(PhysicalKey.Enter, RawInputModifiers.None);
+        session.Window.KeyTextInput(secondLine);
         session.Capture("work-task-agent");
 
         await session.ClickAndWaitAsync(session.Window.GetVisualDescendants().OfType<Button>()
             .Single(button => ReferenceEquals(button.Command, session.Model.SaveWorkTaskAgentCommand)));
 
+        var task = session.Model.ActiveWorkTask;
+        task.EditedWorkTaskAgent.SystemPrompt = "Unsaved draft";
         Assert.AreEqual(workTaskAgent, session.Model.WorkTaskRecords.Single().WorkTaskAgent);
+        Assert.AreEqual(workTaskAgent, task.Runtime?.Controller.WorkTaskAgent);
     }
 
     [TestMethod]

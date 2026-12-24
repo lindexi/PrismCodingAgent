@@ -30,6 +30,63 @@ public sealed class CodingChatSendingTests
     }
 
     [TestMethod]
+    [DataRow("Review", "Review\n\ncheck")]
+    [DataRow("  ", "check")]
+    [DataRow(null, "check")]
+    [Timeout(5000)]
+    public async Task FirstUserMessageShouldIncludeOnlyNonBlankWorkTaskAgentPrompts(string? prompt, string expected)
+    {
+        var manager = CreateManager();
+        var runner = new TestCodingChatRunner(manager);
+        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(), runner);
+        await application.InitializeAsync();
+        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = prompt };
+        var image = new DataContent(new byte[] { 1, 2, 3 }, "image/png");
+
+        Task sending = application.SendMessageAsync([new TextContent("check"), image]);
+        await runner.Started.Task;
+        runner.Complete("done");
+        await sending;
+
+        Assert.AreSame(image, runner.ObservedContents?.Last());
+        Assert.AreEqual(expected, manager.SelectedSession.ChatMessages.Single(message =>
+            message.Role == ChatRole.User && !message.IsPresetInfo).Content);
+    }
+
+    [TestMethod]
+    [Timeout(5000)]
+    public async Task ChangedWorkTaskAgentPromptShouldOnlyApplyToTheNextEmptySession()
+    {
+        var manager = CreateManager();
+        var runner = new TestCodingChatRunner(manager);
+        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(), runner);
+        await application.InitializeAsync();
+        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = "First" };
+        Task first = application.SendMessageAsync("one");
+        await runner.Started.Task;
+        runner.Complete("done");
+        await first;
+        var original = manager.SelectedSession;
+        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = "Second" };
+
+        Task second = application.SendMessageAsync("two");
+        await runner.SecondRunStarted.Task;
+        runner.Complete("done");
+        await second;
+        await application.CreateNewSessionAsync();
+        var nextRunner = new TestCodingChatRunner(manager);
+        Task third = application.SendMessageAsync([new TextContent("three")], runner: nextRunner);
+        await nextRunner.Started.Task;
+        nextRunner.Complete("done");
+        await third;
+
+        var messages = original.ChatMessages.Concat(manager.SelectedSession.ChatMessages)
+            .Where(message => message.Role == ChatRole.User && !message.IsPresetInfo);
+        CollectionAssert.AreEqual(new[] { "First\n\none", "two", "Second\n\nthree" },
+            messages.Select(message => message.Content).ToArray());
+    }
+
+    [TestMethod]
     [DataRow(false)]
     [DataRow(true)]
     [Timeout(5000)]

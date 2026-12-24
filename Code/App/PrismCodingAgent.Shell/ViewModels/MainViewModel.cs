@@ -154,7 +154,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         );
         SaveWorkTaskAgentCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
-            task => task is null ? Task.CompletedTask : _workTaskManager.UpdateWorkTaskAgentAsync(task.Id, task.EditedWorkTaskAgent),
+            SaveWorkTaskAgentAsync,
             exceptionHandler: HandleCommandException
         );
         ArchiveWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
@@ -580,6 +580,13 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         WorkTaskItemViewModel task = await CreateWorkTaskAsync().ConfigureAwait(true);
         if (!_isDisposed) await ActivateAsync(task);
     }, Lang.Current.WorkTask.CreateFailed);
+
+    private async Task SaveWorkTaskAgentAsync(WorkTaskItemViewModel? task)
+    {
+        if (task is null) return;
+        WorkTaskRecord saved = await _workTaskManager.UpdateWorkTaskAgentAsync(task.Id, task.EditedWorkTaskAgent);
+        task.ApplyWorkTaskAgent(saved.WorkTaskAgent);
+    }
 
     private Task SaveTaskNameAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(async () =>
     {

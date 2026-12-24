@@ -127,6 +127,8 @@ internal sealed class CodingWorkTaskController
     public bool IsFinalizing => _operationState is CodingWorkTaskOperationState.Finalizing
         or CodingWorkTaskOperationState.LoopFinalizing;
 
+    internal WorkTaskAgent? WorkTaskAgent { get; set; }
+
     internal void SetWorkTask(Guid workTaskId, string workTaskName)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(workTaskName);
@@ -572,6 +574,12 @@ internal sealed class CodingWorkTaskController
         session.WorkspacePath = toolContext.WorkspacePath;
         CodingChatRunOptions options = toolContext.Options;
         ApplyWorkTaskMetadata(session);
+        string? prompt = WorkTaskAgent?.SystemPrompt;
+        if (continuation is null && !string.IsNullOrWhiteSpace(prompt) && CopilotChatManager.IsEmptySession(session))
+        {
+            runContents = [new TextContent(prompt + "\n\n"), .. runContents];
+        }
+
         await _chatManager.ChatLogger.LogDiagnosticAsync
         (
             session.SessionId,

@@ -52,7 +52,7 @@ internal sealed class WorkTaskManager
         return records[index] = record with { DisplayName = NormalizeDisplayName(displayName) };
     });
 
-    internal Task UpdateWorkTaskAgentAsync(Guid id, WorkTaskAgent workTaskAgent)
+    internal Task<WorkTaskRecord> UpdateWorkTaskAgentAsync(Guid id, WorkTaskAgent workTaskAgent)
     {
         bool isEmpty = string.IsNullOrWhiteSpace(workTaskAgent.Name)
             && string.IsNullOrWhiteSpace(workTaskAgent.Description)

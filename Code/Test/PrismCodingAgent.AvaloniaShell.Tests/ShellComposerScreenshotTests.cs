@@ -52,7 +52,11 @@ public sealed class ShellComposerScreenshotTests
         foreach (string name in new[] { "ChatAutomaticCompressionToggle", "ChatDotNetRunToggle", "ChatResponsesApiToggle" })
         {
             var toggle = chatSettings.FindControl<ToggleSwitch>(name)!;
-            if (toggle.IsChecked == true) session.Click(toggle);
+            if (toggle.IsChecked == true)
+            {
+                toggle.BringIntoView();
+                session.Click(toggle);
+            }
             Assert.IsFalse(toggle.IsChecked.GetValueOrDefault());
         }
         session.Click(chatSettings.FindControl<Button>("CloseChatSettingsButton")!);
@@ -137,6 +141,7 @@ public sealed class ShellComposerScreenshotTests
         foreach (string name in new[] { "ChatAutomaticCompressionToggle", "ChatDotNetRunToggle", "ChatResponsesApiToggle" })
         {
             var toggle = chatSettings.FindControl<ToggleSwitch>(name)!;
+            toggle.BringIntoView();
             session.Click(toggle);
             Assert.IsTrue(toggle.IsChecked.GetValueOrDefault());
             Assert.IsTrue(toggle.IsPointerOver);

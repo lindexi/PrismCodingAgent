@@ -26,6 +26,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
         Chat = chat;
         Sessions = sessions;
         Runtime?.Controller.SetWorkTask(Id, DisplayName);
+        ApplyWorkTaskAgent(record.WorkTaskAgent);
         Chat.PropertyChanged += OnChatChanged;
         Lang.LanguageChanged += OnLanguageChanged;
     }
@@ -71,6 +72,9 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     /// <summary>获取任务当前状态文本。</summary>
     public string StatusText => IsWorking ? Lang.Current.WorkTask.Working : Lang.Current.WorkTask.Idle;
     internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
+
+    internal void ApplyWorkTaskAgent(WorkTaskAgent? workTaskAgent)
+        => Runtime?.Controller.WorkTaskAgent = workTaskAgent;
 
     internal void Detach()
     {
