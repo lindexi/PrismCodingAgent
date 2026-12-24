@@ -257,10 +257,12 @@ internal static class CodingPromptProvider
           ## C# version
 
           * **Don't** set C# newer than TFM default.
+          * C# 15 (NET 11+): collection expression arguments via `with(...)`; `union` types; `closed` hierarchies; extension indexers; labeled `break`/`continue`; non-virtual static interface members on older runtimes.
           * C# 14 (NET 10+): extension members; `field` accessor; implicit `Span<T>` conv; `?.=`; `nameof` with unbound generic; lambda param mods w/o types; partial ctors/events; user-defined compound assign.
 
           ## Build
 
+          * .NET 10+ supports file-based apps (also known as single-file projects). Run them directly with `dotnet run file.cs` without a `.csproj` file. Use single-file projects for all scripts whenever possible.
           * .NET 5+: `dotnet build`, `dotnet publish`.
           * .NET Framework: May use `MSBuild` directly or require Visual Studio
           * Look for custom targets/scripts: `Directory.Build.targets`, `build.cmd/.sh`, `Build.ps1`.
