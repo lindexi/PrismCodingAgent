@@ -16,21 +16,22 @@ public sealed class SettingsModelsByPurposeTests
     [TestMethod]
     public async Task WhenSavingOtherSettingsThenLoadedPurposeMappingsPersistAsync()
     {
-        var service = CreateService();
+        await using var app = await CreateApplicationAsync();
+        var service = app.Settings;
         var mappings = new Dictionary<string, PurposeModelConfiguration>
         {
             ["summary"] = new("test/model-a", ReasoningEffort.Low),
             ["custom-purpose"] = new("other/model-b"),
         };
-        await service.SaveAsync(Configuration(mappings), ShellSettings());
-        using var viewModel = new SettingsViewModel(service, static () => { });
+        await app.SaveSettingsAsync(Configuration(mappings), ShellSettings());
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
         viewModel.BypassProxyOnLocal = false;
         viewModel.Providers[0].ApiKey = "updated-key";
 
         await ((SimpleAsyncCommand)viewModel.SaveCommand).ExecuteAsync();
         Assert.IsFalse(viewModel.IsStatusError, viewModel.StatusMessage);
-        using var reloaded = new SettingsViewModel(service, static () => { });
+        using var reloaded = new SettingsViewModel(app, static () => { });
         await reloaded.LoadAsync();
         await ((SimpleAsyncCommand)reloaded.SaveCommand).ExecuteAsync();
         Assert.IsFalse(reloaded.IsStatusError, reloaded.StatusMessage);
@@ -42,9 +43,10 @@ public sealed class SettingsModelsByPurposeTests
     [TestMethod]
     public async Task WhenSavingEmptyPurposeMappingsThenEmptyDictionaryPersistsAsync()
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration(new Dictionary<string, PurposeModelConfiguration>()), ShellSettings());
-        using var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        var service = app.Settings;
+        await app.SaveSettingsAsync(Configuration(new Dictionary<string, PurposeModelConfiguration>()), ShellSettings());
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
 
         await ((SimpleAsyncCommand)viewModel.SaveCommand).ExecuteAsync();
@@ -56,9 +58,10 @@ public sealed class SettingsModelsByPurposeTests
     [TestMethod]
     public async Task WhenSavingLegacyConfigurationThenPurposeMappingsRemainNullAsync()
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration(null), ShellSettings());
-        using var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        var service = app.Settings;
+        await app.SaveSettingsAsync(Configuration(null), ShellSettings());
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
 
         await ((SimpleAsyncCommand)viewModel.SaveCommand).ExecuteAsync();
@@ -72,9 +75,10 @@ public sealed class SettingsModelsByPurposeTests
     [DataRow(null)]
     public async Task WhenReloadingConfigurationThenLatestPurposeMappingsReplacePreviousMappingsAsync(string? model)
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration(new Dictionary<string, PurposeModelConfiguration> { ["summary"] = new("test/old-model") }), ShellSettings());
-        using var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        var service = app.Settings;
+        await app.SaveSettingsAsync(Configuration(new Dictionary<string, PurposeModelConfiguration> { ["summary"] = new("test/old-model") }), ShellSettings());
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
         IReadOnlyDictionary<string, PurposeModelConfiguration>? mappings = model is null
             ? null
@@ -89,11 +93,11 @@ public sealed class SettingsModelsByPurposeTests
             (await service.LoadAsync()).ModelConfiguration?.ModelsByPurpose?.ToArray());
     }
 
-    private CodingChatSettingsService CreateService()
+    private Task<CodingAgentApplication> CreateApplicationAsync()
     {
         string root = Path.Join(Path.GetTempPath(), "PrismPurposeMappingTests", Guid.NewGuid().ToString("N"));
         TestContext.WriteLine(root);
-        return new CodingChatSettingsService(CodingChatRoomPaths.Create(root));
+        return WorkTaskTestHost.OpenAsync(CodingChatRoomPaths.Create(root));
     }
 
     private static PrismCodingAgentShellSettings ShellSettings() => new() { LanguageTag = Lang.Current.IetfLanguageTag };

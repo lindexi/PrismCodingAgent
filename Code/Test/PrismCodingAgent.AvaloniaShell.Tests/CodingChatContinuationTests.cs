@@ -161,15 +161,14 @@ public sealed class CodingChatContinuationTests
             },
         };
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
-        await using var agent = new CodingAgent();
-        var runner = new CodingAgentChatRunner(manager, agent);
         var store = new SessionStore();
-        var workspace = new CodingWorkspaceController(new CodingWorkTaskControllerTestFactory.ImmediateMainThreadDispatcher());
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store);
+        var task = host.WorkTasks.Single();
+        var workspace = task.RequireRuntime().WorkspaceController;
         string originalWorkspacePath = Directory.CreateTempSubdirectory().FullName;
         await workspace.ChangeWorkspaceAsync(originalWorkspacePath);
-        var controller = CodingWorkTaskControllerTestFactory.CreateApplication(manager, store, runner,
-            workspaceController: workspace, codingAgent: agent);
-        using var viewModel = new ChatViewModel(manager, controller, "test");
+        var controller = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task);
         var session = manager.SelectedSession;
         await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => controller.SendMessageAsync(
             [new TextContent("original user")], new CodingChatRunOptions { EnableAutomaticCompression = false, LanguageTag = "en" }));
@@ -237,11 +236,10 @@ public sealed class CodingChatContinuationTests
             ModelDefinition = new ModelDefinition { Provider = "fake", ModelId = "fake", ModelName = "Fake" },
         };
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
-        await using var agent = new CodingAgent();
-        var runner = new CodingAgentChatRunner(manager, agent);
-        var controller = CodingWorkTaskControllerTestFactory.CreateApplication(manager, new SessionStore(), runner,
-            workspaceController: null, codingAgent: agent);
-        using var viewModel = new ChatViewModel(manager, controller, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new SessionStore());
+        var task = host.WorkTasks.Single();
+        var controller = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task);
         using var callerCancellation = new CancellationTokenSource();
         var session = manager.SelectedSession;
         Task send = controller.SendMessageAsync([new TextContent("original user")],

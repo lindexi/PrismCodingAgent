@@ -14,9 +14,9 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public async Task PinningShouldMoveTaskToTopWithoutChangingSelection()
     {
-        var first = CreateTask("First");
-        var second = CreateTask("Second");
-        await using var shell = MainViewModel.CreateForTests(first, second);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second");
+        var first = shell.WorkTasks[0];
+        var second = shell.WorkTasks[1];
 
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
 
@@ -26,9 +26,9 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public async Task PinningAgainShouldKeepTaskAtTop()
     {
-        var first = CreateTask("First");
-        var second = CreateTask("Second");
-        await using var shell = MainViewModel.CreateForTests(first, second);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second");
+        var first = shell.WorkTasks[0];
+        var second = shell.WorkTasks[1];
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
 
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
@@ -39,10 +39,10 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public async Task LastMovedTaskShouldPrecedePreviouslyMovedTasks()
     {
-        var first = CreateTask("First");
-        var second = CreateTask("Second");
-        var third = CreateTask("Third");
-        await using var shell = MainViewModel.CreateForTests(first, second, third);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second", "Third");
+        var first = shell.WorkTasks[0];
+        var second = shell.WorkTasks[1];
+        var third = shell.WorkTasks[2];
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
 
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(third);
@@ -53,9 +53,9 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public async Task SearchChangesShouldPreserveTaskOrder()
     {
-        var first = CreateTask("First");
-        var second = CreateTask("Second");
-        await using var shell = MainViewModel.CreateForTests(first, second);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second");
+        var first = shell.WorkTasks[0];
+        var second = shell.WorkTasks[1];
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
         shell.WorkTaskSearchText = "No match";
 
@@ -67,9 +67,9 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public async Task PinningShouldChangePersistenceOrder()
     {
-        var first = CreateTask("First");
-        var second = CreateTask("Second");
-        await using var shell = MainViewModel.CreateForTests(first, second);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second");
+        var first = shell.WorkTasks[0];
+        var second = shell.WorkTasks[1];
 
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(second);
 
@@ -79,7 +79,7 @@ public sealed class WorkTaskPinningTests
     [TestMethod]
     public void LegacyPinStateShouldBeIgnoredAndNotSerialized()
     {
-        var record = JsonSerializer.Deserialize<WorkTaskRecord>("""{"DisplayName":"Legacy","IsPinned":true}""");
+        var record = JsonSerializer.Deserialize<WorkTaskInfo>("""{"DisplayName":"Legacy","IsPinned":true}""");
 
         using var document = JsonDocument.Parse(JsonSerializer.Serialize(record));
 
@@ -104,6 +104,7 @@ public sealed class WorkTaskPinningTests
         var paths = CreatePaths();
         await using var shell = await CreateShellAsync(paths);
         var original = shell.ActiveWorkTask;
+        File.Delete(paths.WorkTasksFile.FullName);
         Directory.CreateDirectory(paths.WorkTasksFile.FullName);
         int collectionChanges = 0;
         ((INotifyCollectionChanged)shell.WorkTasks).CollectionChanged += (_, _) => collectionChanges++;
@@ -145,7 +146,7 @@ public sealed class WorkTaskPinningTests
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.PinWorkTaskCommand).ExecuteAsync(other);
         var archived = shell.ArchivedWorkTasks.Single();
 
-        await ((SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
+        await ((SimpleAsyncCommand<WorkTaskInfo>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
 
         CollectionAssert.AreEqual(new[] { original.Id, other.Id }, shell.FilteredWorkTasks.Select(task => task.Id).ToArray());
     }
@@ -161,7 +162,7 @@ public sealed class WorkTaskPinningTests
         await ((SimpleAsyncCommand<WorkTaskItemViewModel>)shell.ArchiveWorkTaskCommand).ExecuteAsync(original);
         var archived = shell.ArchivedWorkTasks.Single();
 
-        await ((SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
+        await ((SimpleAsyncCommand<WorkTaskInfo>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
         var saved = await new WorkTaskStore(paths).LoadAsync();
 
         CollectionAssert.AreEqual(new[] { original.Id, other.Id }, saved.Select(task => task.Id).ToArray());
@@ -183,31 +184,32 @@ public sealed class WorkTaskPinningTests
     }
 
     [TestMethod]
-    public async Task ClosingShouldWaitForTaskRestorationToFinish()
+    [DataRow(true)]
+    [DataRow(false)]
+    public async Task ClosingShouldWaitForTaskRestorationToFinish(bool useView)
     {
         var paths = CreatePaths();
         var dispatcher = new Dispatcher();
         var store = new WorkTaskStore(paths);
-        var active = new WorkTaskRecord(Guid.NewGuid(), "Active", null, null, null);
-        var archived = new WorkTaskRecord(Guid.NewGuid(), "Archived", null, null, null, IsArchived: true);
+        var active = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Active" };
+        var archived = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Archived", IsArchived = true };
         await store.SaveAsync([active, archived]);
-        var manager = new WorkTaskManager([active, archived], store);
-        var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
-        var restoredRuntime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
-        var ready = new TaskCompletionSource<CodingWorkTaskRuntime>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
-        var task = MainViewModel.CreateRuntimeTask(runtime, active, abilities);
-        await using var shell = MainViewModel.Create([task], manager, runtime.SettingsService, () => ready.Task, abilities, paths);
-
-        Task restore = ((SimpleAsyncCommand<ArchivedWorkTaskItemViewModel>)shell.RestoreWorkTaskCommand)
-            .ExecuteAsync(shell.ArchivedWorkTasks.Single());
-        Task close = shell.DisposeAsync().AsTask();
+        await using var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
+        await using var shell = useView ? MainViewModel.Create(application, new AbilityCatalog(paths.AbilitiesDirectory)) : null;
+        Guid? restoredSessionId = null;
+        application.CollectionChanged += (_, _) => restoredSessionId = application.Find(archived.Id)?.State?.SessionId;
+        dispatcher.Pause = true;
+        Task restore = shell is null ? application.WorkTasks[1].RestoreAsync()
+            : ((SimpleAsyncCommand<WorkTaskInfo>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
+        await dispatcher.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Task close = (shell is null ? application.DisposeAsync() : shell.DisposeAsync()).AsTask();
         bool closedBeforeRuntimeReady = close.IsCompleted;
-        ready.SetResult(restoredRuntime);
+        dispatcher.Ready.SetResult();
         await Task.WhenAll(restore, close);
 
         var records = await store.LoadAsync();
-        var expected = archived with { IsArchived = false, LastSessionId = restoredRuntime.Controller.SelectedSessionId };
+        Assert.IsNotNull(restoredSessionId);
+        var expected = archived with { IsArchived = false, LastSessionId = restoredSessionId };
         Assert.AreEqual((false, expected), (closedBeforeRuntimeReady, records[0]));
     }
 
@@ -217,10 +219,10 @@ public sealed class WorkTaskPinningTests
         await using var shell = await CreateShellAsync();
         var original = shell.ActiveWorkTask;
 
-        var created = await shell.CreateWorkTaskAsync("  New task  ");
+        var created = await shell.Application.CreateWorkTaskAsync("  New task  ");
 
         Assert.AreEqual((original, created, "New task"),
-            (shell.ActiveWorkTask, shell.FindActiveWorkTask(created.Id), shell.WorkTaskRecords[0].DisplayName));
+            (shell.ActiveWorkTask, shell.FindActiveWorkTask(created.Id)?.WorkTask, shell.Application.WorkTasks[0].Info.DisplayName));
     }
 
     [TestMethod]
@@ -228,30 +230,29 @@ public sealed class WorkTaskPinningTests
     {
         await using var shell = await CreateShellAsync();
         var original = shell.ActiveWorkTask;
-        var task = await shell.CreateWorkTaskAsync();
-        await shell.ArchiveWorkTaskAsync(task.Id);
+        var task = await shell.Application.CreateWorkTaskAsync();
+        await task.ArchiveAsync();
 
-        var restored = await shell.RestoreWorkTaskAsync(task.Id);
+        await task.RestoreAsync();
+        var restored = shell.Application.WorkTasks[0];
+        Assert.AreSame(task, restored);
 
         Assert.AreEqual((original, task.Id, restored, true),
-            (shell.ActiveWorkTask, restored.Id, shell.FindActiveWorkTask(task.Id), shell.IsArchiveEmpty));
+            (shell.ActiveWorkTask, restored.Id, shell.FindActiveWorkTask(task.Id)?.WorkTask, shell.IsArchiveEmpty));
     }
 
     [TestMethod]
     public async Task ArchivingLastTaskByIdShouldPropagateFailureWithoutChangingViews()
     {
-        await using var shell = new MainViewModel();
+        await using var shell = await CreateShellAsync();
         var original = shell.ActiveWorkTask;
-        var records = shell.WorkTaskRecords;
+        var records = shell.Application.WorkTasks;
 
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => shell.ArchiveWorkTaskAsync(original.Id));
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(original.WorkTask.ArchiveAsync);
 
         Assert.AreEqual((original, original, records, true, (string?)null),
-            (shell.ActiveWorkTask, shell.WorkTasks.Single(), shell.WorkTaskRecords, shell.IsArchiveEmpty, shell.ErrorMessage));
+            (shell.ActiveWorkTask, shell.WorkTasks.Single(), shell.Application.WorkTasks, shell.IsArchiveEmpty, shell.ErrorMessage));
     }
-
-    private static WorkTaskItemViewModel CreateTask(string name)
-        => new(new WorkTaskRecord(Guid.NewGuid(), name, null, null, null), new ChatViewModel(), new SessionListViewModel());
 
     private static CodingChatRoomPaths CreatePaths()
     {
@@ -263,18 +264,25 @@ public sealed class WorkTaskPinningTests
     private static async Task<MainViewModel> CreateShellAsync(CodingChatRoomPaths? paths = null)
     {
         paths ??= CreatePaths();
-        var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher());
-        var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
-        var record = new WorkTaskRecord(Guid.NewGuid(), "First", null, null, null);
-        var task = MainViewModel.CreateRuntimeTask(runtime, record, abilities);
-        var manager = new WorkTaskManager([record], new WorkTaskStore(paths));
-        return MainViewModel.Create([task], manager, runtime.SettingsService,
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher()), abilities, paths);
+        var application = await CodingAgentApplication.OpenAsync(paths, new Dispatcher());
+        return MainViewModel.Create(application, new AbilityCatalog(paths.AbilitiesDirectory));
     }
 
     private sealed class Dispatcher : IMainThreadDispatcher
     {
-        public Task InvokeAsync(Func<Task> action) => action();
+        internal bool Pause { get; set; }
+        internal TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        internal TaskCompletionSource Ready { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task InvokeAsync(Func<Task> action)
+        {
+            if (Pause)
+            {
+                Entered.TrySetResult();
+                await Ready.Task.WaitAsync(TimeSpan.FromSeconds(5));
+            }
+            await action();
+        }
         public Task<T> InvokeAsync<T>(Func<Task<T>> action) => action();
         public bool CheckAccess() => true;
     }

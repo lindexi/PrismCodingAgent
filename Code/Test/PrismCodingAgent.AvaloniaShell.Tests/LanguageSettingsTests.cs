@@ -26,7 +26,8 @@ public sealed class LanguageSettingsTests
         try
         {
             var paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
-            using var vm = new SettingsViewModel(new CodingChatSettingsService(paths), () => { });
+            await using var app = await WorkTaskTestHost.OpenAsync(paths);
+            using var vm = new SettingsViewModel(app, () => { });
             vm.LanguageTag = language;
             await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
             using var saved = System.Text.Json.JsonDocument.Parse(await File.ReadAllTextAsync(paths.ShellSettingsFile.FullName));
@@ -34,7 +35,7 @@ public sealed class LanguageSettingsTests
             Assert.AreEqual(language, Lang.Current.IetfLanguageTag);
             var startupSettings = await new CodingChatSettingsService(paths).LoadInitialShellSettingsAsync();
             Assert.AreEqual(language, startupSettings.LanguageTag);
-            using var restored = new SettingsViewModel(new CodingChatSettingsService(paths), () => { });
+            using var restored = new SettingsViewModel(app, () => { });
             await restored.LoadAsync();
             Assert.AreEqual(language, restored.LanguageTag);
         }
@@ -62,8 +63,9 @@ public sealed class LanguageSettingsTests
             paths.EnsureDirectories();
             await File.WriteAllTextAsync(paths.ShellSettingsFile.FullName,
                 System.Text.Json.JsonSerializer.Serialize(new { LanguageTag = language }));
-            var service = new CodingChatSettingsService(paths);
-            using var vm = new SettingsViewModel(service, () => { });
+            await using var app = await WorkTaskTestHost.OpenAsync(paths);
+            var service = app.Settings;
+            using var vm = new SettingsViewModel(app, () => { });
 
             await vm.LoadAsync();
             var startupSettings = await service.LoadInitialShellSettingsAsync();

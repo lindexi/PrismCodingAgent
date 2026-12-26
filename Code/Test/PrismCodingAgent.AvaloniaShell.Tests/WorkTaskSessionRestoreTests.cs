@@ -59,7 +59,7 @@ public sealed class WorkTaskSessionRestoreTests
     {
         Guid id = await PrepareInactiveTaskAsync();
         await using var shell = await ShellStartup.InitializeAsync(_paths, _dispatcher);
-        var tools = new ShellMcpTools(shell, _dispatcher, null);
+        var tools = new ShellMcpTools(shell.Application!, null);
         var result = await tools.GetWorkTaskMessagesAsync(shell.WorkTasks[1].Id, CancellationToken.None);
         Assert.AreEqual((id, shell.WorkTasks[0]), (result.SessionId, shell.ActiveWorkTask));
     }
@@ -69,7 +69,7 @@ public sealed class WorkTaskSessionRestoreTests
         await using var shell = await ShellStartup.InitializeAsync(_paths, _dispatcher);
         var task = shell.ActiveWorkTask;
         await SaveMessageAsync(task);
-        await shell.CreateWorkTaskAsync();
+        await shell.Application.CreateWorkTaskAsync();
         return task.Chat.CurrentSessionId;
     }
 

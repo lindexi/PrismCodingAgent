@@ -46,7 +46,7 @@ public sealed class ShellWorkTaskScreenshotTests
             .Single(button => button.Name == "OpenChatSettingsButton"));
         const string firstLine = "请先概括本次改动的目的，再按影响程度列出问题。";
         const string secondLine = "每个问题请标注文件名和行号，说明影响并给出具体的修改建议。";
-        var workTaskAgent = new WorkTaskAgent
+        var workTaskAgent = new WorkTaskAgentInfo
         {
             Name = "代码审查助手",
             Description = "检查代码改动，关注可读性与可维护性",
@@ -71,8 +71,8 @@ public sealed class ShellWorkTaskScreenshotTests
 
         var task = session.Model.ActiveWorkTask;
         task.EditedWorkTaskAgent.SystemPrompt = "Unsaved draft";
-        Assert.AreEqual(workTaskAgent, session.Model.WorkTaskRecords.Single().WorkTaskAgent);
-        Assert.AreEqual(workTaskAgent, task.Runtime?.Controller.WorkTaskAgent);
+        Assert.AreEqual(workTaskAgent, session.Model.Application.WorkTasks.Single().Info.WorkTaskAgent);
+        Assert.AreSame(task.WorkTask, task.Runtime?.Controller.WorkTask);
     }
 
     [TestMethod]

@@ -27,14 +27,14 @@ public sealed class TaskTitleVisualTests
     }
 
     [TestMethod]
-    public void ChangingActiveTaskDisplayNameShouldUpdateWindowTitle()
+    public async Task ChangingActiveTaskDisplayNameShouldUpdateWindowTitle()
     {
-        var model = new MainViewModel();
+        await using var model = await WorkTaskTestHost.CreateShellAsync("First");
         var window = new CodingShell.MainWindow { DataContext = model };
         try
         {
             window.Show();
-            model.ActiveWorkTask.DisplayName = "Renamed task";
+            await model.ActiveWorkTask.WorkTask.RenameAsync("Renamed task");
             StringAssert.Contains(window.Title, "Renamed task");
         }
         finally { window.Close(); }
@@ -43,8 +43,8 @@ public sealed class TaskTitleVisualTests
     [TestMethod]
     public void SwitchingTaskShouldUpdateWindowTitle()
     {
-        var first = new WorkTaskItemViewModel(new(Guid.NewGuid(), "First task", null, null, null), new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other task", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var first = new WorkTaskItemViewModel(new() { Id = Guid.NewGuid(), DisplayName = "First task" }, new ChatViewModel(), new SessionListViewModel());
+        var other = new WorkTaskItemViewModel(new() { Id = Guid.NewGuid(), DisplayName = "Other task" }, new ChatViewModel(), new SessionListViewModel());
         var model = MainViewModel.CreateForTests(first, other);
         var window = new CodingShell.MainWindow { DataContext = model };
         try

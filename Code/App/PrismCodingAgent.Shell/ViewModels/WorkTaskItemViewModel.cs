@@ -11,52 +11,40 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 /// </summary>
 public sealed class WorkTaskItemViewModel : ViewModelBase
 {
-    private Guid? _pendingSessionId;
-    private string _displayName;
+    private readonly CodingAgentWorkTask? _workTask;
+    private readonly string _displayName;
+    internal CodingAgentWorkTask WorkTask => _workTask ?? throw new InvalidOperationException("Design-time task has no runtime.");
     private bool _isActive;
     private bool _isEditing;
     private string _editedDisplayName = string.Empty;
 
-    internal WorkTaskItemViewModel(WorkTaskRecord record, ChatViewModel chat, SessionListViewModel sessions)
+    internal WorkTaskItemViewModel(WorkTaskInfo record, ChatViewModel chat, SessionListViewModel sessions)
     {
         Id = record.Id;
         _displayName = record.DisplayName;
-        EditedWorkTaskAgent = record.WorkTaskAgent is null ? new WorkTaskAgent() : record.WorkTaskAgent with { };
-        _pendingSessionId = record.LastSessionId;
+        EditedWorkTaskAgent = record.WorkTaskAgent is null ? new WorkTaskAgentInfo() : record.WorkTaskAgent with { };
         Chat = chat;
         Sessions = sessions;
-        Runtime?.Controller.SetWorkTask(Id, DisplayName);
-        ApplyWorkTaskAgent(record.WorkTaskAgent);
         Chat.PropertyChanged += OnChatChanged;
         Lang.LanguageChanged += OnLanguageChanged;
     }
 
-    internal Guid LastSessionId => _pendingSessionId ?? Chat.CurrentSessionId;
-
-    internal Task RestorePendingSessionAsync()
+    internal WorkTaskItemViewModel(CodingAgentWorkTask task, Abilities.AbilityCatalog? abilities)
+        : this(task.Info, new ChatViewModel(task, abilities), new SessionListViewModel(task.RequireRuntime().Controller))
     {
-        if (_pendingSessionId is not Guid id || Runtime is null) return Task.CompletedTask;
-
-        _pendingSessionId = null;
-        return Runtime.Controller.ResumeSessionAsync(id);
+        _workTask = task;
     }
+
+    internal void RefreshName() => OnPropertyChanged(nameof(DisplayName));
+
+    internal Task RestorePendingSessionAsync() => Runtime?.RestorePendingSessionAsync() ?? Task.CompletedTask;
 
     /// <summary>获取任务标识。</summary>
     public Guid Id { get; }
     /// <summary>获取独立于会话标题的任务名称。</summary>
-    public string DisplayName
-    {
-        get => _displayName;
-        internal set
-        {
-            if (!string.IsNullOrWhiteSpace(value) && SetField(ref _displayName, value.Trim()))
-            {
-                Runtime?.Controller.SetWorkTask(Id, _displayName);
-            }
-        }
-    }
+    public string DisplayName => _workTask?.Info.DisplayName ?? _displayName;
     /// <summary>获取待保存的智能体配置。</summary>
-    public WorkTaskAgent EditedWorkTaskAgent { get; }
+    public WorkTaskAgentInfo EditedWorkTaskAgent { get; }
     /// <summary>获取任务聊天上下文。</summary>
     public ChatViewModel Chat { get; }
     /// <summary>获取任务历史导航上下文。</summary>
@@ -72,9 +60,6 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     /// <summary>获取任务当前状态文本。</summary>
     public string StatusText => IsWorking ? Lang.Current.WorkTask.Working : Lang.Current.WorkTask.Idle;
     internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
-
-    internal void ApplyWorkTaskAgent(WorkTaskAgent? workTaskAgent)
-        => Runtime?.Controller.WorkTaskAgent = workTaskAgent;
 
     internal void Detach()
     {

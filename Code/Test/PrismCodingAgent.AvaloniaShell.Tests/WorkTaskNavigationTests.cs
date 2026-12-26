@@ -6,6 +6,26 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class WorkTaskNavigationTests
 {
     [TestMethod]
+    public async Task RestoredTaskShouldRejectOperationsFromThePreviousChat()
+    {
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First", "Second");
+        var task = shell.ActiveWorkTask.WorkTask;
+        var previous = shell.ChatViewModel;
+        previous.InputText = "old draft";
+        await task.ArchiveAsync();
+        await task.RestoreAsync();
+
+        var restored = shell.WorkTasks.Single(view => view.Id == task.Id);
+        Assert.AreSame(task, restored.WorkTask);
+        Assert.AreNotSame(previous, restored.Chat);
+        Assert.IsFalse(previous.SendCommand.CanExecute(null));
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => previous.SendMessageAsync([]));
+        previous.SelectedReasoningEffort = previous.AvailableReasoningEfforts.Last();
+        Assert.IsNull(restored.Chat.RunOptions.ReasoningEffort);
+        Assert.AreEqual(string.Empty, restored.Chat.InputText);
+    }
+
+    [TestMethod]
     public void OpeningArchiveShouldShowArchiveInsteadOfChat()
     {
         var shell = new MainViewModel();
@@ -40,7 +60,7 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public async Task ConfirmingTaskNameShouldSaveTrimmedName()
     {
-        var shell = new MainViewModel();
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First");
         var task = shell.ActiveWorkTask;
         shell.RenameWorkTaskCommand.Execute(task);
         task.EditedDisplayName = "  New task  ";
@@ -68,7 +88,7 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public async Task ConfirmingTaskNameShouldCloseEditor()
     {
-        var shell = new MainViewModel();
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First");
         var task = shell.ActiveWorkTask;
         shell.RenameWorkTaskCommand.Execute(task);
 
@@ -87,12 +107,15 @@ public sealed class WorkTaskNavigationTests
         Assert.IsTrue(shell.ActiveWorkTask.IsEditing);
     }
 
+    private static WorkTaskItemViewModel CreateTask(string name) =>
+        new(new() { Id = Guid.NewGuid(), DisplayName = name }, new ChatViewModel(), new SessionListViewModel());
+
     [TestMethod]
     public async Task SavingAnotherTaskShouldNotCommitTheOriginalAgentDraft()
     {
-        var original = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Original", null, null, null), new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
-        var shell = MainViewModel.CreateForTests(original, other);
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("Original", "Other");
+        var original = shell.WorkTasks[0];
+        var other = shell.WorkTasks[1];
         var save = (SimpleAsyncCommand<WorkTaskItemViewModel>)shell.SaveWorkTaskAgentCommand;
         original.EditedWorkTaskAgent.Name = "Saved";
         await save.ExecuteAsync(original);
@@ -102,14 +125,14 @@ public sealed class WorkTaskNavigationTests
         shell.ActiveWorkTask.EditedWorkTaskAgent.Name = "Another agent";
         await save.ExecuteAsync(other);
 
-        Assert.AreEqual("Saved", shell.WorkTaskRecords.Single(task => task.Id == original.Id).WorkTaskAgent?.Name);
+        Assert.AreEqual("Saved", shell.Application.Find(original.Id)?.Info.WorkTaskAgent?.Name);
     }
 
     [TestMethod]
     public void SwitchingTasksShouldPreserveTheOriginalDraft()
     {
-        var original = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Original", null, null, null), new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var original = CreateTask("Original");
+        var other = CreateTask("Other");
         var shell = MainViewModel.CreateForTests(original, other);
         original.Chat.InputText = "original draft";
 
@@ -133,7 +156,7 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public async Task RenamingTaskShouldNotRenameItsSession()
     {
-        var shell = new MainViewModel();
+        await using var shell = await WorkTaskTestHost.CreateShellAsync("First");
         var task = shell.ActiveWorkTask;
         string title = task.Chat.CurrentSessionTitle;
         shell.RenameWorkTaskCommand.Execute(task);
@@ -147,8 +170,8 @@ public sealed class WorkTaskNavigationTests
     [TestMethod]
     public void SwitchingTasksShouldProjectTheSelectedChatInstance()
     {
-        var first = new WorkTaskItemViewModel(new(Guid.NewGuid(), "First", null, null, null), new ChatViewModel(), new SessionListViewModel());
-        var other = new WorkTaskItemViewModel(new(Guid.NewGuid(), "Other", null, null, null), new ChatViewModel(), new SessionListViewModel());
+        var first = CreateTask("First");
+        var other = CreateTask("Other");
         var shell = MainViewModel.CreateForTests(first, other);
 
         shell.ActivateWorkTaskCommand.Execute(other);

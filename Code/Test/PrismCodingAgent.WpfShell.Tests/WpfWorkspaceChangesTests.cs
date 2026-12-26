@@ -180,7 +180,7 @@ public sealed class WpfWorkspaceChangesTests
         // The real runtime is internal; keep the access in the test rather than exposing it in production.
         object? runtime = typeof(WorkTaskItemViewModel).GetProperty("Runtime", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(task);
         Assert.IsNotNull(runtime);
-        var agent = runtime.GetType().GetProperty("CodingAgent")?.GetValue(runtime);
+        var agent = runtime.GetType().GetProperty("CodingAgent", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(runtime);
         var recorder = agent?.GetType().GetProperty("FileChangeRecorder")?.GetValue(agent) as WorkspaceFileChangeRecorder;
         Assert.IsNotNull(recorder);
         return recorder;

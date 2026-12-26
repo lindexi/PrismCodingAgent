@@ -38,9 +38,11 @@ public sealed class CodingWorkTaskControllerTests
         restored.WorkspacePath = Path.GetTempPath();
         var store = new TestSessionStore(source) { SnapshotSession = restored };
         var workspace = new CodingWorkspaceController(new TestMainThreadDispatcher());
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, store, workspaceController: workspace);
-        Guid workTaskId = Guid.NewGuid();
-        application.SetWorkTask(workTaskId, "current-task");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store, workspace: workspace);
+        var task = host.WorkTasks.Single();
+        var application = task.RequireRuntime().Controller;
+        Guid workTaskId = task.Id;
+        Assert.AreSame(workspace, task.RequireRuntime().WorkspaceController);
         var message = source.ChatMessages[0];
         await application.CreateSessionFromSnapshotAsync(source, message);
 
@@ -584,8 +586,10 @@ public sealed class CodingWorkTaskControllerTests
         var manager = CreateManager();
         var store = new TestSessionStore();
         var runner = new ControlledCompressionRunner("empty");
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store, runner);
-        using var viewModel = new ChatViewModel(manager, controller, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store, runner);
+        var task = host.WorkTasks.Single();
+        var controller = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task);
         Task<bool> operation = controller.CompressConversationAsync();
         await runner.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         try
@@ -611,8 +615,8 @@ public sealed class CodingWorkTaskControllerTests
     {
         var manager = CreateManager();
         var store = new TestSessionStore();
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store);
-        using var viewModel = new ChatViewModel(manager, controller, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         await viewModel.AddSystemNoticeAsync(manager.SelectedSession, "Notice");
 
@@ -626,8 +630,10 @@ public sealed class CodingWorkTaskControllerTests
         var manager = CreateManager();
         var store = new TestSessionStore();
         var runner = new ControlledCompressionRunner("empty");
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store, runner);
-        using var viewModel = new ChatViewModel(manager, controller, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store, runner);
+        var task = host.WorkTasks.Single();
+        var controller = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task);
         Task<bool> operation = controller.CompressConversationAsync();
         await runner.Started.Task.WaitAsync(TimeSpan.FromSeconds(5));
         try

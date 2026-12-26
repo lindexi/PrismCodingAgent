@@ -195,12 +195,16 @@ public sealed class ResponsesWorkflowLiveTests
 
     private sealed class Scenario : IAsyncDisposable
     {
-        private Scenario(CodingWorkTaskRuntime runtime, RequestRecorder recorder, string directory)
+        private readonly CodingAgentApplication _application;
+
+        private Scenario(CodingAgentApplication application, RequestRecorder recorder, string directory)
         {
-            Runtime = runtime;
+            _application = application;
+            var task = application.WorkTasks.Single();
+            Runtime = task.RequireRuntime();
             Recorder = recorder;
             DirectoryPath = directory;
-            Chat = new ChatViewModel(runtime) { IsResponsesApiEnabled = true, RunOptions = { EnableAutomaticCompression = false } };
+            Chat = new ChatViewModel(task) { IsResponsesApiEnabled = true, RunOptions = { EnableAutomaticCompression = false } };
         }
         public CodingWorkTaskRuntime Runtime { get; }
         public ChatViewModel Chat { get; }
@@ -226,13 +230,15 @@ public sealed class ResponsesWorkflowLiveTests
                     }],
                 }],
             };
-            var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateDispatcher());
+            var application = await CodingAgentApplication.OpenAsync(paths, new ImmediateDispatcher());
+            var runtime = application.WorkTasks.Single().RequireRuntime();
             var recorder = new RequestRecorder();
             runtime.EndpointManager.HttpClient?.Dispose();
             runtime.EndpointManager.HttpClient = new HttpClient(recorder) { Timeout = TimeSpan.FromMinutes(3) };
             runtime.ApplyModelConfiguration(configuration);
             await runtime.Controller.InitializeAsync();
-            return new Scenario(runtime, recorder, directory);
+            await runtime.RestorePendingSessionAsync();
+            return new Scenario(application, recorder, directory);
         }
         public async Task SendAsync(string text)
         {
@@ -248,8 +254,7 @@ public sealed class ResponsesWorkflowLiveTests
             await File.WriteAllTextAsync(Path.Combine(DirectoryPath, $"requests-{Guid.NewGuid():N}.json"),
                 JsonSerializer.Serialize(new { Recorder.Paths, Recorder.Requests }, new JsonSerializerOptions { WriteIndented = true }));
             Chat.Dispose();
-            await Runtime.DisposeAsync();
-            Runtime.EndpointManager.HttpClient?.Dispose();
+            await _application.DisposeAsync();
         }
     }
 

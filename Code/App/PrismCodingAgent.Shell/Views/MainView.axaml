@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:localizations="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
+             xmlns:tasks="clr-namespace:AgentLib.Coding.Applications.WorkTasks;assembly=AgentLib.Coding"
              xmlns:views="using:PrismCodingAgent.CodingShell.Views"
              xmlns:vm="clr-namespace:PrismCodingAgent.CodingShell.ViewModels"
              x:Class="PrismCodingAgent.CodingShell.Views.MainView" x:DataType="vm:MainViewModel">
@@ -149,7 +150,7 @@
                                 Margin="10,0,10,6" FontSize="12" FontWeight="SemiBold" Foreground="#718198" />
                             <ItemsControl ItemsSource="{Binding FilteredArchivedWorkTasks}">
                                 <ItemsControl.ItemTemplate>
-                                    <DataTemplate x:DataType="vm:ArchivedWorkTaskItemViewModel">
+                                    <DataTemplate x:DataType="tasks:WorkTaskInfo">
                                         <Border Classes="TaskTile" Margin="4,0,4,2">
                                             <Grid ColumnDefinitions="*,36">
                                                 <Button Classes="TaskSelect" HorizontalAlignment="Stretch"

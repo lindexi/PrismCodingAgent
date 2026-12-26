@@ -93,8 +93,8 @@ public sealed class GitHubSettingsTests
     public async Task WhenSavingTokenThenNewViewModelLoadsUpdatedValue(string input, string? expected)
     {
         string root = Path.Join(Path.GetTempPath(), "PrismGitHubTests", Guid.NewGuid().ToString("N"));
-        var service = new CodingChatSettingsService(CodingChatRoomPaths.Create(root));
-        var settings = new SettingsViewModel(service, static () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync(CodingChatRoomPaths.Create(root));
+        var settings = new SettingsViewModel(app, static () => { });
         await settings.LoadAsync();
         settings.LanguageTag = Lang.Current.IetfLanguageTag;
         settings.GitHubToken = "old-token";
@@ -102,7 +102,7 @@ public sealed class GitHubSettingsTests
 
         settings.GitHubToken = input;
         await ((SimpleAsyncCommand)settings.SaveCommand).ExecuteAsync();
-        var reloaded = new SettingsViewModel(service, static () => { });
+        var reloaded = new SettingsViewModel(app, static () => { });
         await reloaded.LoadAsync();
 
         Assert.AreEqual(expected, reloaded.GitHubToken);

@@ -10,6 +10,7 @@ namespace PrismCodingAgent.CodingShell;
 /// <summary>承载真实运行时，并在用户确认后异步停止及释放所有任务。</summary>
 public partial class MainWindow : Window
 {
+    internal ShellMcpHost? McpHost { get; set; }
     private bool _isCleaningUp;
     private bool _allowClose;
     private bool _shutdownRequested;
@@ -75,6 +76,7 @@ public partial class MainWindow : Window
         ExitProgress.Visibility = Visibility.Visible;
         try
         {
+            if (McpHost is not null) await McpHost.StopAsync();
             if (DataContext is MainViewModel model) await model.DisposeAsync();
             _allowClose = true;
             Close();

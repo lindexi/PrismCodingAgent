@@ -12,9 +12,7 @@ public sealed class LanguageModelOptionViewModel
     {
         ArgumentNullException.ThrowIfNull(model);
         Model = model;
-        string provider = model.ModelDefinition.Provider;
-        string modelName = model.ModelDefinition.ModelName;
-        DisplayName = string.IsNullOrWhiteSpace(provider) ? modelName : $"{provider}/{modelName}";
+        DisplayName = Services.WorkTasks.CodingWorkTaskRuntime.GetModelName(model);
     }
 
     /// <summary>

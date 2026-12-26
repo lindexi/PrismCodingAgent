@@ -12,6 +12,7 @@ using System.Windows.Input;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Integrations.WindowsSandbox;
+using PrismCodingAgent.CodingShell.Services.Applications;
 using PrismCodingAgent.CodingShell.Services.Settings;
 
 namespace PrismCodingAgent.CodingShell.ViewModels;
@@ -34,7 +35,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     /// <summary>获取当前 MCP IPC 服务名。</summary>
     public string? McpIpcServiceName { get; internal set; }
 
-    private readonly CodingChatSettingsService? _settingsService;
+    private readonly CodingAgentApplication? _application;
     private readonly IWindowsSandboxConnectionTester? _windowsSandboxConnectionTester;
     private readonly Action? _backAction;
     private readonly SimpleAsyncCommand _saveCommand;
@@ -86,22 +87,22 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         Providers.Add(CreateEmptyProvider());
     }
 
-    internal SettingsViewModel(CodingChatSettingsService settingsService, Action backAction)
-        : this(settingsService, new WindowsSandboxConnectionTester(), backAction)
+    internal SettingsViewModel(CodingAgentApplication application, Action backAction)
+        : this(application, new WindowsSandboxConnectionTester(), backAction)
     {
     }
 
     internal SettingsViewModel
     (
-        CodingChatSettingsService settingsService,
+        CodingAgentApplication application,
         IWindowsSandboxConnectionTester windowsSandboxConnectionTester,
         Action backAction
     )
     {
-        ArgumentNullException.ThrowIfNull(settingsService);
+        ArgumentNullException.ThrowIfNull(application);
         ArgumentNullException.ThrowIfNull(windowsSandboxConnectionTester);
         ArgumentNullException.ThrowIfNull(backAction);
-        _settingsService = settingsService;
+        _application = application;
         _windowsSandboxConnectionTester = windowsSandboxConnectionTester;
         _backAction = backAction;
         _saveCommand = new SimpleAsyncCommand(SaveAsync, exceptionHandler: HandleCommandException);
@@ -116,8 +117,6 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     }
 
     public ObservableCollection<ProviderSettingsViewModel> Providers { get; } = [];
-
-    internal event EventHandler<CodingChatSettingsSavedEventArgs>? SettingsSaved;
 
     public string? PrimaryModel
     {
@@ -282,7 +281,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
 
     internal async Task LoadAsync()
     {
-        if (_settingsService is null)
+        if (_application is null)
         {
             return;
         }
@@ -290,7 +289,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         IsBusy = true;
         try
         {
-            CodingChatSettingsSnapshot snapshot = await _settingsService.LoadAsync().ConfigureAwait(true);
+            CodingChatSettingsSnapshot snapshot = await _application.Settings.LoadAsync().ConfigureAwait(true);
             Load(snapshot);
         }
         finally
@@ -397,7 +396,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
 
     private async Task SaveAsync()
     {
-        if (_settingsService is null)
+        if (_application is null)
         {
             return;
         }
@@ -437,20 +436,9 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
                     : CopilotInstructionsPath.Trim(),
             };
 
-            var validationManager = new AgentLib.Core.AgentApiEndpointManager();
-            try
-            {
-                validationManager.LoadConfiguration(modelConfiguration);
-            }
-            finally
-            {
-                validationManager.HttpClient?.Dispose();
-            }
-            await _settingsService.SaveAsync(modelConfiguration, shellSettings).ConfigureAwait(true);
+            await _application.SaveSettingsAsync(modelConfiguration, shellSettings);
             SetField(ref _deepSeekApiKey, shellSettings.DeepSeekApiKey, nameof(DeepSeekApiKey));
             Lang.SwitchLanguage(LanguageTag);
-            var settings = new CodingChatSettingsSnapshot(modelConfiguration, shellSettings, null);
-            SettingsSaved?.Invoke(this, new CodingChatSettingsSavedEventArgs(settings));
             SetStatus(Lang.Current.Settings.Saved, isError: false);
         }
         catch (ArgumentException exception)

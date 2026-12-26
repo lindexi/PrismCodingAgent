@@ -24,16 +24,10 @@ public sealed class DeepSeekRuntimeUpdateTests
         using var firstHttp = new HttpClient(new OfflineHandler());
         using var secondHttp = new HttpClient(new OfflineHandler());
         var dispatcher = new Dispatcher();
-        var first = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
-        var second = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
-        var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
-        var firstRecord = new WorkTaskRecord(Guid.NewGuid(), "First", null, null, null);
-        var secondRecord = new WorkTaskRecord(Guid.NewGuid(), "Second", null, null, null);
-        var firstTask = MainViewModel.CreateRuntimeTask(first, firstRecord, abilities);
-        var secondTask = MainViewModel.CreateRuntimeTask(second, secondRecord, abilities);
-        var manager = new WorkTaskManager([firstRecord, secondRecord], new WorkTaskStore(paths));
-        await using var main = MainViewModel.Create([firstTask, secondTask], manager, first.SettingsService,
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher), abilities, paths);
+        var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
+        var first = application.WorkTasks.Single().RequireRuntime();
+        var second = (await application.CreateWorkTaskAsync("Second")).RequireRuntime();
+        await using var main = MainViewModel.Create(application, new AbilityCatalog(paths.AbilitiesDirectory));
         await main.InitializeSettingsAsync();
         var settings = main.SettingsViewModel ?? throw new InvalidOperationException();
         AIFunction[] RegisterFunctions() => [Search(first.SettingsService, firstHttp), Search(second.SettingsService, secondHttp)];

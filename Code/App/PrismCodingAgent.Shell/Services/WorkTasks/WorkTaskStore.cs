@@ -5,22 +5,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.AI;
+using AgentLib.Coding.Applications.WorkTasks;
 using PrismCodingAgent.CodingShell.Infrastructure;
 
 namespace PrismCodingAgent.CodingShell.Services.WorkTasks;
-
-internal sealed record WorkTaskRecord
-(
-    Guid Id,
-    string DisplayName,
-    string? WorkspacePath,
-    string? ModelReference,
-    ReasoningEffort? ReasoningEffort,
-    bool IsArchived = false,
-    Guid? LastSessionId = null,
-    WorkTaskAgent? WorkTaskAgent = null
-);
 
 internal sealed record WorkTaskRecoveryInfo
 (
@@ -47,7 +35,7 @@ internal sealed class WorkTaskStore
         _paths = paths;
     }
 
-    public async Task<IReadOnlyList<WorkTaskRecord>> LoadAsync(CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<WorkTaskInfo>> LoadAsync(CancellationToken cancellationToken = default)
     {
         _paths.WorkTasksFile.Refresh();
         if (!_paths.WorkTasksFile.Exists)
@@ -55,10 +43,10 @@ internal sealed class WorkTaskStore
             return [];
         }
 
-        List<WorkTaskRecord> tasks;
+        List<WorkTaskInfo> tasks;
         await using (FileStream stream = _paths.WorkTasksFile.OpenRead())
         {
-            tasks = await JsonSerializer.DeserializeAsync<List<WorkTaskRecord>>(stream, s_jsonOptions, cancellationToken)
+            tasks = await JsonSerializer.DeserializeAsync<List<WorkTaskInfo>>(stream, s_jsonOptions, cancellationToken)
                 .ConfigureAwait(false) ?? [];
         }
 
@@ -83,7 +71,7 @@ internal sealed class WorkTaskStore
 
         for (int index = 0; index < tasks.Count; index++)
         {
-            WorkTaskRecord task = tasks[index];
+            WorkTaskInfo task = tasks[index];
             if (task.Id != Guid.Empty && !duplicateIndexes.Contains(index))
             {
                 continue;
@@ -129,7 +117,7 @@ internal sealed class WorkTaskStore
 
     public async Task SaveAsync
     (
-        IReadOnlyList<WorkTaskRecord> tasks,
+        IReadOnlyList<WorkTaskInfo> tasks,
         CancellationToken cancellationToken = default
     )
     {

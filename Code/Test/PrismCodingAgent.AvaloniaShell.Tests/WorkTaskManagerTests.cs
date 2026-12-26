@@ -1,3 +1,6 @@
+using AgentLib;
+using AgentLib.Coding.Applications;
+using AgentLib.Model;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
@@ -5,184 +8,174 @@ using PrismCodingAgent.CodingShell.Services.WorkTasks;
 namespace PrismCodingAgent.AvaloniaShell.Tests;
 
 [TestClass]
-public sealed class WorkTaskManagerTests
+public sealed class CodingAgentApplicationTests
 {
+    private readonly CodingChatRoomPaths _paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
+    private Task<CodingAgentApplication> OpenAsync() => CodingAgentApplication.OpenAsync(_paths, new Dispatcher());
+    private Task<IReadOnlyList<WorkTaskInfo>> LoadAsync() => new WorkTaskStore(_paths).LoadAsync();
+
     [TestMethod]
-    public void InitialRecordsShouldBeAReadOnlySnapshotWithActiveTasksFirst()
+    public async Task InitialRecordsShouldBeAReadOnlySnapshotWithActiveTasksFirst()
     {
-        WorkTaskRecord archivedFirst = Record("Archived first", isArchived: true);
-        WorkTaskRecord archivedSecond = Record("Archived second", isArchived: true);
-        WorkTaskRecord first = Record("First");
-        WorkTaskRecord second = Record("Second");
-        WorkTaskRecord[] input = [archivedFirst, first, archivedSecond, second];
-
-        var manager = new WorkTaskManager(input);
-        input[1] = Record("Replaced input");
-
-        CollectionAssert.AreEqual(new[] { first, second, archivedFirst, archivedSecond }, manager.Records.ToArray());
-        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<WorkTaskRecord>)manager.Records).RemoveAt(0));
+        var archived = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Archived", IsArchived = true };
+        var first = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "First" };
+        await new WorkTaskStore(_paths).SaveAsync([archived, first]);
+        await using var app = await OpenAsync();
+        var original = ((ICodingAgentApplication)app).WorkTasks;
+        await app.CreateWorkTaskAsync();
+        CollectionAssert.AreEqual(new[] { first, archived }, original.Select(task => task.Info).ToArray());
+        Assert.ThrowsExactly<NotSupportedException>(() => ((IList<CodingAgentWorkTask>)app.WorkTasks).RemoveAt(0));
     }
 
     [TestMethod]
     public async Task CreateAndRenameShouldPersistTheNewTaskAtTheTopWithTheSameId()
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord existing = Record("Existing");
-        var manager = new WorkTaskManager([existing], store);
-
-        WorkTaskRecord created = await manager.CreateAsync("New task", "workspace", "provider/model", ReasoningEffort.High);
-        WorkTaskRecord renamed = await manager.RenameAsync(created.Id, "  Renamed  ");
-
+        await using var app = await OpenAsync();
+        var existing = app.WorkTasks.Single();
+        var created = await app.CreateWorkTaskAsync("New task");
+        var before = created.Info;
+        await created.RenameAsync("  Renamed  ");
         Assert.AreNotEqual(Guid.Empty, created.Id);
-        Assert.AreEqual(created with { DisplayName = "Renamed" }, renamed);
-        CollectionAssert.AreEqual(new[] { renamed, existing }, (await store.LoadAsync()).ToArray());
+        Assert.AreEqual(before with { DisplayName = "Renamed" }, created.Info);
+        CollectionAssert.AreEqual(new[] { created.Info, existing.Info }, (await LoadAsync()).ToArray());
     }
 
     [TestMethod]
     public async Task MovingAnActiveTaskToTheTopShouldPersistTheNewOrder()
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord first = Record("First");
-        WorkTaskRecord second = Record("Second");
-        WorkTaskRecord archived = Record("Archived", isArchived: true);
-        var manager = new WorkTaskManager([first, second, archived], store);
-
-        await manager.MoveToTopAsync(second.Id);
-
-        CollectionAssert.AreEqual(new[] { second, first, archived }, (await store.LoadAsync()).ToArray());
+        await using var app = await OpenAsync();
+        var first = app.WorkTasks.Single();
+        var second = await app.CreateWorkTaskAsync();
+        var archived = await app.CreateWorkTaskAsync();
+        await archived.ArchiveAsync();
+        await app.MoveToTopAsync(first);
+        CollectionAssert.AreEqual(new[] { first.Info, second.Info, archived.Info }, (await LoadAsync()).ToArray());
     }
 
     [TestMethod]
     public async Task MovingAnArchivedTaskToTheTopShouldReportTheTaskAndReason()
     {
-        WorkTaskRecord archived = Record("Archived", isArchived: true);
-        var manager = new WorkTaskManager([Record("Active"), archived]);
-
-        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => manager.MoveToTopAsync(archived.Id));
-
+        await using var app = await OpenAsync();
+        var archived = await app.CreateWorkTaskAsync();
+        await archived.ArchiveAsync();
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => app.MoveToTopAsync(archived));
         Assert.AreEqual($"Cannot move work task {archived.Id} to top: the task is archived.", error.Message);
     }
 
     [TestMethod]
     public async Task MovingTheTopTaskShouldNotWrite()
     {
-        (CodingChatRoomPaths paths, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord first = Record("First");
-        var manager = new WorkTaskManager([first], store);
-
-        await manager.MoveToTopAsync(first.Id);
-
-        Assert.IsFalse(File.Exists(paths.WorkTasksFile.FullName));
+        await using var app = await OpenAsync();
+        File.Delete(_paths.WorkTasksFile.FullName);
+        await app.MoveToTopAsync(app.WorkTasks[0]);
+        Assert.IsFalse(File.Exists(_paths.WorkTasksFile.FullName));
     }
 
     [TestMethod]
     public async Task ArchivingShouldPersistTheEffectiveConfigurationWithTheOriginalIdentity()
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord first = Record("First");
-        WorkTaskRecord second = Record("Second");
-        WorkTaskRecord archived = Record("Already archived", isArchived: true);
-        var manager = new WorkTaskManager([first, second, archived], store);
-
-        await manager.ArchiveAsync(second.Id, "workspace", "provider/model", ReasoningEffort.High);
-
-        var expected = new WorkTaskRecord(second.Id, second.DisplayName, "workspace", "provider/model", ReasoningEffort.High,
-            IsArchived: true);
-        CollectionAssert.AreEqual(new[] { first, archived, expected }, (await store.LoadAsync()).ToArray());
+        await using var app = await OpenAsync();
+        var first = app.WorkTasks.Single();
+        var second = await app.CreateWorkTaskAsync();
+        var archived = await app.CreateWorkTaskAsync();
+        await archived.ArchiveAsync();
+        var runtime = second.RequireRuntime();
+        await second.ChangeWorkspaceAsync(_paths.RootDirectory, CancellationToken.None);
+        await second.SetReasoningEffortAsync(ReasoningEffort.High);
+        var expected = second.Info with { WorkspacePath = runtime.WorkspaceController.NextRunWorkspacePath,
+            ReasoningEffort = ReasoningEffort.High, LastSessionId = runtime.LastSessionId, IsArchived = true };
+        await second.ArchiveAsync();
+        CollectionAssert.AreEqual(new[] { first.Info, archived.Info, expected }, (await LoadAsync()).ToArray());
     }
 
     [TestMethod]
     public async Task RestoringShouldMoveToTheTopWithTheEffectiveConfigurationAndOriginalIdentity()
     {
-        WorkTaskRecord first = Record("First");
-        WorkTaskRecord archived = new(Guid.NewGuid(), "Archived", "old-workspace", "old/model", null, true);
-        var manager = new WorkTaskManager([first, archived]);
-
-        WorkTaskRecord restored = await manager.RestoreAsync(archived.Id, "new-workspace", "new/model", ReasoningEffort.High);
-
-        var expected = new WorkTaskRecord(archived.Id, archived.DisplayName, "new-workspace", "new/model", ReasoningEffort.High);
-        CollectionAssert.AreEqual(new[] { expected, first }, manager.Records.ToArray());
-        Assert.AreEqual(expected, restored);
+        await using var app = await OpenAsync();
+        var task = app.WorkTasks.Single();
+        var other = await app.CreateWorkTaskAsync();
+        var runtime = task.RequireRuntime();
+        runtime.RunOptions.ReasoningEffort = ReasoningEffort.High;
+        await task.ArchiveAsync();
+        Assert.IsNull(await task.GetStateAsync());
+        var expected = task.Info with { IsArchived = false };
+        await task.RestoreAsync();
+        CollectionAssert.AreEqual(new[] { task, other }, app.WorkTasks.ToArray());
+        Assert.AreSame(task, ((ICodingAgentApplication)app).WorkTasks[0]);
+        Assert.AreNotSame(runtime, task.Runtime);
+        Assert.AreEqual(expected, task.Info);
+        Assert.AreEqual(ReasoningEffort.High, task.RequireRuntime().RunOptions.ReasoningEffort);
     }
 
     [TestMethod]
     public async Task RestoringAnArchivedTaskShouldPreserveItsSavedAgent()
     {
-        WorkTaskRecord task = Record("Task");
-        var manager = new WorkTaskManager([task, Record("Other")]);
-        var workTaskAgent = new WorkTaskAgent { Description = "Saved" };
-        await manager.UpdateWorkTaskAgentAsync(task.Id, workTaskAgent);
-        workTaskAgent.Description = "Draft";
-
-        await manager.ArchiveAsync(task.Id, null, null, null);
-        var restored = await manager.RestoreAsync(task.Id, null, null, null);
-
-        Assert.AreEqual("Saved", restored.WorkTaskAgent?.Description);
+        await using var app = await OpenAsync();
+        var task = await app.CreateWorkTaskAsync();
+        var agent = new WorkTaskAgentInfo { Description = "Saved", SystemPrompt = "Review" };
+        await task.SaveAgentAsync(agent);
+        agent.Description = "Draft";
+        ((ICodingAgentWorkTask)task).Info.WorkTaskAgent!.SystemPrompt = "External";
+        await task.ArchiveAsync();
+        await task.RestoreAsync();
+        Assert.AreEqual(new WorkTaskAgentInfo { Description = "Saved", SystemPrompt = "Review" }, task.Info.WorkTaskAgent);
     }
 
     [TestMethod]
     public async Task ClearingAllFieldsShouldRemoveTheAgent()
     {
-        var task = Record("Task") with { WorkTaskAgent = new WorkTaskAgent { Name = "Reviewer" } };
-        var manager = new WorkTaskManager([task]);
-
-        await manager.UpdateWorkTaskAgentAsync(task.Id, new WorkTaskAgent { Name = "", SystemPrompt = "  " });
-
-        Assert.IsNull(manager.Records.Single().WorkTaskAgent);
+        await using var app = await OpenAsync();
+        var task = app.WorkTasks.Single();
+        await task.SaveAgentAsync(new() { Name = "Reviewer" });
+        await task.SaveAgentAsync(new() { Name = "", SystemPrompt = "  " });
+        Assert.IsNull(task.Info.WorkTaskAgent);
     }
 
     [TestMethod]
     public async Task LastActiveTaskCannotBeArchived()
     {
-        WorkTaskRecord last = Record("Last");
-        var manager = new WorkTaskManager([last]);
-
-        InvalidOperationException exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => manager.ArchiveAsync(last.Id, null, null, null));
-
-        StringAssert.Contains(exception.Message, $"archive work task {last.Id}");
-        Assert.IsFalse(manager.CanRemove(last.Id));
+        await using var app = await OpenAsync();
+        var last = app.WorkTasks.Single();
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(last.ArchiveAsync);
+        StringAssert.Contains(error.Message, $"archive work task {last.Id}");
+        Assert.IsFalse(app.CanRemove(last));
     }
 
     [TestMethod]
     public async Task LastActiveTaskCannotBeDeletedEvenWithArchivedTasks()
     {
-        WorkTaskRecord last = Record("Last");
-        var manager = new WorkTaskManager([last, Record("Archived", isArchived: true)]);
-
-        InvalidOperationException exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => manager.DeleteAsync(last.Id));
-
-        StringAssert.Contains(exception.Message, $"delete work task {last.Id}");
-        Assert.AreEqual(last, manager.Find(last.Id));
+        await using var app = await OpenAsync();
+        var last = app.WorkTasks.Single();
+        await (await app.CreateWorkTaskAsync()).ArchiveAsync();
+        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => app.DeleteAsync(last));
+        StringAssert.Contains(error.Message, $"delete work task {last.Id}");
+        Assert.AreSame(last, app.Find(last.Id));
     }
 
     [TestMethod]
     public async Task ConfigurationUpdateQueuedAfterArchiveShouldNotChangeTheArchivedRecord()
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord first = Record("First");
-        WorkTaskRecord second = Record("Second");
-        var manager = new WorkTaskManager([first, second], store);
-
-        Task<WorkTaskRecord> archive = manager.ArchiveAsync(second.Id, null, null, null);
-        Task update = manager.UpdateConfigurationAsync(second.Id, "workspace", "provider/model", ReasoningEffort.High);
-        await Task.WhenAll(archive, update);
-
-        CollectionAssert.AreEqual(new[] { first, second with { IsArchived = true } }, (await store.LoadAsync()).ToArray());
+        await using var app = await OpenAsync();
+        var task = await app.CreateWorkTaskAsync();
+        var runtime = task.RequireRuntime();
+        var archive = task.ArchiveAsync();
+        runtime.RunOptions.ReasoningEffort = ReasoningEffort.High;
+        await archive;
+        var saved = (await LoadAsync()).Single(item => item.Id == task.Id);
+        Assert.IsTrue(saved.IsArchived);
+        Assert.IsNull(saved.ReasoningEffort);
     }
 
     [TestMethod]
     public async Task ConfigurationUpdateQueuedAfterRenameShouldPreserveTheNewName()
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord original = Record("Original");
-        var manager = new WorkTaskManager([original], store);
-
-        Task<WorkTaskRecord> rename = manager.RenameAsync(original.Id, "Renamed");
-        Task update = manager.UpdateConfigurationAsync(original.Id, "workspace", "provider/model", ReasoningEffort.High);
+        await using var app = await OpenAsync();
+        var task = app.WorkTasks.Single();
+        var rename = task.RenameAsync("Renamed");
+        var update = task.SetReasoningEffortAsync(ReasoningEffort.High);
         await Task.WhenAll(rename, update);
-
-        var expected = new WorkTaskRecord(original.Id, "Renamed", "workspace", "provider/model", ReasoningEffort.High);
-        Assert.AreEqual(expected, (await store.LoadAsync()).Single());
+        var saved = (await LoadAsync()).Single();
+        Assert.AreEqual(("Renamed", ReasoningEffort.High), (saved.DisplayName, saved.ReasoningEffort));
     }
 
     [TestMethod]
@@ -190,39 +183,109 @@ public sealed class WorkTaskManagerTests
     [DataRow(true)]
     public async Task ConfigurationUpdateQueuedAfterDeleteShouldNotRecreateTheRecord(bool isArchived)
     {
-        (_, WorkTaskStore store) = CreateStore();
-        WorkTaskRecord remaining = Record("Remaining");
-        WorkTaskRecord removed = Record("Removed", isArchived);
-        var manager = new WorkTaskManager([remaining, removed], store);
-
-        Assert.IsTrue(manager.CanRemove(removed.Id));
-        Task delete = manager.DeleteAsync(removed.Id);
-        Task update = manager.UpdateConfigurationAsync(removed.Id, "workspace", "provider/model", ReasoningEffort.High);
-        await Task.WhenAll(delete, update);
-
-        Assert.AreEqual(remaining, (await store.LoadAsync()).Single());
+        await using var app = await OpenAsync();
+        var remaining = app.WorkTasks.Single();
+        var removed = await app.CreateWorkTaskAsync();
+        var runtime = removed.RequireRuntime();
+        if (isArchived) await removed.ArchiveAsync();
+        Assert.IsTrue(app.CanRemove(removed));
+        var delete = app.DeleteAsync(removed);
+        runtime.RunOptions.ReasoningEffort = ReasoningEffort.High;
+        await delete;
+        Assert.AreEqual(remaining.Info, (await LoadAsync()).Single());
     }
 
     [TestMethod]
     public async Task FailedSaveShouldLeaveTheCommittedSnapshotUnchanged()
     {
-        (CodingChatRoomPaths paths, WorkTaskStore store) = CreateStore();
-        await File.WriteAllTextAsync(paths.RootDirectory, "Not a directory");
-        WorkTaskRecord original = Record("Original");
-        var manager = new WorkTaskManager([original], store);
-        IReadOnlyList<WorkTaskRecord> committed = manager.Records;
-
-        await Assert.ThrowsAsync<IOException>(() => manager.RenameAsync(original.Id, "Not committed"));
-
-        Assert.AreSame(committed, manager.Records);
+        await using var app = await OpenAsync();
+        var task = app.WorkTasks.Single();
+        await task.RenameAsync("Original");
+        Directory.Move(_paths.RootDirectory, _paths.RootDirectory + "-saved");
+        await File.WriteAllTextAsync(_paths.RootDirectory, "Not a directory");
+        var committed = app.WorkTasks;
+        await Assert.ThrowsAsync<IOException>(() => task.RenameAsync("Not committed"));
+        Assert.AreSame(committed, app.WorkTasks);
+        Assert.AreEqual("Original", task.Info.DisplayName);
     }
 
-    private static WorkTaskRecord Record(string name, bool isArchived = false)
-        => new(Guid.NewGuid(), name, null, null, null, isArchived);
-
-    private static (CodingChatRoomPaths Paths, WorkTaskStore Store) CreateStore()
+    [TestMethod]
+    public async Task ArchivedHistoryShouldRemainReadableOnlyByItsOwner()
     {
-        CodingChatRoomPaths paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), $"CodingChatRoom.WorkTasks.{Guid.NewGuid():N}"));
-        return (paths, new WorkTaskStore(paths));
+        await using var app = await OpenAsync();
+        var other = app.WorkTasks.Single();
+        var task = await app.CreateWorkTaskAsync();
+        var runtime = task.RequireRuntime();
+        await runtime.ChatManager.AppendMessageAsync(new CopilotChatMessage(ChatRole.User, "saved question"));
+        var session = runtime.ChatManager.SelectedSession;
+        await runtime.Controller.SaveSessionAsync(session);
+        await task.ArchiveAsync();
+        Assert.AreEqual(session.SessionId, (await task.GetSessionsAsync()).Single().SessionId);
+        Assert.AreEqual("saved question", (await task.GetMessagesAsync(session.SessionId)).Last().Content);
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => other.GetMessagesAsync(session.SessionId));
+    }
+
+    [TestMethod]
+    public async Task FailingObserverShouldNotInvalidateCommittedTaskOrBlockOtherObservers()
+    {
+        await using var app = await OpenAsync();
+        Exception? reported = null;
+        CodingAgentWorkTask? observed = null;
+        var failure = new InvalidOperationException("Observer failed");
+        app.ObserverFailed += error => reported = error;
+        app.CollectionChanged += (_, _) => throw failure;
+        app.CollectionChanged += (_, _) => observed = app.WorkTasks[0];
+
+        var created = await app.CreateWorkTaskAsync("Created");
+
+        Assert.AreSame(failure, reported);
+        Assert.AreSame(created, observed);
+        Assert.IsNotNull(created.Runtime);
+        Assert.AreEqual(created.Info, (await LoadAsync())[0]);
+    }
+
+    [TestMethod]
+    public async Task ArchiveAndRestoreShouldNotifyWithPublishedDirectoryAndRuntime()
+    {
+        await using var app = await OpenAsync();
+        var task = await app.CreateWorkTaskAsync();
+        var observations = new List<(bool Archived, bool HasRuntime, bool First)>();
+        task.PropertyChanged += (_, _) => observations.Add((task.Info.IsArchived, task.Runtime is not null, app.WorkTasks[0] == task));
+
+        await task.ArchiveAsync();
+        await task.RestoreAsync();
+
+        CollectionAssert.AreEqual(new[] { (true, false, false), (false, true, true) }, observations);
+    }
+
+    [TestMethod]
+    public async Task SavingGlobalModelsShouldPublishEveryTaskBeforeNotifyingViews()
+    {
+        await using var app = await OpenAsync();
+        var original = app.WorkTasks.Single();
+        var created = await app.CreateWorkTaskAsync();
+        string? otherModel = null;
+        created.PropertyChanged += (_, _) => otherModel = original.Info.ModelReference;
+        var configuration = new AgentLib.Core.AgentApiManagers.LanguageModelProviders.AgentApiManagerConfiguration
+        {
+            PrimaryModel = "test/offline",
+            OpenAIConfigurationList = [new("https://example.invalid/v1", "offline")
+            {
+                ModelDefinitions = [new() { Provider = "test", ModelName = "offline", ModelId = "offline" }],
+            }],
+        };
+
+        await app.SaveSettingsAsync(configuration, new());
+
+        Assert.AreEqual("test/offline", otherModel);
+        CollectionAssert.AreEqual(new[] { "test/offline", "test/offline" },
+            (await LoadAsync()).Select(record => record.ModelReference).ToArray());
+    }
+
+    private sealed class Dispatcher : IMainThreadDispatcher
+    {
+        public Task InvokeAsync(Func<Task> action) => action();
+        public Task<T> InvokeAsync<T>(Func<Task<T>> action) => action();
+        public bool CheckAccess() => true;
     }
 }

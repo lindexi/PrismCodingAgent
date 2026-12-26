@@ -11,13 +11,13 @@ using DotNetCampus.ModelContextProtocol.Transports.TouchSocket;
 #else
 using DotNetCampus.ModelContextProtocol.Transports.Http;
 #endif
-using PrismCodingAgent.CodingShell.ViewModels;
+using PrismCodingAgent.CodingShell.Services.Applications;
 
 namespace PrismCodingAgent.CodingShell.Infrastructure;
 
 internal sealed record McpConnectionInfo(string HttpUrl, string IpcServiceName);
 
-internal sealed class ShellMcpHost(MainViewModel shell, IMainThreadDispatcher dispatcher,
+internal sealed class ShellMcpHost(CodingAgentApplication agentApplication,
     ISessionCopilotChatLogger? logger)
 {
     private const string ServiceName = "PrismCodingAgent";
@@ -31,7 +31,7 @@ internal sealed class ShellMcpHost(MainViewModel shell, IMainThreadDispatcher di
         if (port != PreferredPort) ipcServiceName += port;
         _server = new McpServerBuilder(ServiceName, "1.0.0")
             .WithJsonSerializer(ShellMcpJsonContext.Default)
-            .WithTools(tools => tools.WithTool(() => new ShellMcpTools(shell, dispatcher, logger)))
+            .WithTools(tools => tools.WithTool(() => new ShellMcpTools(agentApplication, logger)))
             // The SDK cannot dispose an unstarted IPC provider if HTTP startup throws synchronously.
             .WithDotNetCampusIpc(ipcServiceName)
 #if USE_AVALONIA

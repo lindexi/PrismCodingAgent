@@ -19,49 +19,18 @@ using PrismCodingAgent.CodingShell.Services.Workspace;
 
 namespace PrismCodingAgent.CodingShell.Services.WorkTasks;
 
-/// <summary>
-/// 表示工作任务的完整业务操作状态，统一驱动界面属性和命令可用性。
-/// 循环状态在单轮完成后仍保持活动，只有最外层操作完成收尾并清理取消源后才进入空闲。
-/// </summary>
-internal enum CodingWorkTaskOperationState
-{
-    /// <summary>没有活动操作，可以发送、压缩或切换会话。</summary>
-    Idle,
-
-    /// <summary>单次运行正在执行，允许向活动运行提交插话。</summary>
-    Running,
-
-    /// <summary>正在执行手动压缩，尚未进入保存收尾。</summary>
-    Compressing,
-
-    /// <summary>单次运行或手动压缩正在保存及收尾，操作尚未结束。</summary>
-    Finalizing,
-
-    /// <summary>循环中的当前轮正在执行，允许插话；取消循环勾选不立即终止当前轮。</summary>
-    LoopRunning,
-
-    /// <summary>循环正在执行轮末压缩，仍属于同一个活动循环操作。</summary>
-    LoopCompressing,
-
-    /// <summary>循环正在保存当前轮或压缩结果，尚未决定进入下一轮或结束循环。</summary>
-    LoopFinalizing,
-
-    /// <summary>循环执行失败后等待重试，可通过停止取消等待。</summary>
-    LoopWaitingToRetry,
-}
-
 internal sealed class CodingWorkTaskController
 {
     private readonly CopilotChatManager _chatManager;
     private readonly ICodingChatSessionStore _sessionStore;
     private readonly ICodingChatRunner _chatRunner;
+    private ICodingChatRunner? _activeRunner;
     private readonly CodingWorkspaceController _workspaceController;
     private readonly CodingAgent _codingAgent;
     private readonly TimeProvider _timeProvider;
     private readonly ISessionCopilotChatLogger? _processLogger;
     private readonly CodingChatSettingsService? _settingsService;
-    private Guid? _workTaskId;
-    private string? _workTaskName;
+    internal CodingAgentWorkTask? WorkTask { get; private set; }
     private CancellationTokenSource? _activeOperationCancellationTokenSource;
     private CancellationToken? _userStoppedRunToken;
     private CodingWorkTaskOperationState _operationState;
@@ -127,13 +96,11 @@ internal sealed class CodingWorkTaskController
     public bool IsFinalizing => _operationState is CodingWorkTaskOperationState.Finalizing
         or CodingWorkTaskOperationState.LoopFinalizing;
 
-    internal WorkTaskAgent? WorkTaskAgent { get; set; }
+    internal CodingWorkTaskOperationState OperationState => _operationState;
 
-    internal void SetWorkTask(Guid workTaskId, string workTaskName)
+    internal void SetWorkTask(CodingAgentWorkTask task)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(workTaskName);
-        _workTaskId = workTaskId;
-        _workTaskName = workTaskName.Trim();
+        WorkTask = task;
         ApplyWorkTaskMetadata(_chatManager.SelectedSession);
         AddOrUpdateSummary(_chatManager.SelectedSession, insertAtTop: false);
     }
@@ -252,7 +219,7 @@ internal sealed class CodingWorkTaskController
         {
             session = _chatManager.ChatSessions.FirstOrDefault(item => item.SessionId == sessionId)
                 ?? await _sessionStore.LoadSessionAsync(sessionId, cancellationToken);
-            await _workspaceController.ChangeWorkspaceAsync(session.WorkspacePath, cancellationToken);
+            await ChangeSessionWorkspaceAsync(session.WorkspacePath, cancellationToken);
         }
         catch
         {
@@ -261,6 +228,14 @@ internal sealed class CodingWorkTaskController
         }
 
         await SelectSessionAsync(session);
+    }
+
+    internal async Task<WorkspaceChangeResult> ChangeSessionWorkspaceAsync(string? path, CancellationToken cancellationToken)
+    {
+        var result = await _workspaceController.ChangeWorkspaceAsync(path, cancellationToken);
+        if (WorkTask is { } task)
+            await task.Application.UpdateAsync(task, info => info with { WorkspacePath = _workspaceController.NextRunWorkspacePath });
+        return result;
     }
 
     // 恢复任务时沿用任务的工作目录，而不是上次对话时的目录。
@@ -279,7 +254,7 @@ internal sealed class CodingWorkTaskController
         catch (Exception exception)
         {
             await _chatManager.SelectedSession.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][ResumeSession]",
-                $"恢复会话失败，保留初始会话。WorkTaskId={_workTaskId} SessionId={sessionId}", exception);
+                $"恢复会话失败，保留初始会话。WorkTaskId={WorkTask?.Id} SessionId={sessionId}", exception);
             return;
         }
 
@@ -310,7 +285,7 @@ internal sealed class CodingWorkTaskController
         CopilotChatSession newSession = await _sessionStore
             .CreateSessionFromSnapshotAsync(sourceSession, message, cancellationToken);
         ApplyWorkTaskMetadata(newSession);
-        await _workspaceController.ChangeWorkspaceAsync(newSession.WorkspacePath, cancellationToken);
+        await ChangeSessionWorkspaceAsync(newSession.WorkspacePath, cancellationToken);
         await _sessionStore.SaveSessionAsync(newSession, cancellationToken);
 
         CopilotChatSession previousSession = _chatManager.SelectedSession;
@@ -418,20 +393,13 @@ internal sealed class CodingWorkTaskController
             throw new ArgumentException("消息内容不能为空。", nameof(contents));
         }
 
-        ICodingChatRunner chatRunner = runner ?? _chatRunner;
         if (IsRunActive)
         {
+            var activeRunner = _activeRunner ?? throw new InvalidOperationException("当前运行尚未就绪。");
             Guid sessionId = _chatManager.SelectedSession.SessionId;
-            await _chatManager.ChatLogger.LogDiagnosticAsync
-            (
-                sessionId,
-                "运行",
-                $"开始提交插话。调用方取消={cancellationToken.IsCancellationRequested}。"
-            );
             try
             {
-                await chatRunner.InjectMessageAsync(runContents, cancellationToken);
-                await _chatManager.ChatLogger.LogDiagnosticAsync(sessionId, "运行", "插话提交完成。");
+                await activeRunner.InjectMessageAsync(runContents, cancellationToken);
             }
             catch (Exception exception)
             {
@@ -457,12 +425,13 @@ internal sealed class CodingWorkTaskController
         using CancellationTokenSource operationCancellationTokenSource =
             CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _activeOperationCancellationTokenSource = operationCancellationTokenSource;
+        _activeRunner = runner ?? _chatRunner;
         UpdateOperationState(CodingWorkTaskOperationState.Running);
         try
         {
             await RunSingleMessageAsync
             (
-                chatRunner,
+                _activeRunner,
                 runContents,
                 toolContext,
                 operationCancellationTokenSource.Token
@@ -515,6 +484,7 @@ internal sealed class CodingWorkTaskController
         _failedChatRun = null;
         using var cancellation = new CancellationTokenSource();
         _activeOperationCancellationTokenSource = cancellation;
+        _activeRunner = failed.Runner;
         UpdateOperationState(CodingWorkTaskOperationState.Running);
         try
         {
@@ -552,6 +522,7 @@ internal sealed class CodingWorkTaskController
 
     private CodingToolContext CaptureToolContext(CodingChatRunOptions options) => new()
     {
+        Application = WorkTask?.Application,
         Session = _chatManager.SelectedSession,
         WorkspacePath = _workspaceController.NextRunWorkspacePath,
         Options = options,
@@ -574,7 +545,7 @@ internal sealed class CodingWorkTaskController
         session.WorkspacePath = toolContext.WorkspacePath;
         CodingChatRunOptions options = toolContext.Options;
         ApplyWorkTaskMetadata(session);
-        string? prompt = WorkTaskAgent?.SystemPrompt;
+        string? prompt = WorkTask?.Info.WorkTaskAgent?.SystemPrompt;
         if (continuation is null && !string.IsNullOrWhiteSpace(prompt) && CopilotChatManager.IsEmptySession(session))
         {
             runContents = [new TextContent(prompt + "\n\n"), .. runContents];
@@ -685,6 +656,7 @@ internal sealed class CodingWorkTaskController
         long started = _timeProvider.GetTimestamp();
         _activeOperationCancellationTokenSource = operationCancellationTokenSource;
         ICodingChatRunner chatRunner = runner ?? _chatRunner;
+        _activeRunner = chatRunner;
         UpdateOperationState(CodingWorkTaskOperationState.LoopRunning);
         try
         {
@@ -877,13 +849,9 @@ internal sealed class CodingWorkTaskController
 
     private void ApplyWorkTaskMetadata(CopilotChatSession session)
     {
-        if (_workTaskId is not Guid workTaskId || string.IsNullOrWhiteSpace(_workTaskName))
-        {
-            return;
-        }
-
-        session.WorkTaskId = workTaskId;
-        session.WorkTaskName = _workTaskName;
+        if (WorkTask is not { } task) return;
+        session.WorkTaskId = task.Id;
+        session.WorkTaskName = task.Info.DisplayName;
     }
 
     private void AddOrUpdateSummary(CopilotChatSession session, bool insertAtTop)
@@ -961,6 +929,7 @@ internal sealed class CodingWorkTaskController
         _operationState = state;
         if (state == CodingWorkTaskOperationState.Idle)
         {
+            _activeRunner = null;
             _userStoppedRunToken = null;
         }
         try

@@ -11,10 +11,9 @@ using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Sessions;
-using PrismCodingAgent.CodingShell.Services.Workspace;
+using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
 using PrismCodingAgent.CodingShell.ViewModels;
-using CodingChatApplicationTestFactory = global::PrismCodingAgent.AvaloniaShell.Tests.CodingWorkTaskControllerTestFactory;
 using Lang = PrismCodingAgent.CodingShell.Localizations.Lang;
 
 namespace PrismCodingAgent.AvaloniaShell.Tests;
@@ -22,10 +21,13 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 [TestClass]
 public sealed class ChatViewModelTests
 {
-    private static CopilotChatManager CreateManager()
+    private static CopilotChatManager CreateManager() => new();
+
+    private static async Task<CodingAgentApplication> OpenChatAsync(CopilotChatManager manager, ICodingChatRunner? runner = null)
     {
-        var store = new FileCopilotChatSessionStore(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
-        return new CopilotChatManager();
+        var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore(), runner);
+        await host.WorkTasks.Single().RequireRuntime().Controller.InitializeAsync();
+        return host;
     }
 
     [TestMethod]
@@ -35,8 +37,8 @@ public sealed class ChatViewModelTests
         var source = manager.SelectedSession;
         source.Entries.Clear();
         await source.AddMessageAsync(CopilotChatMessage.CreateAssistant("clicked message", isPresetInfo: false));
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var view = new ChatViewModel(manager, controller, "ready");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var view = new ChatViewModel(host.WorkTasks.Single());
         var item = view.Messages.OfType<MessageItemViewModel>().Single();
 
         item.SpeakPlainlyCommand.Execute(null);
@@ -57,8 +59,8 @@ public sealed class ChatViewModelTests
         await source.AddMessageAsync(message);
         var restored = new CopilotChatSession(CreateManager().SelectedSession.AdditionalInfo.Storage) { WorkspacePath = Path.GetTempPath() };
         var store = new EmptySessionStore { SnapshotSession = restored };
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store);
-        using var model = new ChatViewModel(manager, controller, "ready");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store);
+        using var model = new ChatViewModel(host.WorkTasks.Single());
         var projection = model.Messages.OfType<MessageItemViewModel>().Single(item => item.Message == message);
 
         projection.CreateSessionFromSnapshotCommand.Execute(null);
@@ -77,8 +79,8 @@ public sealed class ChatViewModelTests
         var source = manager.SelectedSession;
         var message = new CopilotChatMessage(ChatRole.Assistant, "snapshot body");
         await source.AddMessageAsync(message);
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var model = new ChatViewModel(manager, controller, "ready");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var model = new ChatViewModel(host.WorkTasks.Single());
         var projection = model.Messages.OfType<MessageItemViewModel>().Single(item => item.Message == message);
 
         projection.CreateSessionFromSnapshotCommand.Execute(null);
@@ -98,9 +100,9 @@ public sealed class ChatViewModelTests
         var manager = CreateManager();
         var message = new CopilotChatMessage(ChatRole.Assistant, "snapshot body");
         await manager.SelectedSession.AddMessageAsync(message);
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager,
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager,
             new EmptySessionStore { SaveFailure = new IOException("Storage unavailable.") });
-        using var model = new ChatViewModel(manager, controller, "ready");
+        using var model = new ChatViewModel(host.WorkTasks.Single());
         var projection = model.Messages.OfType<MessageItemViewModel>().Single(item => item.Message == message);
 
         projection.CreateSessionFromSnapshotCommand.Execute(null);
@@ -153,8 +155,8 @@ public sealed class ChatViewModelTests
         var message = new CopilotChatMessage(ChatRole.Assistant, "snapshot");
         await source.AddMessageAsync(message);
         var store = new EmptySessionStore();
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, store);
-        using var model = new ChatViewModel(manager, controller, "ready");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, store);
+        using var model = new ChatViewModel(host.WorkTasks.Single());
         var projection = model.Messages.OfType<MessageItemViewModel>().Single(item => item.Message == message);
 
         release(source, model, message);
@@ -244,12 +246,12 @@ public sealed class ChatViewModelTests
     }
 
     [TestMethod(DisplayName = "会话标题编辑值应初始化为当前会话标题")]
-    public void EditedSessionTitleShouldStartWithCurrentSessionTitle()
+    public async Task EditedSessionTitleShouldStartWithCurrentSessionTitle()
     {
         var manager = CreateManager();
         manager.SelectedSession.SetTitle("当前标题");
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         Assert.AreEqual("当前标题", viewModel.EditedSessionTitle);
     }
@@ -258,8 +260,8 @@ public sealed class ChatViewModelTests
     public async Task UpdateSessionTitleCommandShouldRenameCurrentSession()
     {
         var manager = CreateManager();
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             EditedSessionTitle = "更新后的标题",
         };
@@ -282,8 +284,8 @@ public sealed class ChatViewModelTests
             })]));
         manager.SelectedSession.SetTitle("Original", TitleSource.UserSet);
         await manager.SelectedSession.AddMessageAsync(new CopilotChatMessage(ChatRole.User, "Current task"));
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         await ((SimpleAsyncCommand)viewModel.GenerateSessionTitleCommand).ExecuteAsync();
 
@@ -299,8 +301,10 @@ public sealed class ChatViewModelTests
             [new FakeLanguageModel(new FakeChatClient { OnGetResponseAsync = (_, _, _) => response.Task })]));
         var originalSession = manager.SelectedSession;
         await originalSession.AddMessageAsync(new CopilotChatMessage(ChatRole.User, "Original task"));
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        var application = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task);
 
         Task pending = ((SimpleAsyncCommand)viewModel.GenerateSessionTitleCommand).ExecuteAsync();
         await application.CreateNewSessionAsync();
@@ -326,8 +330,8 @@ public sealed class ChatViewModelTests
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider(
             [new FakeLanguageModel(new FakeChatClient { OnGetResponseAsync = (_, _, _) => response.Task })]));
         await manager.SelectedSession.AddMessageAsync(new CopilotChatMessage(ChatRole.User, "task"));
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
         var command = (SimpleAsyncCommand)viewModel.GenerateSessionTitleCommand;
 
         Task pending = command.ExecuteAsync();
@@ -348,8 +352,8 @@ public sealed class ChatViewModelTests
                 OnGetResponseAsync = (_, _, _) => throw new HttpRequestException("Title service unavailable")
             })]));
         await manager.SelectedSession.AddMessageAsync(new CopilotChatMessage(ChatRole.User, "task"));
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "test");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         await ((SimpleAsyncCommand)viewModel.GenerateSessionTitleCommand).ExecuteAsync();
 
@@ -361,11 +365,12 @@ public sealed class ChatViewModelTests
     public async Task SwitchingSessionShouldUnsubscribePreviousMessageCollection()
     {
         var manager = CreateManager();
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        await application.InitializeAsync();
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        await task.RequireRuntime().Controller.InitializeAsync();
         CopilotChatSession previousSession = manager.SelectedSession;
         await previousSession.AddMessageAsync(new CopilotChatMessage(ChatRole.User, "旧会话问题"));
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        using var viewModel = new ChatViewModel(task);
 
         manager.CreateNewSession();
         int currentMessageCount = viewModel.Messages.Count;
@@ -375,9 +380,9 @@ public sealed class ChatViewModelTests
         Assert.HasCount(currentMessageCount, viewModel.Messages);
     }
 
-    [TestMethod(DisplayName = "切换模型应仅更新当前终结点管理器的首选模型")]
+    [TestMethod(DisplayName = "切换模型应立即生效并保存到当前工作项")]
     [Timeout(5000)]
-    public void SelectingModelShouldUpdateInMemoryPrimaryModel()
+    public async Task SelectingModelShouldUpdatePrimaryModelAndPersistSelection()
     {
         var manager = CreateManager();
         var firstModel = new FakeLanguageModel(new FakeChatClient())
@@ -391,40 +396,48 @@ public sealed class ChatViewModelTests
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(
             new FakeLanguageModelProvider([firstModel, secondModel]));
         manager.AgentApiEndpointManager.PrimaryModel = firstModel;
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：fake/First");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        using var viewModel = new ChatViewModel(task);
 
         viewModel.SelectedModel = viewModel.AvailableModels[1];
+        await viewModel.SelectionSave;
+        Assert.AreEqual("fake/Second", task.Info.ModelReference);
+        Assert.AreEqual("fake/Second", (await new WorkTaskStore(host.Paths).LoadAsync()).Single().ModelReference);
 
         Assert.AreSame(secondModel, manager.AgentApiEndpointManager.PrimaryModel);
         Assert.AreEqual("当前模型：fake/Second", viewModel.StatusText);
     }
 
     [TestMethod(DisplayName = "刷新模型列表时应保留仍然存在的当前模型")]
-    public void RefreshAvailableModelsShouldKeepExistingSelection()
+    public async Task RefreshAvailableModelsShouldKeepExistingSelection()
     {
         var manager = CreateManagerWithModels("First", "Second");
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：fake/First");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        using var viewModel = new ChatViewModel(task);
         viewModel.SelectedModel = viewModel.AvailableModels[1];
-        manager.AgentApiEndpointManager.ReplaceConfiguration(CreateModelConfiguration("First", "Second", "First"));
+        await viewModel.SelectionSave;
 
-        viewModel.RefreshAvailableModels("fake/Second");
+        task.RequireRuntime().ApplyModelConfiguration(CreateModelConfiguration("First", "Second", "First"));
+        task.RequireRuntime().NotifyModelsChanged();
 
         Assert.AreEqual("fake/Second", viewModel.SelectedModel?.DisplayName);
         Assert.AreEqual("Second", manager.AgentApiEndpointManager.PrimaryModel.ModelDefinition.ModelName);
     }
 
     [TestMethod(DisplayName = "刷新模型列表时当前模型已删除应回退到配置首选模型")]
-    public void RefreshAvailableModelsShouldFallBackToConfiguredPrimaryModel()
+    public async Task RefreshAvailableModelsShouldFallBackToConfiguredPrimaryModel()
     {
         var manager = CreateManagerWithModels("First", "Second");
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：fake/First");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        using var viewModel = new ChatViewModel(task);
         viewModel.SelectedModel = viewModel.AvailableModels[1];
-        manager.AgentApiEndpointManager.ReplaceConfiguration(CreateModelConfiguration("First", "Third", "Third"));
+        await viewModel.SelectionSave;
 
-        viewModel.RefreshAvailableModels("fake/Second");
+        task.RequireRuntime().ApplyModelConfiguration(CreateModelConfiguration("First", "Third", "Third"));
+        task.RequireRuntime().NotifyModelsChanged();
 
         Assert.AreEqual("fake/Third", viewModel.SelectedModel?.DisplayName);
         Assert.AreEqual("Third", manager.AgentApiEndpointManager.PrimaryModel.ModelDefinition.ModelName);
@@ -432,11 +445,10 @@ public sealed class ChatViewModelTests
 
     [TestMethod(DisplayName = "审批入口应复用聊天管理器完成决策")]
     [Timeout(5000)]
-    public void ApprovalActionsShouldDelegateToChatManager()
+    public async Task ApprovalActionsShouldDelegateToChatManager()
     {
-        var manager = CreateManager();
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await WorkTaskTestHost.OpenAsync("approval");
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
         var approvedItem = new CopilotChatApprovalToolItem("approved", "write_file", "path=a.cs");
         var rejectedItem = new CopilotChatApprovalToolItem("rejected", "delete_file", "path=b.cs");
 
@@ -450,16 +462,8 @@ public sealed class ChatViewModelTests
     [TestMethod(DisplayName = "空闲时停止 LSP 命令应可用并处理无活动服务")]
     public async Task StopLanguageServerCommandWhenIdleShouldHandleMissingService()
     {
-        var manager = CreateManager();
-        var runner = new ImmediateRunner(manager);
-        await using var agent = new CodingAgent();
-        var application = new CodingWorkTaskController(
-            manager,
-            new EmptySessionStore(),
-            runner,
-            new CodingWorkspaceController(new ImmediateMainThreadDispatcher()),
-            agent);
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await WorkTaskTestHost.OpenAsync("LSP");
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         Assert.IsTrue(viewModel.StopLanguageServerCommand.CanExecute(null));
         viewModel.StopLanguageServerCommand.Execute(null);
@@ -474,9 +478,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new ImmediateRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "检查代码",
         };
@@ -493,9 +496,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new ImmediateRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var model = new ChatViewModel(manager, application, "test") { InputText = "desktop draft" };
+        await using var host = await OpenChatAsync(manager, runner);
+        using var model = new ChatViewModel(host.WorkTasks.Single()) { InputText = "desktop draft" };
         AIContent[] content = [new TextContent("request"), new DataContent(new byte[] { 1, 2, 3 }, "image/png")];
 
         await model.SendMessageAsync(content);
@@ -510,9 +512,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new ImmediateRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var model = new ChatViewModel(manager, application, "test") { InputText = "question" };
+        await using var host = await OpenChatAsync(manager, runner);
+        using var model = new ChatViewModel(host.WorkTasks.Single()) { InputText = "question" };
         var runCountsAtNotification = new List<int>();
         model.MessageSending += (_, _) => runCountsAtNotification.Add(runner.RunCount);
 
@@ -523,11 +524,10 @@ public sealed class ChatViewModelTests
     }
 
     [TestMethod]
-    public void EmptyInputShouldNotNotifyMessageSending()
+    public async Task EmptyInputShouldNotNotifyMessageSending()
     {
-        var manager = CreateManager();
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), new ImmediateRunner(manager));
-        using var model = new ChatViewModel(manager, application, "test");
+        await using var host = await WorkTaskTestHost.OpenAsync("empty");
+        using var model = new ChatViewModel(host.WorkTasks.Single());
         int notifications = 0;
         model.MessageSending += (_, _) => notifications++;
 
@@ -545,9 +545,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CompletingRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "test") { InputText = "first" };
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single()) { InputText = "first" };
         Task sending = ((SimpleAsyncCommand)viewModel.SendCommand).ExecuteAsync();
         await runner.Started.Task;
         viewModel.InputText = "initial draft";
@@ -572,14 +571,15 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CancelableRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "开始长任务",
         };
         Task sending = ((SimpleAsyncCommand)viewModel.SendCommand).ExecuteAsync();
         await runner.Started.Task;
+        viewModel.IsResponsesApiEnabled = true;
+        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => host.WorkTasks.Single().SendMessageAsync([new TextContent("busy")]));
         viewModel.InputText = "改为优先修复测试";
         viewModel.IsAppendPending = true;
 
@@ -608,9 +608,10 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CancelableRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        var task = host.WorkTasks.Single();
+        var application = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task)
         {
             InputText = "开始循环任务",
             LoopOptions = { IsEnabled = true },
@@ -636,9 +637,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CompletingRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "继续处理",
             LoopOptions = { IsEnabled = true, MaximumIterations = 1 },
@@ -660,9 +660,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CompletingRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "继续处理交接文档",
             LoopOptions = { IsEnabled = true, MaximumIterations = 1 },
@@ -683,11 +682,10 @@ public sealed class ChatViewModelTests
 
     [TestMethod(DisplayName = "循环迭代模式应要求输入固定文本")]
     [Timeout(5000)]
-    public void LoopIterationShouldRequireTextPrompt()
+    public async Task LoopIterationShouldRequireTextPrompt()
     {
-        var manager = CreateManager();
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), new ImmediateRunner(manager));
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await WorkTaskTestHost.OpenAsync("loop");
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
         Assert.IsTrue(viewModel.TryAddImageAttachment("sample.png", new byte[] { 1, 2, 3 }));
 
         viewModel.LoopOptions.IsEnabled = true;
@@ -701,9 +699,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new ImmediateRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
         Assert.IsTrue(viewModel.TryAddImageAttachment("sample.png", new byte[] { 1, 2, 3 }));
 
         viewModel.SendCommand.Execute(null);
@@ -734,9 +731,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new FailingRunner(new InvalidOperationException("模型失败"));
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "触发异常",
         };
@@ -754,9 +750,10 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new CancelableRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        var task = host.WorkTasks.Single();
+        var application = task.RequireRuntime().Controller;
+        using var viewModel = new ChatViewModel(task)
         {
             InputText = "长任务",
         };
@@ -784,9 +781,8 @@ public sealed class ChatViewModelTests
         AgentSession agentSession = await context.GetAgentSessionAsync();
         manager.SelectedSession.SetAgentSession(null);
         var runner = new ImmediateRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "刷新命令状态",
         };
@@ -829,9 +825,8 @@ public sealed class ChatViewModelTests
             new ChatMessage(ChatRole.User, "用户问题"),
             new ChatMessage(ChatRole.Assistant, "助手回答"),
         ]);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "当前模型：测试模型");
+        await using var host = await OpenChatAsync(manager);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
 
         Assert.IsTrue(viewModel.CompressConversationCommand.CanExecute(null));
         viewModel.CompressConversationCommand.Execute(null);
@@ -878,9 +873,8 @@ public sealed class ChatViewModelTests
             new ChatMessage(ChatRole.User, "Question"),
             new ChatMessage(ChatRole.Assistant, "Answer"),
         ]);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore());
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(manager, application, "Test model");
+        await using var host = await OpenChatAsync(manager);
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single());
         var compress = (SimpleAsyncCommand)viewModel.CompressConversationCommand;
         var stopLsp = viewModel.StopLanguageServerCommand;
 
@@ -908,24 +902,10 @@ public sealed class ChatViewModelTests
     public async Task ApplyWorkspaceCommandShouldCommitInputAndRefreshStatus()
     {
         string workspacePath = CreateTestDirectory();
-        var manager = CreateManager();
-        var workspaceController = new CodingWorkspaceController(new ImmediateMainThreadDispatcher());
-        var application = CodingChatApplicationTestFactory.CreateApplication(
-            manager,
-            new EmptySessionStore(),
-            workspaceController: workspaceController);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(
-            manager,
-            application,
-            workspaceController,
-            "当前模型：测试模型")
-        {
-            WorkspaceInput = workspacePath,
-        };
+        await using var host = await WorkTaskTestHost.OpenAsync("workspace");
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single()) { WorkspaceInput = workspacePath };
 
-        viewModel.ApplyWorkspaceCommand.Execute(null);
-        await WaitUntilAsync(() => viewModel.NextRunWorkspacePath is not null);
+        await ((SimpleAsyncCommand)viewModel.ApplyWorkspaceCommand).ExecuteAsync();
 
         Assert.AreEqual(Path.GetFullPath(workspacePath), viewModel.NextRunWorkspacePath);
         Assert.AreEqual($"工作路径：{Path.GetFullPath(workspacePath)}", viewModel.WorkspaceStatusText);
@@ -936,13 +916,11 @@ public sealed class ChatViewModelTests
     public async Task ChangingWorkspaceShouldUseTheSuppliedPathInsteadOfTheDraft()
     {
         string workspacePath = CreateTestDirectory();
-        var manager = CreateManager();
-        var workspaceController = new CodingWorkspaceController(new ImmediateMainThreadDispatcher());
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(),
-            workspaceController: workspaceController);
-        using var model = new ChatViewModel(manager, application, workspaceController, "test") { WorkspaceInput = "draft" };
+        await using var host = await WorkTaskTestHost.OpenAsync("workspace");
+        using var model = new ChatViewModel(host.WorkTasks.Single()) { WorkspaceInput = "draft" };
 
         await model.ChangeWorkspaceAsync(workspacePath);
+        Assert.AreEqual(Path.GetFullPath(workspacePath), (await new WorkTaskStore(host.Paths).LoadAsync()).Single().WorkspacePath);
 
         Assert.AreEqual(Path.GetFullPath(workspacePath), model.NextRunWorkspacePath);
     }
@@ -952,21 +930,8 @@ public sealed class ChatViewModelTests
     public async Task WorkspaceFailureShouldAppendSystemMessage()
     {
         string missingPath = Path.Join(Path.GetTempPath(), $"CodingChatRoom.MissingWorkspace.{Guid.NewGuid():N}");
-        var manager = CreateManager();
-        var workspaceController = new CodingWorkspaceController(new ImmediateMainThreadDispatcher());
-        var application = CodingChatApplicationTestFactory.CreateApplication(
-            manager,
-            new EmptySessionStore(),
-            workspaceController: workspaceController);
-        await application.InitializeAsync();
-        using var viewModel = new ChatViewModel(
-            manager,
-            application,
-            workspaceController,
-            "当前模型：测试模型")
-        {
-            WorkspaceInput = missingPath,
-        };
+        await using var host = await WorkTaskTestHost.OpenAsync("workspace");
+        using var viewModel = new ChatViewModel(host.WorkTasks.Single()) { WorkspaceInput = missingPath };
 
         viewModel.ApplyWorkspaceCommand.Execute(null);
         await WaitUntilAsync(() => viewModel.Messages[^1].Content.StartsWith("工作路径切换失败：", StringComparison.Ordinal));
@@ -1011,8 +976,8 @@ public sealed class ChatViewModelTests
                 {
                     ModelDefinitions =
                     [
-                        new ModelDefinition { Provider = "fake", ModelName = firstModel },
-                        new ModelDefinition { Provider = "fake", ModelName = secondModel },
+                        new ModelDefinition { Provider = "fake", ModelName = firstModel, ModelId = firstModel },
+                        new ModelDefinition { Provider = "fake", ModelName = secondModel, ModelId = secondModel },
                     ],
                 },
             ],
@@ -1042,12 +1007,12 @@ public sealed class ChatViewModelTests
             },
         };
         var manager = CreateChatManager(client);
-        await using var agent = new CodingAgent();
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), codingAgent: agent);
-        await controller.InitializeAsync();
+        await using var host = await OpenChatAsync(manager);
+        var task = host.WorkTasks.Single();
+        var controller = task.RequireRuntime().Controller;
         using var sessions = new SessionListViewModel(controller);
         await ((SimpleAsyncCommand)sessions.CreateNewSessionCommand).ExecuteAsync();
-        using var chat = new ChatViewModel(manager, controller, "test")
+        using var chat = new ChatViewModel(task)
         {
             IsResponsesApiEnabled = false,
             RunOptions = { EnableAutomaticCompression = true },
@@ -1123,13 +1088,146 @@ public sealed class ChatViewModelTests
         }
     }
 
-    private sealed class ImmediateMainThreadDispatcher : IMainThreadDispatcher
+    [TestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task AllSendersShouldUseTheActiveWorkTaskConfiguration(bool useResponses)
     {
-        public Task InvokeAsync(Func<Task> action) => action();
+        var manager = CreateManagerWithModels("First", "Second");
+        var coding = new SettingsRunner(manager);
+        var responses = new SettingsRunner(manager);
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore(), coding,
+            responsesRunner: responses);
+        var task = host.WorkTasks.Single();
+        var mcp = new ShellMcpTools(host, null);
+        using var chat = new ChatViewModel(task) { IsResponsesApiEnabled = useResponses, InputText = "draft" };
+        await chat.ChangeWorkspaceAsync(host.Paths.RootDirectory);
+        chat.SelectedModel = chat.AvailableModels[1];
+        chat.SelectedModel = chat.AvailableModels[0];
+        chat.SelectedModel = chat.AvailableModels[1];
+        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
 
-        public Task<T> InvokeAsync<T>(Func<Task<T>> action) => action();
+        await chat.SendMessageAsync([new TextContent("UI")]);
+        await mcp.SendWorkTaskMessageAsync(task.Id, CancellationToken.None, "MCP");
+        await ((ICodingAgentWorkTask)task).SendMessageAsync([new TextContent("contract")]);
+        await chat.SelectionSave;
 
-        public bool CheckAccess() => true;
+        var runner = useResponses ? responses : coding;
+        var expected = ("Second", (ReasoningEffort?)ReasoningEffort.High, chat.NextRunWorkspacePath);
+        CollectionAssert.AreEqual(new[] { expected, expected, expected }, runner.Requests);
+        Assert.IsEmpty((useResponses ? coding : responses).Requests);
+        Assert.AreEqual("draft", chat.InputText);
+        var snapshot = await mcp.GetWorkTaskAsync(task.Id, CancellationToken.None);
+        Assert.AreEqual(("fake/Second", "high"), (snapshot.Model, snapshot.ReasoningEffort));
+        var saved = (await new WorkTaskStore(host.Paths).LoadAsync()).Single();
+        Assert.AreEqual(task.Info, saved);
+        Assert.AreEqual(("fake/Second", (ReasoningEffort?)ReasoningEffort.High), (saved.ModelReference, saved.ReasoningEffort));
+    }
+
+    [TestMethod]
+    public async Task ImmediateSendShouldReachSelectedClientWithLatestReasoningEffort()
+    {
+        var efforts = new List<ReasoningEffort?>();
+        var manager = CreateManagerWithModels("First");
+        var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (_, options, _) =>
+            {
+                efforts.Add(options?.Reasoning?.Effort);
+                return ReplyAsync();
+            },
+        };
+        var model = new FakeLanguageModel(client)
+        {
+            ModelDefinition = new ModelDefinition { Provider = "fake", ModelName = "Second", ModelId = "second" },
+        };
+        manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
+        await using var host = await OpenChatAsync(manager);
+        using var chat = new ChatViewModel(host.WorkTasks.Single());
+        chat.SelectedModel = chat.AvailableModels.Single(option => option.DisplayName == "fake/Second");
+        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
+        await chat.SendMessageAsync([new TextContent("test")]);
+        CollectionAssert.AreEqual(new ReasoningEffort?[] { ReasoningEffort.High }, efforts);
+
+        static async IAsyncEnumerable<ChatResponseUpdate> ReplyAsync()
+        {
+            await Task.Yield();
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "done");
+        }
+    }
+
+    [TestMethod]
+    public async Task ClosingImmediatelyAfterSelectionShouldRestoreBothChoices()
+    {
+        var paths = CodingChatRoomPaths.Create(Directory.CreateTempSubdirectory().FullName);
+        await using (var host = await WorkTaskTestHost.OpenAsync(paths))
+        {
+            await host.SaveSettingsAsync(CreateModelConfiguration("First", "Second", "First"), new());
+            using var chat = new ChatViewModel(host.WorkTasks.Single());
+            chat.SelectedModel = chat.AvailableModels.Single(option => option.DisplayName == "fake/Second");
+            chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
+        }
+
+        await using var reopened = await WorkTaskTestHost.OpenAsync(paths);
+        using var restored = new ChatViewModel(reopened.WorkTasks.Single());
+        Assert.AreEqual("fake/Second", restored.SelectedModel?.DisplayName);
+        Assert.AreEqual(ReasoningEffort.High, restored.SelectedReasoningEffort?.Value);
+    }
+
+    [TestMethod]
+    public async Task LoopAndCompressionShouldFollowTheSelectedProtocol()
+    {
+        var manager = CreateManager();
+        var coding = new SettingsRunner(manager);
+        var responses = new SettingsRunner(manager);
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore(), coding,
+            responsesRunner: responses);
+        using var chat = new ChatViewModel(host.WorkTasks.Single())
+        {
+            IsResponsesApiEnabled = true,
+            InputText = "loop",
+            LoopOptions = { IsEnabled = true, MaximumIterations = 1 },
+        };
+        await ((SimpleAsyncCommand)chat.SendCommand).ExecuteAsync();
+        await ((SimpleAsyncCommand)chat.CompressConversationCommand).ExecuteAsync();
+        Assert.AreSame(chat.RunOptions, responses.Options.Single());
+        Assert.AreEqual(1, responses.Compressions);
+        Assert.IsEmpty(coding.Options);
+        Assert.AreEqual(0, coding.Compressions);
+    }
+
+    [TestMethod]
+    public async Task FailedSelectionShouldRemainEffectiveAndAllowRetryWithoutDuplicateNotifications()
+    {
+        var manager = CreateManagerWithModels("First", "Second");
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
+        var task = host.WorkTasks.Single();
+        using var chat = new ChatViewModel(task);
+        var failures = new List<Exception>();
+        host.ConfigurationSaveFailed += failures.Add;
+        var original = task.Info;
+        var notifications = new List<string?>();
+        chat.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
+        string file = host.Paths.WorkTasksFile.FullName;
+        File.Move(file, file + ".backup");
+        Directory.CreateDirectory(file);
+        chat.SelectedModel = chat.AvailableModels[1];
+        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
+        await chat.SelectionSave;
+        Assert.HasCount(2, failures);
+        Assert.AreSame(original, task.Info);
+        Assert.AreEqual("fake/Second", task.EffectiveInfo.ModelReference);
+        Assert.AreEqual(ReasoningEffort.High, task.EffectiveInfo.ReasoningEffort);
+
+        Directory.Delete(file);
+        File.Move(file + ".backup", file);
+        chat.SelectedModel = chat.AvailableModels[1];
+        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
+        await chat.SelectionSave;
+        task.RequireRuntime().NotifyModelsChanged();
+        Assert.AreEqual(task.EffectiveInfo, (await new WorkTaskStore(host.Paths).LoadAsync()).Single());
+        Assert.AreEqual(1, notifications.Count(name => name == nameof(chat.SelectedModel)));
+        Assert.AreEqual(1, notifications.Count(name => name == nameof(chat.SelectedReasoningEffort)));
     }
 
     [TestMethod]
@@ -1138,9 +1236,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new SettingsRunner(manager);
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await controller.InitializeAsync();
-        using var chat = new ChatViewModel(manager, controller, "test") { InputText = "task" };
+        await using var host = await OpenChatAsync(manager, runner);
+        using var chat = new ChatViewModel(host.WorkTasks.Single()) { InputText = "task" };
 
         await ((SimpleAsyncCommand)chat.SendCommand).ExecuteAsync();
 
@@ -1153,9 +1250,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new SettingsRunner(manager);
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await controller.InitializeAsync();
-        using var chat = new ChatViewModel(manager, controller, "test")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var chat = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "task",
             LoopOptions = { IsEnabled = true, ConversationMode = LoopConversationMode.Append },
@@ -1179,9 +1275,8 @@ public sealed class ChatViewModelTests
     {
         var manager = CreateManager();
         var runner = new SettingsRunner(manager);
-        var controller = CodingChatApplicationTestFactory.CreateApplication(manager, new EmptySessionStore(), runner);
-        await controller.InitializeAsync();
-        using var chat = new ChatViewModel(manager, controller, "test")
+        await using var host = await OpenChatAsync(manager, runner);
+        using var chat = new ChatViewModel(host.WorkTasks.Single())
         {
             InputText = "task",
             LoopOptions = { IsEnabled = true },
@@ -1195,14 +1290,25 @@ public sealed class ChatViewModelTests
 
     private sealed class SettingsRunner(CopilotChatManager manager) : ICodingChatRunner
     {
+        public List<(string, ReasoningEffort?, string?)> Requests { get; } = [];
         public List<CodingChatRunOptions> Options { get; } = [];
         public List<(bool, bool, ReasoningEffort?)> Values { get; } = [];
         public Action<int>? AfterRun { get; set; }
+        public int Compressions { get; private set; }
+
+        public Task<bool> TryCompactConversationAsync(CopilotChatSession session, string? instructions, CancellationToken cancellationToken)
+        {
+            Compressions++;
+            return Task.FromResult(true);
+        }
 
         public async Task<ICodingAgentRunResult> RunAsync(IReadOnlyList<AIContent> contents,
             CodingToolContext toolContext, CancellationToken cancellationToken)
         {
             var options = toolContext.Options;
+            var endpoints = manager.AgentApiEndpointManager;
+            if (endpoints.GetSupportedModels().Count > 0)
+                Requests.Add((endpoints.PrimaryModel.ModelDefinition.ModelName, options.ReasoningEffort, toolContext.WorkspacePath));
             Options.Add(options);
             Values.Add((options.EnableAutomaticCompression, options.EnableDotNetRun, options.ReasoningEffort));
             await manager.AppendMessageAsync(CopilotChatMessage.CreateUser(contents), cancellationToken);

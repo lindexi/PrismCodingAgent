@@ -37,7 +37,7 @@ public sealed class ShellTaskMenuScreenshotTests
         session.Model.WorkTaskSearchText = original.DisplayName;
         Dispatcher.UIThread.RunJobs();
         session.Window.UpdateLayout();
-        var more = session.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("TaskMore") && button.DataContext is ArchivedWorkTaskItemViewModel);
+        var more = session.Window.GetVisualDescendants().OfType<Button>().Single(button => button.Classes.Contains("TaskMore") && button.DataContext is WorkTaskInfo);
         var menu = (MenuFlyout)more.Flyout!;
         menu.ShowAt(more);
         Dispatcher.UIThread.RunJobs();

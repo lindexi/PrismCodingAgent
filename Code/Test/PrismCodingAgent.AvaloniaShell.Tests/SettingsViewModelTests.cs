@@ -71,7 +71,7 @@ public sealed class SettingsViewModelTests
             BypassProxyOnLocal = true,
         };
 
-        var proxy = CodingWorkTaskRuntimeFactory.CreateWebProxy(settings);
+        var proxy = CodingWorkTaskRuntime.CreateWebProxy(settings);
 
         Assert.AreEqual(new Uri("http://127.0.0.1:7890"), proxy?.GetProxy(new Uri("https://example.com")));
     }
@@ -84,7 +84,7 @@ public sealed class SettingsViewModelTests
             NetworkProxyAddress = "http://127.0.0.1:7890",
         };
 
-        Assert.IsNull(CodingWorkTaskRuntimeFactory.CreateWebProxy(settings));
+        Assert.IsNull(CodingWorkTaskRuntime.CreateWebProxy(settings));
     }
 
     [TestMethod(DisplayName = "保存设置后下一轮应读取最新沙盒配置")]
@@ -131,8 +131,8 @@ public sealed class SettingsViewModelTests
             ],
         };
         await configuration.SaveToFileAsync(paths.ConfigurationFile);
-        var settingsService = new CodingChatSettingsService(paths);
-        var viewModel = new SettingsViewModel(settingsService, static () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
         await File.WriteAllTextAsync(paths.ConfigurationFile.FullName, "{ invalid json");
 
@@ -150,7 +150,8 @@ public sealed class SettingsViewModelTests
     public async Task WhenTestingSandboxConnectionThenConnectingMessageIsShownImmediately()
     {
         var tester = new ControllableWindowsSandboxConnectionTester();
-        SettingsViewModel viewModel = CreateViewModel(tester);
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var viewModel = new SettingsViewModel(app, tester, static () => { });
 
         viewModel.TestWindowsSandboxConnectionCommand.Execute(null);
         await tester.Started.Task;
@@ -163,7 +164,8 @@ public sealed class SettingsViewModelTests
     public async Task WhenSandboxConnectionTestCompletesThenResultIsShown()
     {
         var tester = new ControllableWindowsSandboxConnectionTester();
-        SettingsViewModel viewModel = CreateViewModel(tester);
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var viewModel = new SettingsViewModel(app, tester, static () => { });
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         viewModel.PropertyChanged += (_, args) =>
         {
@@ -187,7 +189,8 @@ public sealed class SettingsViewModelTests
     public async Task WhenSandboxConnectionFailsThenErrorEndsBusyAndAllowsRetry()
     {
         var tester = new ControllableWindowsSandboxConnectionTester();
-        using SettingsViewModel viewModel = CreateViewModel(tester);
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var viewModel = new SettingsViewModel(app, tester, static () => { });
         var completed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         viewModel.PropertyChanged += (_, args) =>
         {
@@ -204,13 +207,6 @@ public sealed class SettingsViewModelTests
         Assert.AreEqual("offline failure", viewModel.SandboxConnectionStatusMessage);
         Assert.IsTrue(viewModel.IsSandboxConnectionStatusError);
         Assert.IsTrue(viewModel.TestWindowsSandboxConnectionCommand.CanExecute(null));
-    }
-
-    private static SettingsViewModel CreateViewModel(IWindowsSandboxConnectionTester tester)
-    {
-        string rootDirectory = Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
-        var settingsService = new CodingChatSettingsService(CodingChatRoomPaths.Create(rootDirectory));
-        return new SettingsViewModel(settingsService, tester, static () => { });
     }
 
     private sealed class ControllableWindowsSandboxConnectionTester : IWindowsSandboxConnectionTester

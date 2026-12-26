@@ -67,9 +67,17 @@ internal sealed class CodingChatSettingsService
         ArgumentNullException.ThrowIfNull(shellSettings);
         cancellationToken.ThrowIfCancellationRequested();
 
+        var validationManager = new AgentLib.Core.AgentApiEndpointManager();
+        try
+        {
+            validationManager.LoadConfiguration(modelConfiguration);
+        }
+        finally
+        {
+            validationManager.HttpClient?.Dispose();
+        }
         _paths.EnsureDirectories();
-
-        await modelConfiguration.SaveToFileAsync(_paths.ConfigurationFile).ConfigureAwait(false);
+        await modelConfiguration.SaveToFileAsync(_paths.ConfigurationFile);
 
         shellSettings = shellSettings with { LanguageTag = ShellLanguage.Normalize(shellSettings.LanguageTag) };
         string shellJson = JsonSerializer.Serialize(shellSettings, s_jsonOptions);
@@ -78,7 +86,7 @@ internal sealed class CodingChatSettingsService
             _paths.ShellSettingsFile.FullName,
             shellJson,
             cancellationToken
-        ).ConfigureAwait(false);
+        );
 
         ApplyShellSettings(modelConfiguration, shellSettings);
     }
@@ -131,9 +139,3 @@ internal sealed record CodingChatSettingsSnapshot
     PrismCodingAgentShellSettings ShellSettings,
     string? ModelConfigurationError
 );
-
-internal sealed class CodingChatSettingsSavedEventArgs(CodingChatSettingsSnapshot settings) : EventArgs
-{
-    public CodingChatSettingsSnapshot Settings { get; } = settings
-        ?? throw new ArgumentNullException(nameof(settings));
-}

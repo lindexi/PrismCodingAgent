@@ -43,8 +43,9 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task EmptyPurposeShouldBlockSaveAndKeepPersistedMapping()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        var service = app.Settings;
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         vm.PurposeModels[0].SelectedModel = vm.PurposeModels[0].ModelOptions.Last();
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
@@ -126,8 +127,9 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task UnspecifiedShouldNotSaveMappingOrUsePrimaryModel()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        var service = app.Settings;
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         vm.PrimaryModel = "Provider/Model";
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
@@ -137,8 +139,9 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task DraftShouldNotMutateSavedMapping()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        var service = app.Settings;
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         var row = vm.PurposeModels[0];
         row.SelectedModel = row.ModelOptions.Last();
@@ -150,8 +153,9 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task InvalidModelShouldBlockSaveAndKeepPersistedMapping()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        var service = app.Settings;
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         vm.PurposeModels[0].SelectedModel = vm.PurposeModels[0].ModelOptions.Last();
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
@@ -163,14 +167,14 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task SavedCustomPurposeShouldReload()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         vm.AddPurposeModelCommand.Execute(null);
         vm.PurposeModels.Last().PurposeKey = "CustomAnalysis";
         vm.PurposeModels.Last().SelectedModel = vm.PurposeModels.Last().ModelOptions.Last();
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
-        using var reloaded = new SettingsViewModel(service, () => { });
+        using var reloaded = new SettingsViewModel(app, () => { });
         await reloaded.LoadAsync();
         Assert.AreEqual("Provider/Model", reloaded.PurposeModels.Single(row => row.PurposeKey == "CustomAnalysis").SelectedModel!.ModelReference);
     }
@@ -178,8 +182,8 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task PurposeReasoningEffortShouldReloadIndependentlyForTheSameModel()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var vm = new SettingsViewModel(app, () => { });
         vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
         var first = vm.PurposeModels[0];
         var second = vm.PurposeModels[1];
@@ -187,7 +191,7 @@ public sealed class PurposeModelSettingsTests
         second.SelectedModel = second.ModelOptions.Last();
         first.SelectedReasoningEffort = first.ReasoningEffortOptions.Single(option => option.Value == ReasoningEffort.High);
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
-        using var reloaded = new SettingsViewModel(service, () => { });
+        using var reloaded = new SettingsViewModel(app, () => { });
 
         await reloaded.LoadAsync();
 
@@ -198,14 +202,14 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task CustomPurposeWithoutModelShouldReloadReasoningEffort()
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var vm = new SettingsViewModel(app, () => { });
         vm.AddPurposeModelCommand.Execute(null);
         var row = vm.PurposeModels.Last();
         row.PurposeKey = "CustomAnalysis";
         row.SelectedReasoningEffort = row.ReasoningEffortOptions.Last();
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
-        using var reloaded = new SettingsViewModel(service, () => { });
+        using var reloaded = new SettingsViewModel(app, () => { });
 
         await reloaded.LoadAsync();
 
@@ -219,8 +223,8 @@ public sealed class PurposeModelSettingsTests
     [DataRow("DocumentGeneration")]
     public async Task InvalidPurposeShouldBlockSave(string key)
     {
-        var service = CreateService();
-        using var vm = new SettingsViewModel(service, () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        using var vm = new SettingsViewModel(app, () => { });
         vm.AddPurposeModelCommand.Execute(null);
         vm.PurposeModels.Last().PurposeKey = key;
         await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
@@ -230,18 +234,15 @@ public sealed class PurposeModelSettingsTests
     [TestMethod]
     public async Task MissingPersistedModelShouldRemainVisibleAfterLoad()
     {
-        var service = CreateService();
-        await service.SaveAsync(new AgentApiManagerConfiguration
+        await using var app = await WorkTaskTestHost.OpenAsync();
+        await app.SaveSettingsAsync(new AgentApiManagerConfiguration
         {
             ModelsByPurpose = new Dictionary<string, PurposeModelConfiguration> { ["Reasoning"] = new("Deleted/Model") },
         }, new PrismCodingAgentShellSettings());
-        using var vm = new SettingsViewModel(service, () => { });
+        using var vm = new SettingsViewModel(app, () => { });
         await vm.LoadAsync();
         var row = vm.PurposeModels.Single(row => row.PurposeKey == "Reasoning");
         Assert.AreEqual(new { ModelReference = (string?)"Deleted/Model", IsAvailable = false, HasErrors = true },
             new { row.SelectedModel!.ModelReference, row.SelectedModel.IsAvailable, row.HasErrors });
     }
-
-    private static CodingChatSettingsService CreateService() => new(
-        CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"))));
 }

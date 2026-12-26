@@ -33,7 +33,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private readonly AbilityCatalog? _abilityCatalog;
     internal CodingWorkTaskRuntime? Runtime { get; }
     private readonly WorkspaceChangedFilesProjection? _changedFiles;
-    private string _modelStatusText;
+    private readonly CodingAgentWorkTask? _task;
+    private CodingAgentWorkTask? AttachedWorkTask => !_isDisposed && _task?.Runtime == Runtime ? _task : null;
+    private CodingAgentWorkTask RequireAttachedWorkTask() => AttachedWorkTask ?? throw new InvalidOperationException("当前聊天已失效。");
     private CopilotChatSession? _subscribedSession;
     private LanguageModelOptionViewModel? _selectedModel;
     private AbilityOptionViewModel? _selectedAbility;
@@ -41,7 +43,6 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private bool _isAppendPending;
     private string _editedSessionTitle = string.Empty;
     private string? _runStatusText;
-    private bool _isResponsesApiEnabled;
     private bool _isChatSettingsOpen;
     private SimpleCommand? _toggleChatSettingsCommand;
     private SimpleAsyncCommand? _updateSessionTitleCommand;
@@ -63,15 +64,15 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private SimpleAsyncCommand<CopilotChatNotice> RetryChatCommand => _retryChatCommand ??= new
     (
         ContinueChatAsync,
-        notice => notice is not null && _workTaskController?.CanContinueChat(notice) == true
+        notice => AttachedWorkTask is not null && notice is not null && _workTaskController?.CanContinueChat(notice) == true
     );
 
     /// <summary>
-    /// 初始化尚未接入模型发送的聊天视图骨架。
+    /// 创建用于占位和布局预览的聊天视图，禁用执行命令。
     /// </summary>
     public ChatViewModel()
     {
-        _modelStatusText = Lang.Current.App.Initializing;
+        RunOptions = new CodingChatRunOptions { EnableAutomaticCompression = false };
         SendCommand = new SimpleCommand(static () => { }, static () => false);
         CompressConversationCommand = new SimpleCommand(static () => { }, static () => false);
         StopCommand = new SimpleCommand(static () => { }, static () => false);
@@ -82,52 +83,18 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         RebuildAbilities();
     }
 
-    internal ChatViewModel
-    (
-        CopilotChatManager chatManager,
-        CodingWorkTaskController workTaskController,
-        string statusText
-    )
+    internal ChatViewModel(CodingAgentWorkTask task, AbilityCatalog? abilityCatalog = null)
     {
-        ArgumentNullException.ThrowIfNull(chatManager);
-        ArgumentNullException.ThrowIfNull(workTaskController);
-        _chatManager = chatManager;
-        _workTaskController = workTaskController;
-        _modelStatusText = statusText;
-        SendCommand = new SimpleAsyncCommand(SendAsync, () => CanSend, allowConcurrentExecutions: true);
-        CompressConversationCommand = new SimpleAsyncCommand(CompressConversationAsync, () => CanCompressConversation);
-        StopCommand = new SimpleAsyncCommand(workTaskController.StopActiveRunByUserAsync, () => IsRunning);
-        StopLanguageServerCommand = new SimpleAsyncCommand(StopLanguageServerAsync, () => CanStopLanguageServer);
-        ApplyWorkspaceCommand = new SimpleCommand(static () => { }, static () => false);
-        _chatManager.PropertyChanged += OnChatManagerPropertyChanged;
-        _workTaskController.StateChanged += OnWorkTaskControllerStateChanged;
-        PendingImages.CollectionChanged += OnPendingImagesCollectionChanged;
-        InitializeAvailableModels();
-        InitializeReasoningEfforts();
-        RebuildAbilities();
-        AttachSession(_chatManager.SelectedSession);
-    }
-
-    internal ChatViewModel
-    (
-        CopilotChatManager chatManager,
-        CodingWorkTaskController workTaskController,
-        CodingWorkspaceController workspaceController,
-        string statusText,
-        AbilityCatalog? abilityCatalog = null
-    )
-    {
-        ArgumentNullException.ThrowIfNull(chatManager);
-        ArgumentNullException.ThrowIfNull(workTaskController);
-        ArgumentNullException.ThrowIfNull(workspaceController);
-        _chatManager = chatManager;
-        _workTaskController = workTaskController;
-        _workspaceController = workspaceController;
+        _task = task;
+        Runtime = task.RequireRuntime();
+        RunOptions = Runtime.RunOptions;
+        _chatManager = Runtime.ChatManager;
+        _workTaskController = Runtime.Controller;
+        _workspaceController = Runtime.WorkspaceController;
         _abilityCatalog = abilityCatalog;
-        _modelStatusText = statusText;
         SendCommand = new SimpleAsyncCommand(SendAsync, () => CanSend, allowConcurrentExecutions: true);
         CompressConversationCommand = new SimpleAsyncCommand(CompressConversationAsync, () => CanCompressConversation);
-        StopCommand = new SimpleAsyncCommand(workTaskController.StopActiveRunByUserAsync, () => IsRunning);
+        StopCommand = new SimpleAsyncCommand(_workTaskController.StopActiveRunByUserAsync, () => IsRunning);
         StopLanguageServerCommand = new SimpleAsyncCommand(StopLanguageServerAsync, () => CanStopLanguageServer);
         ApplyWorkspaceCommand = new SimpleAsyncCommand(ApplyWorkspaceAsync, () => CanApplyWorkspace);
         _chatManager.PropertyChanged += OnChatManagerPropertyChanged;
@@ -139,21 +106,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
 
         PendingImages.CollectionChanged += OnPendingImagesCollectionChanged;
-        InitializeAvailableModels();
+        Runtime.ModelsChanged += OnModelsChanged;
+        OnModelsChanged(Runtime);
         InitializeReasoningEfforts();
         RebuildAbilities();
         AttachSession(_chatManager.SelectedSession);
-    }
-
-    internal ChatViewModel(CodingWorkTaskRuntime runtime, AbilityCatalog? abilityCatalog = null)
-        : this
-        (
-            runtime.ChatManager, runtime.Controller, runtime.WorkspaceController, runtime.ModelDisplayName,
-            abilityCatalog
-        )
-    {
-        Runtime = runtime;
-        _changedFiles = new WorkspaceChangedFilesProjection(runtime.CodingAgent.FileChangeRecorder);
+        _changedFiles = new WorkspaceChangedFilesProjection(Runtime.CodingAgent.FileChangeRecorder);
         ClearWorkspaceChangesCommand = new SimpleCommand(_changedFiles.Reset);
     }
 
@@ -222,14 +180,15 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         get => AvailableReasoningEfforts.FirstOrDefault(option => option.Value == RunOptions.ReasoningEffort);
         set
         {
-            if (value is not null && AvailableReasoningEfforts.Contains(value))
+            if (_isDisposed || value is null || !AvailableReasoningEfforts.Contains(value)) return;
+            if (_task is null)
             {
-                if (RunOptions.ReasoningEffort != value.Value)
-                {
-                    RunOptions.ReasoningEffort = value.Value;
-                    OnPropertyChanged();
-                }
+                RunOptions.ReasoningEffort = value.Value;
+                return;
             }
+            if (AttachedWorkTask is not { } task) return;
+            if (RunOptions.ReasoningEffort == value.Value && (!_effortSave.IsCompleted || task.Info.ReasoningEffort == value.Value)) return;
+            _effortSave = SaveSelectionAsync(task, task.SetReasoningEffortAsync(value.Value));
         }
     }
 
@@ -241,17 +200,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         get => _selectedModel;
         set
         {
-            if (value is null || !AvailableModels.Contains(value) || !SetField(ref _selectedModel, value))
-            {
-                return;
-            }
-
-            if (_chatManager is not null)
-            {
-                _chatManager.AgentApiEndpointManager.PrimaryModel = value.Model;
-                _modelStatusText = Localizations.Lang.Format(Lang.Current.Chat.Model.Current, value.DisplayName);
-                OnPropertyChanged(nameof(StatusText));
-            }
+            if (AttachedWorkTask is not { } task || value is null || !AvailableModels.Contains(value)) return;
+            if (value == _selectedModel && (!_modelSave.IsCompleted || task.Info.ModelReference == value.DisplayName)) return;
+            _modelSave = SaveSelectionAsync(task, task.SelectModelAsync(value.DisplayName));
         }
     }
 
@@ -326,15 +277,21 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     public CodingLoopOptions LoopOptions { get; } = new();
 
     /// <summary>获取界面与执行共享的运行设置。</summary>
-    public CodingChatRunOptions RunOptions { get; } = new() { EnableAutomaticCompression = false };
+    public CodingChatRunOptions RunOptions { get; }
 
     /// <summary>
-    /// 获取或设置下一次新运行是否选择 Responses API；当前仅用于界面选择。
+    /// 获取或设置下一次新运行是否选择 Responses API。
     /// </summary>
     public bool IsResponsesApiEnabled
     {
-        get => _isResponsesApiEnabled;
-        set => SetField(ref _isResponsesApiEnabled, value);
+        get => Runtime?.IsResponsesApiEnabled ?? field;
+        set
+        {
+            if (_isDisposed || IsResponsesApiEnabled == value) return;
+            if (Runtime is not null) Runtime.IsResponsesApiEnabled = value;
+            else field = value;
+            OnPropertyChanged();
+        }
     }
 
     /// <summary>
@@ -372,6 +329,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     {
         get
         {
+            if (AttachedWorkTask is null) return false;
             if (SelectedAbility?.IsCompression == true)
             {
                 return _workTaskController?.CanCompressConversation == true && PendingImages.Count == 0;
@@ -387,12 +345,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取当前对话是否可以压缩。
     /// </summary>
-    public bool CanCompressConversation => _workTaskController?.CanCompressConversation == true;
+    public bool CanCompressConversation => AttachedWorkTask is not null && _workTaskController?.CanCompressConversation == true;
 
     /// <summary>
     /// 获取当前是否可以停止 Roslyn Language Server。
     /// </summary>
-    public bool CanStopLanguageServer => _workTaskController is not null && !IsRunning && !IsCompressing;
+    public bool CanStopLanguageServer => AttachedWorkTask is not null && !IsRunning && !IsCompressing;
 
     /// <summary>
     /// 获取是否存在待发送图片。
@@ -445,10 +403,11 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取当前是否可以应用工作路径。
     /// </summary>
-    public bool CanApplyWorkspace => _workspaceController is not null && !IsChangingWorkspace;
+    public bool CanApplyWorkspace => AttachedWorkTask is not null && !IsChangingWorkspace;
 
     private void InitializeReasoningEfforts()
     {
+        RunOptions.PropertyChanged += OnRunOptionsChanged;
         Lang.LanguageChanged += OnLanguageChanged;
         RebuildReasoningEfforts();
     }
@@ -461,41 +420,40 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(SelectedReasoningEffort));
     }
 
-    private void InitializeAvailableModels()
+    private Task _modelSave = Task.CompletedTask;
+    private Task _effortSave = Task.CompletedTask;
+    internal Task SelectionSave => Task.WhenAll(_modelSave, _effortSave);
+
+    private static async Task SaveSelectionAsync(CodingAgentWorkTask task, Task save)
     {
-        RefreshAvailableModels();
+        try
+        {
+            await save;
+        }
+        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException
+            or ArgumentException or System.Text.Json.JsonException or NotSupportedException)
+        {
+            task.Application.ReportSaveFailure(error);
+        }
     }
 
-    internal void RefreshAvailableModels(string? preferredModelDisplayName = null)
+    private void OnModelsChanged(CodingWorkTaskRuntime runtime)
     {
-        if (_chatManager is null)
-        {
-            return;
-        }
-
-        preferredModelDisplayName ??= _selectedModel?.DisplayName;
-        AvailableModels = _chatManager.AgentApiEndpointManager.GetSupportedModels()
-            .Select(model => new LanguageModelOptionViewModel(model)).ToArray();
-
-        LanguageModelOptionViewModel? selectedModel = AvailableModels.FirstOrDefault
-            (option => string.Equals(option.DisplayName, preferredModelDisplayName, StringComparison.Ordinal));
-        selectedModel ??= AvailableModels.FirstOrDefault
-            (option => ReferenceEquals(option.Model, _chatManager.AgentApiEndpointManager.PrimaryModel));
-
-        _selectedModel = selectedModel;
-        if (selectedModel is not null)
-        {
-            _chatManager.AgentApiEndpointManager.PrimaryModel = selectedModel.Model;
-            _modelStatusText = Localizations.Lang.Format(Lang.Current.Chat.Model.Current, selectedModel.DisplayName);
-        }
-        else
-        {
-            _modelStatusText = Lang.Current.Chat.Model.Empty;
-        }
-
-        OnPropertyChanged(nameof(AvailableModels));
+        var models = runtime.EndpointManager.GetSupportedModels();
+        bool changed = !AvailableModels.Select(option => option.Model).SequenceEqual(models);
+        if (changed) AvailableModels = models.Select(model => new LanguageModelOptionViewModel(model)).ToArray();
+        var selected = AvailableModels.FirstOrDefault(option => ReferenceEquals(option.Model, runtime.EndpointManager.PrimaryModel));
+        bool selectionChanged = _selectedModel != selected;
+        _selectedModel = selected;
+        if (changed) OnPropertyChanged(nameof(AvailableModels));
+        if (!selectionChanged) return;
         OnPropertyChanged(nameof(SelectedModel));
         OnPropertyChanged(nameof(StatusText));
+    }
+
+    private void OnRunOptionsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(CodingChatRunOptions.ReasoningEffort)) OnPropertyChanged(nameof(SelectedReasoningEffort));
     }
 
     /// <summary>
@@ -608,12 +566,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     internal Task<WorkspaceChangeResult> ChangeWorkspaceAsync(string? path, CancellationToken cancellationToken = default)
     {
-        if (!CanApplyWorkspace || _workspaceController is null)
+        if (!CanApplyWorkspace)
         {
             throw new InvalidOperationException("当前无法应用工作路径。");
         }
 
-        return _workspaceController.ChangeWorkspaceAsync(path, cancellationToken);
+        return RequireAttachedWorkTask().ChangeWorkspaceAsync(path, cancellationToken);
     }
 
     /// <inheritdoc />
@@ -624,6 +582,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             return;
         }
 
+        _isDisposed = true;
         if (_chatManager is not null)
         {
             _chatManager.PropertyChanged -= OnChatManagerPropertyChanged;
@@ -644,13 +603,17 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             _abilityCatalog.Changed -= OnAbilityCatalogChanged;
         }
 
+        if (Runtime is not null)
+        {
+            Runtime.ModelsChanged -= OnModelsChanged;
+        }
+        RunOptions.PropertyChanged -= OnRunOptionsChanged;
         _changedFiles?.Dispose();
         Lang.LanguageChanged -= OnLanguageChanged;
         DetachSession();
         ClearMessages();
         PendingImages.CollectionChanged -= OnPendingImagesCollectionChanged;
         PendingImages.Clear();
-        _isDisposed = true;
     }
 
     private void OnWorkTaskControllerStateChanged(object? sender, EventArgs e)
@@ -704,18 +667,13 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     private async Task CompressConversationAsync(string? compressionRequest)
     {
-        if (_workTaskController is null || !CanCompressConversation)
-        {
-            return;
-        }
+        if (!CanCompressConversation) return;
 
-        CopilotChatSession? session = _subscribedSession;
         _runStatusText = Lang.Current.Chat.Compression.InProgress;
         OnPropertyChanged(nameof(StatusText));
         try
         {
-            ICodingChatRunner runner = SelectRunner(_workTaskController);
-            if (!await _workTaskController.CompressConversationAsync(compressionRequest, runner).ConfigureAwait(true))
+            if (!await RequireAttachedWorkTask().CompressAsync(compressionRequest))
             {
                 _runStatusText = Lang.Current.Chat.Compression.Unavailable;
                 return;
@@ -767,8 +725,6 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             contents.Add(new DataContent(attachment.Data.ToMemory(), attachment.MimeType));
         }
 
-        CopilotChatSession? session = _subscribedSession;
-        string loopPrompt = expandedInput;
         bool isInterruption = IsRunning;
         bool runLoopIteration = LoopOptions.IsEnabled && !isInterruption;
 
@@ -782,16 +738,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             MessageSending?.Invoke(this, EventArgs.Empty);
             if (runLoopIteration)
             {
-                RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
-                await _workTaskController
-                    .RunLoopIterationAsync(loopPrompt, RunOptions, LoopOptions, runner: SelectRunner(_workTaskController))
-                    .ConfigureAwait(true);
+                await RequireAttachedWorkTask().RunLoopAsync(expandedInput, LoopOptions);
             }
             else
             {
-                await SendMessageAsync(contents).ConfigureAwait(true);
-
-                if (!isInterruption && session is not null
+                var session = await RequireAttachedWorkTask().SubmitAsync(contents, CancellationToken.None);
+                if (session is not null && AttachedWorkTask is not null
                     && Runtime?.SettingsService.AppliedShellSettings.IsAutomaticSessionTitleEnabled == true)
                 {
                     _ = _workTaskController.TryGenerateSessionTitleAsync(session);
@@ -827,16 +779,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
     }
 
-    internal Task SendMessageAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken = default)
-    {
-        var controller = _workTaskController ?? throw new InvalidOperationException("任务运行时尚未初始化。");
-        RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;
-        return controller.SendMessageAsync(contents, RunOptions, SelectRunner(controller), cancellationToken);
-    }
-
-    private ICodingChatRunner SelectRunner(CodingWorkTaskController controller) => IsResponsesApiEnabled
-        ? (Runtime ?? throw new InvalidOperationException("任务运行时尚未初始化。")).ResponsesRunner
-        : Runtime?.CodingRunner ?? controller.CodingRunner;
+    internal Task SendMessageAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken = default) =>
+        RequireAttachedWorkTask().SubmitAsync(contents, cancellationToken);
 
     private Task SendPendingAppendAsync()
     {
@@ -1008,7 +952,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     }
 
     private bool CanUpdateSessionTitle()
-        => _workTaskController is not null
+        => AttachedWorkTask is not null
            && !string.IsNullOrWhiteSpace(EditedSessionTitle)
            && !string.Equals(EditedSessionTitle.Trim(), CurrentSessionTitle, StringComparison.Ordinal);
 
@@ -1202,7 +1146,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     private async Task ContinueChatAsync(CopilotChatNotice? notice)
     {
-        if (_workTaskController is null || notice is null) return;
+        if (AttachedWorkTask is null || _workTaskController is null || notice is null) return;
         _runStatusText = Lang.Current.Chat.Running;
         OnPropertyChanged(nameof(StatusText));
         try

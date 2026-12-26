@@ -1,3 +1,4 @@
+using AgentLib.Coding.Applications;
 using AgentLib.Coding.Settings;
 using AgentLib.Model;
 
@@ -6,6 +7,9 @@ namespace AgentLib.Coding.Tools;
 /// <summary>提供本轮编程工具使用的会话、工作区与生效设置。</summary>
 public sealed record CodingToolContext
 {
+    /// <summary>宿主提供的应用程序入口；独立运行时可为空。</summary>
+    public ICodingAgentApplication? Application { get; init; }
+
     /// <summary>本轮运行实际所属的会话。</summary>
     public required CopilotChatSession Session { get; init; }
 

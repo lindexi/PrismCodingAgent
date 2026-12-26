@@ -13,22 +13,22 @@ using DotNetCampus.ModelContextProtocol.Exceptions;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
-using PrismCodingAgent.CodingShell.ViewModels;
+using PrismCodingAgent.CodingShell.Services.Applications;
 
 namespace PrismCodingAgent.CodingShell.Infrastructure;
 
-internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher dispatcher,
-    ISessionCopilotChatLogger? logger)
+internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISessionCopilotChatLogger? logger)
 {
+    private CodingAgentWorkTask FindTask(Guid id) => agentApplication.Find(id)
+        ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotFound, id));
+
     /// <summary>列出活动与已归档的工作任务。</summary>
     [McpServerTool(Name = "list_work_tasks", ReadOnly = true, OpenWorld = false, Structured = true)]
     public Task<McpWorkTaskList> ListWorkTasksAsync(CancellationToken cancellationToken)
     {
         return OnUiAsync(null, () =>
         {
-            var activeTasks = shell.WorkTasks.Select(SnapshotActive);
-            var archivedTasks = shell.ArchivedWorkTasks.Select(item => SnapshotArchived(item.Record));
-            McpWorkTask[] tasks = [.. activeTasks, .. archivedTasks];
+            McpWorkTask[] tasks = agentApplication.WorkTasks.Select(Snapshot).ToArray();
             return Task.FromResult(new McpWorkTaskList(tasks));
         }, cancellationToken);
     }
@@ -37,14 +37,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     [McpServerTool(Name = "get_work_task", ReadOnly = true, OpenWorld = false, Structured = true)]
     public Task<McpWorkTask> GetWorkTaskAsync(Guid taskId, CancellationToken cancellationToken) => OnUiAsync(taskId, () =>
     {
-        if (shell.FindActiveWorkTask(taskId) is { } active)
-        {
-            return Task.FromResult(SnapshotActive(active));
-        }
-
-        var archived = shell.ArchivedWorkTasks.FirstOrDefault(item => item.Id == taskId)
-            ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotFound, taskId));
-        return Task.FromResult(SnapshotArchived(archived.Record));
+        return Task.FromResult(Snapshot(FindTask(taskId)));
     }, cancellationToken);
 
     /// <summary>创建工作任务，不切换桌面选中的任务。省略名称时使用默认名称。</summary>
@@ -52,8 +45,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<McpWorkTask> CreateWorkTaskAsync(CancellationToken cancellationToken, string? displayName = null) =>
         OnUiAsync(null, async () =>
         {
-            WorkTaskItemViewModel task = await shell.CreateWorkTaskAsync(displayName);
-            return SnapshotActive(task);
+            return Snapshot(await agentApplication.CreateWorkTaskAsync(displayName));
         }, cancellationToken);
 
     /// <summary>重命名活动或已归档的工作任务。</summary>
@@ -61,7 +53,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> RenameWorkTaskAsync(Guid taskId, string displayName, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
-            await shell.RenameWorkTaskAsync(taskId, displayName);
+            await FindTask(taskId).RenameAsync(displayName);
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
@@ -70,7 +62,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> ArchiveWorkTaskAsync(Guid taskId, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
-            await shell.ArchiveWorkTaskAsync(taskId);
+            await FindTask(taskId).ArchiveAsync();
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
@@ -79,8 +71,9 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<McpWorkTask> RestoreWorkTaskAsync(Guid taskId, CancellationToken cancellationToken) =>
         OnUiAsync(taskId, async () =>
         {
-            WorkTaskItemViewModel task = await shell.RestoreWorkTaskAsync(taskId);
-            return SnapshotActive(task);
+            var task = FindTask(taskId);
+            await task.RestoreAsync();
+            return Snapshot(task);
         }, cancellationToken);
 
     /// <summary>永久删除工作任务，可删除活动或已归档任务。</summary>
@@ -88,7 +81,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> DeleteWorkTaskAsync(Guid taskId, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
-            await shell.DeleteWorkTaskAsync(taskId);
+            await agentApplication.DeleteAsync(FindTask(taskId));
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
@@ -98,9 +91,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     {
         return OnUiAsync(null, () =>
         {
-            var availableModels = shell.WorkTasks.SelectMany(task => task.Chat.AvailableModels);
-            var modelNames = availableModels.Select(model => model.DisplayName).Distinct(StringComparer.Ordinal);
-            return Task.FromResult(new McpModelList(modelNames.ToArray()));
+            return Task.FromResult(new McpModelList(agentApplication.ModelNames.ToArray()));
         }, cancellationToken);
     }
 
@@ -109,31 +100,35 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> SetWorkTaskWorkspaceAsync(Guid taskId, string path, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
-            await RequireActiveTask(taskId).Chat.ChangeWorkspaceAsync(path, cancellationToken);
+            await RequireActiveTask(taskId).ChangeWorkspaceAsync(path, cancellationToken);
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>设置活动任务的模型。使用 list_models 返回的模型名称。</summary>
     [McpServerTool(Name = "set_work_task_model", Destructive = true, Idempotent = true, OpenWorld = false)]
     public Task<string> SetWorkTaskModelAsync(Guid taskId, string model, CancellationToken cancellationToken) =>
-        OnUiAsync(taskId, () =>
+        OnUiAsync<string>(taskId, async () =>
         {
-            ChatViewModel chat = RequireActiveTask(taskId).Chat;
-            chat.SelectedModel = chat.AvailableModels.FirstOrDefault(option => option.DisplayName == model)
-                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ModelNotFound, model));
-            return Task.FromResult<string>(Lang.Current.Mcp.OperationCompleted);
+            if (!await RequireActiveTask(taskId).SelectModelAsync(model))
+                throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ModelNotFound, model));
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>设置活动任务的思考强度：default、low、medium 或 high。</summary>
     [McpServerTool(Name = "set_work_task_reasoning_effort", Destructive = true, Idempotent = true, OpenWorld = false)]
     public Task<string> SetWorkTaskReasoningEffortAsync(Guid taskId, string effort, CancellationToken cancellationToken) =>
-        OnUiAsync(taskId, () =>
+        OnUiAsync<string>(taskId, async () =>
         {
-            ChatViewModel chat = RequireActiveTask(taskId).Chat;
-            chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.FirstOrDefault(option =>
-                string.Equals(option.Value?.ToString() ?? "default", effort, StringComparison.OrdinalIgnoreCase))
-                ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ReasoningEffortNotFound, effort));
-            return Task.FromResult<string>(Lang.Current.Mcp.OperationCompleted);
+            ReasoningEffort? value = effort.ToLowerInvariant() switch
+            {
+                "default" => null,
+                "low" => ReasoningEffort.Low,
+                "medium" => ReasoningEffort.Medium,
+                "high" => ReasoningEffort.High,
+                _ => throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.ReasoningEffortNotFound, effort)),
+            };
+            await RequireActiveTask(taskId).SetReasoningEffortAsync(value);
+            return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
     /// <summary>向活动任务发送文本或本地图片；运行中按现有规则插话。可另行查询任务状态和会话输出。</summary>
@@ -145,7 +140,6 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<string> SendWorkTaskMessageAsync(Guid taskId, CancellationToken cancellationToken,
         string? text = null, string[]? imagePaths = null) => OnUiAsync<string>(taskId, async () =>
     {
-        var task = RequireActiveTask(taskId);
         var contents = new List<AIContent>();
         if (text is not null) contents.Add(new TextContent(text));
 
@@ -173,8 +167,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
 
             contents.Add(image);
         }
-        await task.RestorePendingSessionAsync();
-        await task.Chat.SendMessageAsync(contents, cancellationToken);
+        await RequireActiveTask(taskId).SubmitAsync(contents, cancellationToken);
         return Lang.Current.Mcp.OperationCompleted;
     }, cancellationToken);
 
@@ -183,30 +176,23 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     public Task<McpSessionMessages> GetWorkTaskMessagesAsync(Guid taskId, CancellationToken cancellationToken) =>
         OnUiAsync(taskId, async () =>
         {
-            var task = RequireActiveTask(taskId);
-            await task.RestorePendingSessionAsync();
-            var session = task.Runtime!.ChatManager.SelectedSession;
-            var messages = session.Entries.OfType<CopilotChatMessage>()
-                .Select(message => new McpSessionMessage(message.Role.Value, message.Content))
-                .ToArray();
-            return new McpSessionMessages(session.SessionId, messages);
+            var (sessionId, messages) = await RequireActiveTask(taskId).GetCurrentMessagesAsync(cancellationToken);
+            return new McpSessionMessages(sessionId, messages.Select(message =>
+                new McpSessionMessage(message.Role.Value, message.Content)).ToArray());
         }, cancellationToken);
 
-    private WorkTaskItemViewModel RequireActiveTask(Guid taskId) => shell.FindActiveWorkTask(taskId)
-        ?? throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotActive, taskId));
+    private CodingAgentWorkTask RequireActiveTask(Guid taskId) => FindTask(taskId) is { Runtime: not null } task
+        ? task : throw new McpToolUsageException(Lang.Format(Lang.Current.Mcp.TaskNotActive, taskId));
 
-    private static McpWorkTask SnapshotArchived(WorkTaskRecord record) =>
-        new(record.Id, record.DisplayName, true, record.WorkspacePath, record.ModelReference,
-            record.ReasoningEffort?.ToString().ToLowerInvariant(), null);
-
-    private static McpWorkTask SnapshotActive(WorkTaskItemViewModel task)
+    private static McpWorkTask Snapshot(CodingAgentWorkTask task)
     {
-        ChatViewModel chat = task.Chat;
-        var controller = task.Runtime!.Controller;
-        return new McpWorkTask(task.Id, task.DisplayName, false, chat.NextRunWorkspacePath,
-            chat.SelectedModel?.DisplayName, chat.RunOptions.ReasoningEffort?.ToString().ToLowerInvariant(),
-            new McpWorkTaskState(task.LastSessionId, controller.IsRunActive,
-                controller.IsCompressionActive, controller.IsFinalizing));
+        var info = task.EffectiveInfo;
+        var state = task.State;
+        return new McpWorkTask(info.Id, info.DisplayName, info.IsArchived, info.WorkspacePath, info.ModelReference,
+            info.ReasoningEffort?.ToString().ToLowerInvariant(), state is null ? null : new McpWorkTaskState(state.SessionId,
+                state.Operation is CodingWorkTaskOperationState.Running or CodingWorkTaskOperationState.LoopRunning,
+                state.Operation is CodingWorkTaskOperationState.Compressing or CodingWorkTaskOperationState.LoopCompressing,
+                state.Operation is CodingWorkTaskOperationState.Finalizing or CodingWorkTaskOperationState.LoopFinalizing));
     }
 
     private async Task<T> OnUiAsync<T>(Guid? taskId, Func<Task<T>> action, CancellationToken cancellationToken,
@@ -214,11 +200,7 @@ internal sealed class ShellMcpTools(MainViewModel shell, IMainThreadDispatcher d
     {
         try
         {
-            return await dispatcher.InvokeAsync(() =>
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                return action();
-            });
+            return await agentApplication.InvokeAsync(action, cancellationToken);
         }
         catch (Exception exception) when (exception is not McpToolUsageException &&
                                           !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))

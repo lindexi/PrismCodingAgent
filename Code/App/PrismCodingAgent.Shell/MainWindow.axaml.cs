@@ -9,6 +9,7 @@ namespace PrismCodingAgent.CodingShell;
 
 public partial class MainWindow : Window
 {
+    internal Infrastructure.ShellMcpHost? McpHost { get; set; }
     private bool _isCleaningUp;
     private bool _allowClose;
     private bool _shutdownRequested;
@@ -74,6 +75,7 @@ public partial class MainWindow : Window
         ExitProgress.IsVisible = true;
         try
         {
+            if (McpHost is not null) await McpHost.StopAsync();
             if (DataContext is MainViewModel viewModel)
             {
                 await viewModel.DisposeAsync().ConfigureAwait(true);

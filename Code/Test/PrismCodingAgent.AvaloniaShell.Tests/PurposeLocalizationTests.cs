@@ -116,9 +116,8 @@ public sealed class PurposeLocalizationTests
         string original = Lang.Current.IetfLanguageTag;
         try
         {
-            var service = new CodingChatSettingsService(
-                CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N"))));
-            using var vm = new SettingsViewModel(service, () => { });
+            await using var app = await WorkTaskTestHost.OpenAsync();
+            using var vm = new SettingsViewModel(app, () => { });
             vm.Providers[0].Models.Add(new() { Provider = "Provider", ModelName = "Model" });
             vm.AddPurposeModelCommand.Execute(null);
             var custom = vm.PurposeModels.Last();
@@ -130,7 +129,7 @@ public sealed class PurposeLocalizationTests
             vm.PurposeModels.Last().PurposeKey = " \t ";
             custom.SelectedModel = custom.ModelOptions.First();
             await ((SimpleAsyncCommand)vm.SaveCommand).ExecuteAsync();
-            using var reloaded = new SettingsViewModel(service, () => { });
+            using var reloaded = new SettingsViewModel(app, () => { });
             await reloaded.LoadAsync();
 
             Assert.AreEqual("Provider/Model", reloaded.PurposeModels.Single(row => row.PurposeKey == "我的用途 / My purpose").SelectedModel!.ModelReference);

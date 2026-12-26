@@ -17,7 +17,7 @@ public sealed class ShellMcpTests
         var dispatcher = new AvaloniaMainThreadDispatcher();
         await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(root), dispatcher);
         Guid selectedId = shell.ActiveWorkTask.Id;
-        var host = new ShellMcpHost(shell, dispatcher, null);
+        var host = new ShellMcpHost(shell.Application!, null);
         try
         {
             McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));
@@ -65,7 +65,7 @@ public sealed class ShellMcpTests
         string root = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         var dispatcher = new AvaloniaMainThreadDispatcher();
         await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(root), dispatcher);
-        var host = new ShellMcpHost(shell, dispatcher, null);
+        var host = new ShellMcpHost(shell.Application!, null);
         try
         {
             McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));
@@ -91,8 +91,8 @@ public sealed class ShellMcpTests
         string name = Guid.NewGuid().ToString("N");
         var dispatcher = new AvaloniaMainThreadDispatcher();
         await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(Path.Combine(Path.GetTempPath(), name)), dispatcher);
-        var first = new ShellMcpHost(shell, dispatcher, null);
-        var second = new ShellMcpHost(shell, dispatcher, null);
+        var first = new ShellMcpHost(shell.Application!, null);
+        var second = new ShellMcpHost(shell.Application!, null);
         try
         {
             var primary = await first.StartAsync(name);
@@ -115,7 +115,7 @@ public sealed class ShellMcpTests
         string imagePath = Path.Combine(root, "missing.png");
         var dispatcher = new AvaloniaMainThreadDispatcher();
         await using var shell = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(root), dispatcher);
-        var host = new ShellMcpHost(shell, dispatcher, null);
+        var host = new ShellMcpHost(shell.Application!, null);
         try
         {
             McpConnectionInfo connection = await host.StartAsync(Path.GetFileName(root));

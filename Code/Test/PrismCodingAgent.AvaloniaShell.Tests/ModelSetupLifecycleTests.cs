@@ -14,13 +14,9 @@ public sealed class ModelSetupLifecycleTests
     {
         var paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), "CodingChatRoom-ModelSetup", Guid.NewGuid().ToString("N")));
         Console.WriteLine(paths.RootDirectory);
-        await using var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher());
-        var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
-        var record = new WorkTaskRecord(Guid.NewGuid(), "Task 1", null, null, null);
-        var task = MainViewModel.CreateRuntimeTask(runtime, record, abilities);
-        var manager = new WorkTaskManager([record], new WorkTaskStore(paths));
-        var main = MainViewModel.Create([task], manager, runtime.SettingsService,
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new Dispatcher()), abilities, paths);
+        var application = await CodingAgentApplication.OpenAsync(paths, new Dispatcher());
+        await using var main = MainViewModel.Create(application, new AbilityCatalog(paths.AbilitiesDirectory));
+        var task = main.ActiveWorkTask;
         await main.InitializeSettingsAsync();
         var settings = main.SettingsViewModel ?? throw new InvalidOperationException();
         var provider = settings.Providers.Single();

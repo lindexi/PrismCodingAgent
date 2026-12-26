@@ -56,14 +56,10 @@ internal sealed class ShellScreenshotSession : IAsyncDisposable
         }
         var dispatcher = new AvaloniaMainThreadDispatcher();
         await DefaultAbilityInstaller.InstallOnceAsync(paths.AbilitiesDirectory);
-        var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher);
+        var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
         var abilities = new AbilityCatalog(paths.AbilitiesDirectory);
         await abilities.RefreshAsync();
-        var record = new WorkTaskRecord(Guid.NewGuid(), Lang.Current.IetfLanguageTag == "en" ? "Task 1" : "工作任务 1", null, null, null);
-        var task = MainViewModel.CreateRuntimeTask(runtime, record, abilities);
-        var manager = new WorkTaskManager([record], new WorkTaskStore(paths));
-        var model = MainViewModel.Create([task], manager, runtime.SettingsService,
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, dispatcher), abilities, paths);
+        var model = MainViewModel.Create(application, abilities);
         await model.InitializeSettingsAsync();
         var window = new CodingShell.MainWindow { DataContext = model };
         window.Show();

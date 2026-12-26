@@ -13,14 +13,15 @@ public sealed class AutomaticSessionTitleSettingsTests
     public async Task WhenSavingDisabledThenNewSettingsRestoreIt()
     {
         var paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), Guid.NewGuid().ToString("N")));
-        var service = new CodingChatSettingsService(paths);
-        using var settings = new SettingsViewModel(service, IgnoreNavigation);
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        var service = app.Settings;
+        using var settings = new SettingsViewModel(app, IgnoreNavigation);
         await settings.LoadAsync();
         settings.ShellSettings.IsAutomaticSessionTitleEnabled = false;
         Assert.IsTrue(service.AppliedShellSettings.IsAutomaticSessionTitleEnabled);
         await ((SimpleAsyncCommand)settings.SaveCommand).ExecuteAsync();
 
-        using var restored = new SettingsViewModel(new CodingChatSettingsService(paths), IgnoreNavigation);
+        using var restored = new SettingsViewModel(app, IgnoreNavigation);
         await restored.LoadAsync();
 
         Assert.IsFalse(restored.ShellSettings.IsAutomaticSessionTitleEnabled);

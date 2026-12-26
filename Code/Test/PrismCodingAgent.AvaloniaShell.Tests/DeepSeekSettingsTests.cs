@@ -18,9 +18,9 @@ public sealed class DeepSeekSettingsTests
     [DataRow(null, "https://third-party.example/v1", null)]
     public async Task WhenLoadingSettingsThenOnlyOfficialServiceCanFillMissingKey(string? savedKey, string endpoint, string? expected)
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration(endpoint), new PrismCodingAgentShellSettings { DeepSeekApiKey = savedKey, LanguageTag = Lang.Current.IetfLanguageTag });
-        var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        await app.SaveSettingsAsync(Configuration(endpoint), new PrismCodingAgentShellSettings { DeepSeekApiKey = savedKey, LanguageTag = Lang.Current.IetfLanguageTag });
+        using var viewModel = new SettingsViewModel(app, static () => { });
 
         await viewModel.LoadAsync();
 
@@ -33,14 +33,14 @@ public sealed class DeepSeekSettingsTests
     [DataRow(" ", "official-key")]
     public async Task WhenSavingKeyThenNewViewModelLoadsPersistedResolvedKey(string? input, string expected)
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration("https://api.deepseek.com/v1"), new PrismCodingAgentShellSettings { LanguageTag = Lang.Current.IetfLanguageTag });
-        var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        await app.SaveSettingsAsync(Configuration("https://api.deepseek.com/v1"), new PrismCodingAgentShellSettings { LanguageTag = Lang.Current.IetfLanguageTag });
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
         viewModel.DeepSeekApiKey = input;
 
         await ((SimpleAsyncCommand)viewModel.SaveCommand).ExecuteAsync();
-        var reloaded = new SettingsViewModel(service, static () => { });
+        using var reloaded = new SettingsViewModel(app, static () => { });
         await reloaded.LoadAsync();
 
         Assert.AreEqual(expected, reloaded.DeepSeekApiKey);
@@ -49,8 +49,9 @@ public sealed class DeepSeekSettingsTests
     [TestMethod]
     public async Task WhenSavingExplicitKeyThenShellSettingsFileContainsKey()
     {
-        var service = CreateService();
-        var viewModel = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        var service = app.Settings;
+        using var viewModel = new SettingsViewModel(app, static () => { });
         await viewModel.LoadAsync();
         viewModel.LanguageTag = Lang.Current.IetfLanguageTag;
         viewModel.DeepSeekApiKey = "persisted-key";
@@ -75,20 +76,20 @@ public sealed class DeepSeekSettingsTests
     [TestMethod]
     public async Task WhenSavingAutomaticKeyThenProviderChangesStillUpdateIt()
     {
-        var service = CreateService();
-        await service.SaveAsync(Configuration("https://api.deepseek.com/v1"), new PrismCodingAgentShellSettings { LanguageTag = Lang.Current.IetfLanguageTag });
-        using var settings = new SettingsViewModel(service, static () => { });
+        await using var app = await CreateApplicationAsync();
+        await app.SaveSettingsAsync(Configuration("https://api.deepseek.com/v1"), new PrismCodingAgentShellSettings { LanguageTag = Lang.Current.IetfLanguageTag });
+        using var settings = new SettingsViewModel(app, static () => { });
         await settings.LoadAsync();
         await ((SimpleAsyncCommand)settings.SaveCommand).ExecuteAsync();
         settings.Providers[0].ApiKey = "updated-test-key";
         Assert.AreEqual("updated-test-key", settings.DeepSeekApiKey);
     }
 
-    private CodingChatSettingsService CreateService()
+    private Task<CodingAgentApplication> CreateApplicationAsync()
     {
         string root = Path.Join(Path.GetTempPath(), "PrismDeepSeekTests", Guid.NewGuid().ToString("N"));
         TestContext.WriteLine(root);
-        return new CodingChatSettingsService(CodingChatRoomPaths.Create(root));
+        return WorkTaskTestHost.OpenAsync(CodingChatRoomPaths.Create(root));
     }
 
     private static AgentApiManagerConfiguration Configuration(string endpoint) => new()

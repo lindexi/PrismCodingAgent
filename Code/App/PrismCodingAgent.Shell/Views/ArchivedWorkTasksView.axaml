@@ -1,6 +1,7 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:localizations="clr-namespace:PrismCodingAgent.CodingShell.Localizations"
+             xmlns:tasks="clr-namespace:AgentLib.Coding.Applications.WorkTasks;assembly=AgentLib.Coding"
              xmlns:views="using:PrismCodingAgent.CodingShell.Views"
              xmlns:vm="clr-namespace:PrismCodingAgent.CodingShell.ViewModels"
              x:Class="PrismCodingAgent.CodingShell.Views.ArchivedWorkTasksView"
@@ -21,7 +22,7 @@
                     </Style>
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
-                    <DataTemplate x:DataType="vm:ArchivedWorkTaskItemViewModel">
+                    <DataTemplate x:DataType="tasks:WorkTaskInfo">
                         <Border Classes="Card" Padding="16" Margin="0,4">
                             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
                                 <StackPanel Spacing="8">

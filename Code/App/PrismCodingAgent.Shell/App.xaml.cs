@@ -43,8 +43,8 @@ public partial class App : Application
             var logger = InitializeLogging(paths);
             var dispatcher = new WpfMainThreadDispatcher();
             var model = await ShellStartup.InitializeAsync(paths, dispatcher, logger, ProcessLogger);
-            await ShellStartup.StartMcpAsync(model, dispatcher, ProcessLogger);
             var window = new MainWindow(ProcessLogger) { DataContext = model };
+            window.McpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
             window.Show();
             return window;
         }

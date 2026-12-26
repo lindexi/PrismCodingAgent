@@ -138,7 +138,8 @@ public sealed class SecretInputControlTests
         {
             OpenAIConfigurationList = [new("https://api.deepseek.com", "loaded-test-key")],
         }, new PrismCodingAgentShellSettings());
-        using var settings = new SettingsViewModel(service, static () => { });
+        await using var app = await WorkTaskTestHost.OpenAsync(CodingChatRoomPaths.Create(root));
+        using var settings = new SettingsViewModel(app, static () => { });
         var view = new SettingsView { DataContext = settings };
         var window = new Window { Content = view, Width = 900, Height = 700 };
         try

@@ -14,7 +14,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     {
         using var temporaryDirectory = new TemporaryDirectory();
         var paths = CodingChatRoomPaths.Create(temporaryDirectory.Path);
-        await using var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateMainThreadDispatcher());
+        await using var runtime = await CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher());
 
         Assert.AreSame(runtime.ResponsesRunner, runtime.ResponsesRunner);
     }
@@ -24,9 +24,9 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     {
         using var firstDirectory = new TemporaryDirectory();
         using var secondDirectory = new TemporaryDirectory();
-        await using var first = await CodingWorkTaskRuntimeFactory.InitializeAsync(
+        await using var first = await CodingWorkTaskRuntime.CreateAsync(
             CodingChatRoomPaths.Create(firstDirectory.Path), new ImmediateMainThreadDispatcher());
-        await using var second = await CodingWorkTaskRuntimeFactory.InitializeAsync(
+        await using var second = await CodingWorkTaskRuntime.CreateAsync(
             CodingChatRoomPaths.Create(secondDirectory.Path), new ImmediateMainThreadDispatcher());
 
         Assert.AreNotSame(first.ResponsesRunner, second.ResponsesRunner);
@@ -70,7 +70,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     {
         using var temporaryDirectory = new TemporaryDirectory();
         CodingChatRoomPaths paths = CodingChatRoomPaths.Create(temporaryDirectory.Path);
-        await using var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateMainThreadDispatcher());
+        await using var runtime = await CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher());
         Assert.IsEmpty(runtime.EndpointManager.GetSupportedModels());
     }
 
@@ -84,7 +84,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         await File.WriteAllTextAsync(paths.ConfigurationFile.FullName, "{ invalid json");
 
         await Assert.ThrowsExactlyAsync<System.Text.Json.JsonException>(
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateMainThreadDispatcher()));
+            () => CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher()));
     }
 
     [TestMethod(DisplayName = "空 Key 的提供商配置应正常启动")]
@@ -96,7 +96,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         paths.EnsureDirectories();
         await CreateConfiguration(primaryModel: null, key: string.Empty).SaveToFileAsync(paths.ConfigurationFile);
 
-        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(
+        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntime.CreateAsync(
             paths,
             new ImmediateMainThreadDispatcher());
 
@@ -114,7 +114,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
             .SaveToFileAsync(paths.ConfigurationFile);
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
-            () => CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateMainThreadDispatcher()));
+            () => CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher()));
 
         StringAssert.Contains(exception.Message, "missing-model");
     }
@@ -129,7 +129,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         await CreateConfiguration(primaryModel: "test-model", key: "test-key")
             .SaveToFileAsync(paths.ConfigurationFile);
 
-        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(
+        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntime.CreateAsync(
             paths,
             new ImmediateMainThreadDispatcher());
 

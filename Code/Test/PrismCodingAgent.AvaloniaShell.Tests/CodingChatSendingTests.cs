@@ -38,12 +38,13 @@ public sealed class CodingChatSendingTests
     {
         var manager = CreateManager();
         var runner = new TestCodingChatRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(), runner);
-        await application.InitializeAsync();
-        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = prompt };
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new TestSessionStore(), runner);
+        var task = host.WorkTasks.Single();
+        await task.RequireRuntime().Controller.InitializeAsync();
+        await task.SaveAgentAsync(new WorkTaskAgentInfo { SystemPrompt = prompt });
         var image = new DataContent(new byte[] { 1, 2, 3 }, "image/png");
 
-        Task sending = application.SendMessageAsync([new TextContent("check"), image]);
+        Task sending = task.SubmitAsync([new TextContent("check"), image], CancellationToken.None);
         await runner.Started.Task;
         runner.Complete("done");
         await sending;
@@ -59,15 +60,17 @@ public sealed class CodingChatSendingTests
     {
         var manager = CreateManager();
         var runner = new TestCodingChatRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(), runner);
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new TestSessionStore(), runner);
+        var task = host.WorkTasks.Single();
+        var application = task.RequireRuntime().Controller;
         await application.InitializeAsync();
-        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = "First" };
+        await task.SaveAgentAsync(new WorkTaskAgentInfo { SystemPrompt = "First" });
         Task first = application.SendMessageAsync("one");
         await runner.Started.Task;
         runner.Complete("done");
         await first;
         var original = manager.SelectedSession;
-        application.WorkTaskAgent = new WorkTaskAgent { SystemPrompt = "Second" };
+        await task.SaveAgentAsync(new WorkTaskAgentInfo { SystemPrompt = "Second" });
 
         Task second = application.SendMessageAsync("two");
         await runner.SecondRunStarted.Task;
@@ -95,13 +98,14 @@ public sealed class CodingChatSendingTests
         var manager = CreateManager();
         var codingRunner = new TestCodingChatRunner(manager);
         var responsesRunner = new TestCodingChatRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(
-            manager, new TestSessionStore(), codingRunner);
-        await application.InitializeAsync();
+        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new TestSessionStore(), codingRunner,
+            responsesRunner: responsesRunner);
+        var task = host.WorkTasks.Single();
+        await task.RequireRuntime().Controller.InitializeAsync();
+        using var chat = new ChatViewModel(task) { IsResponsesApiEnabled = useResponses };
 
         var expected = useResponses ? responsesRunner : codingRunner;
-        Task sending = application.SendMessageAsync([new TextContent("check")],
-            new CodingChatRunOptions { EnableAutomaticCompression = false, LanguageTag = "en" }, runner: expected);
+        Task sending = chat.SendMessageAsync([new TextContent("check")]);
         await expected.Started.Task;
         Assert.IsFalse((useResponses ? codingRunner : responsesRunner).Started.Task.IsCompleted);
         expected.Complete("done");
@@ -113,11 +117,13 @@ public sealed class CodingChatSendingTests
     public async Task SendCommandShouldAllowAnotherSendWhileTitleIsGenerating()
     {
         var paths = CodingChatRoomPaths.Create(CreateTestDirectory());
-        await using var runtime = await CodingWorkTaskRuntimeFactory.InitializeAsync(paths, new ImmediateMainThreadDispatcher());
+        await using var host = await WorkTaskTestHost.OpenAsync(paths);
+        var task = host.WorkTasks.Single();
+        var runtime = task.RequireRuntime();
         using var client = new PendingTitleChatClient();
         runtime.EndpointManager.RegisterLanguageModelProvider(client);
         runtime.EndpointManager.PrimaryModel = client;
-        using var chat = new ChatViewModel(runtime)
+        using var chat = new ChatViewModel(task)
         {
             IsResponsesApiEnabled = false,
             RunOptions = { EnableAutomaticCompression = false },

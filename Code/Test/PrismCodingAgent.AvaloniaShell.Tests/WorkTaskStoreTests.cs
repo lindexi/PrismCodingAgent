@@ -22,17 +22,19 @@ public sealed class WorkTaskStoreTests
         CodingChatRoomPaths paths = CodingChatRoomPaths.Create(CreateRootDirectory());
         var store = new WorkTaskStore(paths);
         Guid id = Guid.NewGuid();
-        var record = new WorkTaskRecord(
-            id,
-            "Long running task",
-            Path.GetFullPath(paths.RootDirectory),
-            "test-provider/test-model",
-            ReasoningEffort.High,
-            true,
-            WorkTaskAgent: new WorkTaskAgent { Name = "Reviewer", Description = "Reviews", SystemPrompt = "First\nSecond" });
+        var record = new WorkTaskInfo
+        {
+            Id = id,
+            DisplayName = "Long running task",
+            WorkspacePath = Path.GetFullPath(paths.RootDirectory),
+            ModelReference = "test-provider/test-model",
+            ReasoningEffort = ReasoningEffort.High,
+            IsArchived = true,
+            WorkTaskAgent = new WorkTaskAgentInfo { Name = "Reviewer", Description = "Reviews", SystemPrompt = "First\nSecond" },
+        };
 
         await store.SaveAsync([record]);
-        IReadOnlyList<WorkTaskRecord> loaded = await store.LoadAsync();
+        var loaded = await store.LoadAsync();
 
         Assert.AreEqual(record, loaded.Single());
     }
@@ -51,10 +53,10 @@ public sealed class WorkTaskStoreTests
             """);
         var store = new WorkTaskStore(paths);
 
-        IReadOnlyList<WorkTaskRecord> firstLoad = await store.LoadAsync();
+        var firstLoad = await store.LoadAsync();
         Assert.IsNotNull(store.LastRecoveryInfo);
         WorkTaskRecoveryInfo recoveryInfo = store.LastRecoveryInfo;
-        IReadOnlyList<WorkTaskRecord> secondLoad = await store.LoadAsync();
+        var secondLoad = await store.LoadAsync();
 
         CollectionAssert.AreEqual(firstLoad.Select(task => task.Id).ToArray(), secondLoad.Select(task => task.Id).ToArray());
         Assert.AreEqual(2, recoveryInfo.AssignedMissingIdCount);
@@ -76,7 +78,7 @@ public sealed class WorkTaskStoreTests
             """);
         var store = new WorkTaskStore(paths);
 
-        IReadOnlyList<WorkTaskRecord> loaded = await store.LoadAsync();
+        var loaded = await store.LoadAsync();
         Assert.IsNotNull(store.LastRecoveryInfo);
         WorkTaskRecoveryInfo recoveryInfo = store.LastRecoveryInfo;
 
@@ -91,7 +93,7 @@ public sealed class WorkTaskStoreTests
     {
         var store = new WorkTaskStore(CodingChatRoomPaths.Create(CreateRootDirectory()));
 
-        IReadOnlyList<WorkTaskRecord> loaded = await store.LoadAsync();
+        var loaded = await store.LoadAsync();
 
         Assert.IsEmpty(loaded);
     }
@@ -101,7 +103,7 @@ public sealed class WorkTaskStoreTests
     {
         CodingChatRoomPaths paths = CodingChatRoomPaths.Create(CreateRootDirectory());
         var store = new WorkTaskStore(paths);
-        var original = new WorkTaskRecord(Guid.NewGuid(), "Original", null, null, null);
+        var original = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Original" };
         await store.SaveAsync([original]);
         byte[] originalBytes = await File.ReadAllBytesAsync(paths.WorkTasksFile.FullName);
         using var cancellation = new CancellationTokenSource();

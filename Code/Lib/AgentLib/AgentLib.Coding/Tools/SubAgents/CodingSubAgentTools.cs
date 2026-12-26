@@ -129,6 +129,7 @@ internal sealed class CodingSubAgentTools
         CodingToolContext childToolContext = parentContext.ToolContext with
         {
             Session = subSession,
+            Application = null,
             Options = option,
         };
         var context = new CodingRunContext(childToolContext, childClient, childMessage)
