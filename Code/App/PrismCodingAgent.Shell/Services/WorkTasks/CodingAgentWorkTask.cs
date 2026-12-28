@@ -97,7 +97,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     internal async Task OpenAsync()
     {
-        var runtime = await Application.CreateRuntimeAsync();
+        var runtime = await CodingWorkTaskRuntime.CreateAsync(Application);
         try
         {
             await runtime.RestoreConfigurationAsync(Info, validatePath: !Info.IsArchived);

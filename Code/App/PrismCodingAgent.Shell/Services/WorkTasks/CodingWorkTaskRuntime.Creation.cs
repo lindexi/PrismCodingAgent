@@ -9,10 +9,7 @@ using AgentLib.Coding.Responses;
 using AgentLib.Coding.Settings;
 using AgentLib.Coding.Tools;
 using AgentLib.Core;
-using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
-using AgentLib.Logging;
-using AgentLib.Logging.Sessions;
-using PrismCodingAgent.CodingShell.Infrastructure;
+using PrismCodingAgent.CodingShell.Services.Applications;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Sessions;
 using PrismCodingAgent.CodingShell.Services.Settings;
@@ -22,28 +19,19 @@ namespace PrismCodingAgent.CodingShell.Services.WorkTasks;
 
 internal sealed partial class CodingWorkTaskRuntime
 {
-    internal static async Task<CodingWorkTaskRuntime> CreateAsync(CodingChatRoomPaths paths,
-        IMainThreadDispatcher mainThreadDispatcher, FileCopilotChatLogger? fileLogger = null,
-        ISessionCopilotChatLogger? processLogger = null, CodingChatSettingsService? sharedSettings = null)
+    internal static async Task<CodingWorkTaskRuntime> CreateAsync(CodingAgentApplication application)
     {
-        ArgumentNullException.ThrowIfNull(paths);
-        ArgumentNullException.ThrowIfNull(mainThreadDispatcher);
-        paths.EnsureDirectories();
-        paths.ConfigurationFile.Refresh();
-        var configuration = paths.ConfigurationFile.Exists
-            ? await AgentApiManagerConfiguration.FromJsonFileAsync(paths.ConfigurationFile).ConfigureAwait(false)
-            : new AgentApiManagerConfiguration();
-        var settings = sharedSettings ?? new CodingChatSettingsService(paths);
-        if (sharedSettings is null)
-            settings.ApplyShellSettings(configuration, await settings.LoadInitialShellSettingsAsync().ConfigureAwait(false));
+        var settings = application.Settings;
         var instructions = GetCopilotInstructionsPath(settings.AppliedShellSettings);
-        var logger = fileLogger ?? new FileCopilotChatLogger(paths.LogDirectory);
-        var store = new FileCopilotChatSessionStore(paths.SessionDirectory.FullName, paths.LogDirectory, processLogger);
+        var mainThreadDispatcher = application.Dispatcher;
+        var logger = application.FileLogger;
+        var processLogger = application.ProcessLogger;
+        var store = application.History;
         var endpoints = new AgentApiEndpointManager();
         CodingAgent? agent = null;
         try
         {
-            endpoints.LoadConfiguration(configuration);
+            endpoints.LoadConfiguration(settings.AppliedModelConfiguration);
             endpoints.WebProxy = CreateWebProxy(settings.AppliedShellSettings);
             var chat = new CopilotChatManager(logger, store)
             {
@@ -58,13 +46,17 @@ internal sealed partial class CodingWorkTaskRuntime
             var workspace = new CodingWorkspaceController(mainThreadDispatcher);
             var sessions = new FileCodingChatSessionStore(store, chat, mainThreadDispatcher);
             var runner = new CodingAgentChatRunner(chat, agent, processLogger);
-            return new CodingWorkTaskRuntime(paths, settings, logger, chat, agent, workspace, sessions, runner,
+            return new CodingWorkTaskRuntime(application.Paths, settings, logger, chat, agent, workspace, sessions, runner,
                 () => new ResponsesCodingChatRunner(chat, new ResponsesCodingAgent(agent, instructions)), processLogger);
         }
-        catch
+        catch (Exception creationError)
         {
-            endpoints.HttpClient?.Dispose();
-            if (agent is not null) await agent.DisposeAsync().ConfigureAwait(false);
+            try
+            {
+                endpoints.HttpClient?.Dispose();
+                if (agent is not null) await agent.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception cleanupError) { throw new AggregateException(creationError, cleanupError); }
             throw;
         }
     }
