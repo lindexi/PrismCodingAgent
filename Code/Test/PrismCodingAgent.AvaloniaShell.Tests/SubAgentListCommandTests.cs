@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AgentLib.Coding;
 using AgentLib.Coding.Tools;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders.Fakes;
@@ -11,15 +10,41 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 public sealed class SubAgentListCommandTests
 {
     [TestMethod]
-    public async Task ListShowsOnlyConfiguredTasksWithoutExposingPromptsOrRestoringArchives()
+    public async Task WorkTaskAgentListShowsOnlyNamesAndDescriptionsInDirectoryOrder()
     {
-        await using var app = await WorkTaskTestHost.OpenAsync("current", "unconfigured", "archived");
-        var current = app.WorkTasks[0];
-        var archived = app.WorkTasks[2];
-        await current.SaveAgentAsync(new() { Name = "reviewer", Description = "Review code", SystemPrompt = "private" });
-        await archived.SaveAgentAsync(new() { SystemPrompt = "private" });
+        await using var app = await WorkTaskTestHost.OpenAsync("current", "unconfigured", "unnamed", "archived");
+        var archived = app.WorkTasks[3];
+        await app.WorkTasks[0].SaveAgentAsync(new() { Name = "reviewer", Description = "Review code\nCheck tests", SystemPrompt = "private" });
+        await app.WorkTasks[2].SaveAgentAsync(new() { Name = "  ", Description = "unnamed" });
+        await archived.SaveAgentAsync(new() { Name = "writer" });
         await archived.ArchiveAsync();
 
+        var output = await ExecuteAsync(app, "worktask", "agent", "list");
+
+        Assert.AreEqual($"### reviewer{Environment.NewLine}{Environment.NewLine}Review code\nCheck tests{Environment.NewLine}{Environment.NewLine}### writer", output);
+        Assert.IsNull(archived.Runtime);
+    }
+
+    [TestMethod]
+    public async Task WorkTaskAgentListReportsNoNamedAgents()
+    {
+        await using var app = await WorkTaskTestHost.OpenAsync("current");
+        await app.WorkTasks[0].SaveAgentAsync(new() { SystemPrompt = "private" });
+
+        Assert.AreEqual("当前没有已配置的工作任务智能体。", await ExecuteAsync(app, "worktask", "agent", "list"));
+    }
+
+    [TestMethod]
+    public async Task SubAgentListDoesNotIncludeWorkTaskAgents()
+    {
+        await using var app = await WorkTaskTestHost.OpenAsync("current");
+        await app.WorkTasks[0].SaveAgentAsync(new() { Name = "reviewer" });
+
+        Assert.AreEqual("[]", await ExecuteAsync(app, "subagent", "list"));
+    }
+
+    private static async Task<string> ExecuteAsync(CodingAgentApplication app, params string[] argv)
+    {
         using var client = new FakeChatClient();
         AIFunction? command = null;
         client.OnGetStreamingResponseAsync = (_, options, _) =>
@@ -27,24 +52,13 @@ public sealed class SubAgentListCommandTests
             command = options?.Tools?.OfType<AIFunction>().Single(tool => tool.Name == "ExecuteCommand");
             return AsyncEnumerable.Repeat(new ChatResponseUpdate(ChatRole.Assistant, "OK"), 1);
         };
-        var runtime = current.RequireRuntime();
+        var runtime = app.WorkTasks[0].RequireRuntime();
         var tools = new CodingToolContext { Application = app, Session = runtime.ChatManager.SelectedSession };
         var context = new CodingRunContext(tools, client, CopilotChatMessage.CreateAssistant(string.Empty, false));
         var run = await runtime.CodingAgent.RunAsync(context, [new TextContent("list")]);
         await run.CompletionTask;
         Assert.IsNotNull(command);
-
-        var output = await command.InvokeAsync(new AIFunctionArguments { ["argv"] = new[] { "subagent", "list" } });
-
-        using var result = JsonDocument.Parse(Assert.IsInstanceOfType<string>(output));
-        var tasks = result.RootElement.GetProperty("WorkTaskAgents");
-        Assert.AreEqual(2, tasks.GetArrayLength());
-        Assert.AreEqual(current.Id, tasks[0].GetProperty("Id").GetGuid());
-        Assert.AreEqual("current", tasks[0].GetProperty("DisplayName").GetString());
-        Assert.AreEqual("reviewer", tasks[0].GetProperty("Name").GetString());
-        Assert.AreEqual("Review code", tasks[0].GetProperty("Description").GetString());
-        Assert.AreEqual(archived.Id, tasks[1].GetProperty("Id").GetGuid());
-        Assert.DoesNotContain("private", result.RootElement.GetRawText());
-        Assert.IsNull(archived.Runtime);
+        var output = await command.InvokeAsync(new AIFunctionArguments { ["argv"] = argv });
+        return Assert.IsInstanceOfType<string>(output);
     }
 }

@@ -8,31 +8,43 @@ namespace AgentLib.Coding.Tools.ExecuteCommands;
 
 internal sealed class ExecuteCommandTool
 {
-    private readonly ICommandHandler[] _handlers;
+    private readonly IReadOnlyList<ICommandHandler> _handlers;
     private readonly string? _workspacePath;
 
     private ExecuteCommandTool(CodingRunContext context)
     {
         _workspacePath = context.WorkspacePath;
-        _handlers =
+        List<ICommandHandler> handlers =
         [
             new GitCommand(context.Session.Logger),
             new GitHub.GitHubCommand(context.HttpClient, context.Settings?.GitHubToken),
             new WinRemoteShellCommand(context),
             new DotNetCommand(context.Session.Logger),
-            new SubAgentListCommand(context.ToolContext),
+            new SubAgentListCommand(context.Session),
         ];
+        if (context.ToolContext.Application is { } application)
+        {
+            handlers.Add(new WorkTaskCommand(application));
+        }
+
+        _handlers = handlers;
     }
 
     internal static ToolRegistration CreateRegistration(CodingRunContext context)
     {
         var tool = new ExecuteCommandTool(context);
-        return new ToolRegistration(AIFunctionFactory.Create(tool.RunAsync, new AIFunctionFactoryOptions
-        {
-            Name = "ExecuteCommand",
-            Description = "执行命令。输入 `help` 查询用法。",
-            MarshalResult = static (result, _, _) => ValueTask.FromResult(result),
-        }), CreatePresentation);
+        return new ToolRegistration
+        (
+            AIFunctionFactory.Create
+            (
+                tool.RunAsync, new AIFunctionFactoryOptions
+                {
+                    Name = "ExecuteCommand",
+                    Description = "执行命令。输入 `help` 查询用法。",
+                    MarshalResult = static (result, _, _) => ValueTask.FromResult(result),
+                }
+            ), CreatePresentation
+        );
     }
 
     private static ToolCallPresentation CreatePresentation(IDictionary<string, object?> arguments)
@@ -57,12 +69,14 @@ internal sealed class ExecuteCommandTool
             ? $"\"{argument.Replace("\r", "\\r", StringComparison.Ordinal).Replace("\n", "\\n", StringComparison.Ordinal)}\""
             : argument;
 
-    private Task<string> RunAsync(
+    private Task<string> RunAsync
+    (
         [Description("命令、子命令和参数逐项传入，含空格的参数不拆分。")]
         string[]? argv = null,
         [Description("工作目录。相对路径以当前工作区为基准，留空则使用当前工作区。")]
         string? workingDirectory = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default
+    )
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (argv is null || argv.Length == 0)
@@ -94,15 +108,24 @@ internal sealed class ExecuteCommandTool
         if (topics.IsEmpty)
         {
             var summaries = _handlers.Select(handler => $"{handler.Topic}：{handler.Summary}");
-            return CommandResult.Format("成功", "help", detail: string.Join(Environment.NewLine,
-                summaries.Prepend("在 `help` 后加上主题名查看详细用法。")));
+            return CommandResult.Format
+            (
+                "成功", "help", detail: string.Join
+                (
+                    Environment.NewLine,
+                    summaries.Prepend("在 `help` 后加上主题名查看详细用法。")
+                )
+            );
         }
 
         if (topics is [string topic])
         {
             foreach (ICommandHandler handler in _handlers)
             {
-                if (handler.Topic == topic) return CommandResult.Format("成功", "help", detail: handler.Usage);
+                if (handler.Topic == topic)
+                {
+                    return CommandResult.Format("成功", "help", detail: handler.Usage);
+                }
             }
         }
 
