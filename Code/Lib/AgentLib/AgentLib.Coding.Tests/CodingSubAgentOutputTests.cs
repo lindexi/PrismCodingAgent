@@ -435,6 +435,56 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
+    [DataRow(false, "worker", "initial 1", "follow up 1")]
+    [DataRow(false, "newcomer", "follow up 1")]
+    [DataRow(true, "worker", "initial 1", "follow up 1")]
+    [DataRow(true, "newcomer", "follow up 1")]
+    public async Task WhenReopeningMultipleChildrenThenOnlyTheNamedChildHistoryIsUsed(bool thinking, string name, params string[] expected)
+    {
+        var store = new AgentLib.Logging.Sessions.FileCopilotChatSessionStore(Directory.CreateTempSubdirectory().FullName);
+        var id = Guid.NewGuid();
+        var started = DateTimeOffset.Now;
+        var logger = new CopilotChatManager().ChatLogger;
+        var original = new CopilotChatSession(store.CreateStorage(id, started), id, started, logger);
+        await using (var agent = new CodingAgent())
+        {
+            await DelegateAsync(agent, original, "worker", "initial");
+            await DelegateAsync(agent, original, "reviewer", "review");
+            await store.SaveSessionAsync(original, null);
+        }
+
+        var loaded = await ReopenAsync();
+        await using (var agent = new CodingAgent())
+        {
+            var messages = await DelegateAsync(agent, loaded, name, "follow up");
+            CollectionAssert.AreEqual(expected, messages);
+            await store.SaveSessionAsync(loaded, null);
+        }
+
+        var reopened = await ReopenAsync();
+        await using var nextAgent = new CodingAgent();
+        CollectionAssert.AreEqual(new[] { "review 1", "check 1" }, await DelegateAsync(nextAgent, reopened, "reviewer", "check"));
+        CollectionAssert.AreEqual(expected.Append("check 1").ToArray(), await DelegateAsync(nextAgent, reopened, name, "check"));
+
+        async Task<CopilotChatSession> ReopenAsync()
+        {
+            var data = await store.LoadSessionAsync(id);
+            var session = new CopilotChatSession(store.CreateStorage(id, data.StartedTime), id, data.StartedTime, logger);
+            foreach (var item in data.AdditionalInfo)
+                session.AdditionalInfo.Set(item.Key, new JsonSessionAdditionalInfo(item.Value));
+            return session;
+        }
+
+        async Task<string[]> DelegateAsync(CodingAgent agent, CopilotChatSession session, string child, string prompt)
+        {
+            var turn = new Scenario(useThinking: thinking, childTask: prompt);
+            await (await turn.StartAsync(agent, session: session, childName: child)).CompletionTask;
+            Assert.AreEqual("submitted", turn.ParentResult);
+            return turn.FirstChildUserMessages?.Select(message => message.Text).ToArray() ?? [];
+        }
+    }
+
+    [TestMethod]
     [DataRow("worker", true)]
     [DataRow("broken", false)]
     public async Task WhenStoredIndexContainsAnObjectThenNamedChildCanRun(string childName, bool retainsHistory)
