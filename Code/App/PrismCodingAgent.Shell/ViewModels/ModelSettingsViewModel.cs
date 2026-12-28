@@ -1,3 +1,4 @@
+using System;
 using AgentLib.Core.AgentApiManagers.Contexts;
 
 namespace PrismCodingAgent.CodingShell.ViewModels;
@@ -14,16 +15,18 @@ public sealed class ModelSettingsViewModel : ViewModelBase
     private bool _supportsImageInput;
     private bool _isFlash;
 
+    internal event EventHandler? ReferenceChanged;
+
     public string Provider
     {
         get => _provider;
-        set => SetField(ref _provider, value);
+        set { if (SetField(ref _provider, value)) ReferenceChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     public string ModelName
     {
         get => _modelName;
-        set => SetField(ref _modelName, value);
+        set { if (SetField(ref _modelName, value)) ReferenceChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     public string? ModelId

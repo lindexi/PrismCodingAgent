@@ -30,6 +30,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     private readonly CopilotChatManager? _chatManager;
     private readonly CodingWorkTaskController? _workTaskController;
     private readonly CodingWorkspaceController? _workspaceController;
+    private string _workspaceInput = string.Empty;
     private readonly AbilityCatalog? _abilityCatalog;
     internal CodingWorkTaskRuntime? Runtime { get; }
     private readonly WorkspaceChangedFilesProjection? _changedFiles;
@@ -99,7 +100,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         ApplyWorkspaceCommand = new SimpleAsyncCommand(ApplyWorkspaceAsync, () => CanApplyWorkspace);
         _chatManager.PropertyChanged += OnChatManagerPropertyChanged;
         _workTaskController.StateChanged += OnWorkTaskControllerStateChanged;
-        _workspaceController.PropertyChanged += OnWorkspaceControllerPropertyChanged;
+        _workspaceInput = _workspaceController.NextRunWorkspacePath ?? string.Empty;
+        _workspaceController.WorkspaceApplied += OnWorkspaceApplied;
+        _workspaceController.ChangingStateChanged += OnWorkspaceChangingStateChanged;
         if (_abilityCatalog is not null)
         {
             _abilityCatalog.Changed += OnAbilityCatalogChanged;
@@ -170,7 +173,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// <summary>
     /// 获取可选择的思考强度。
     /// </summary>
-    public ObservableCollection<ReasoningEffortOptionViewModel> AvailableReasoningEfforts { get; } = [];
+    public ObservableCollection<ReasoningEffortOptionViewModel> AvailableReasoningEfforts { get; } = new(ReasoningEffortOptionViewModel.CreateOptions());
 
     /// <summary>
     /// 获取或设置当前思考强度。
@@ -186,9 +189,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 RunOptions.ReasoningEffort = value.Value;
                 return;
             }
-            if (AttachedWorkTask is not { } task) return;
-            if (RunOptions.ReasoningEffort == value.Value && (!_effortSave.IsCompleted || task.Info.ReasoningEffort == value.Value)) return;
-            _effortSave = SaveSelectionAsync(task, task.SetReasoningEffortAsync(value.Value));
+            AttachedWorkTask?.SetReasoningEffort(value.Value);
         }
     }
 
@@ -201,8 +202,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         set
         {
             if (AttachedWorkTask is not { } task || value is null || !AvailableModels.Contains(value)) return;
-            if (value == _selectedModel && (!_modelSave.IsCompleted || task.Info.ModelReference == value.DisplayName)) return;
-            _modelSave = SaveSelectionAsync(task, task.SelectModelAsync(value.DisplayName));
+            task.SelectModel(value.DisplayName);
         }
     }
 
@@ -301,6 +301,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     /// <summary>有效消息准备完成、即将提交发送时发生。</summary>
     public event EventHandler? MessageSending;
+    internal event EventHandler? SessionChanged;
+    internal event EventHandler? ActivityChanged;
+    internal event EventHandler? WorkspaceChanged;
 
     /// <summary>
     /// 获取压缩当前对话命令。
@@ -375,14 +378,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// </summary>
     public string WorkspaceInput
     {
-        get => _workspaceController?.WorkspaceInput ?? string.Empty;
-        set
-        {
-            if (_workspaceController is not null)
-            {
-                _workspaceController.WorkspaceInput = value;
-            }
-        }
+        get => _workspaceInput;
+        set => SetField(ref _workspaceInput, value ?? string.Empty);
     }
 
     /// <summary>
@@ -409,33 +406,6 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     {
         RunOptions.PropertyChanged += OnRunOptionsChanged;
         Lang.LanguageChanged += OnLanguageChanged;
-        RebuildReasoningEfforts();
-    }
-
-    private void RebuildReasoningEfforts()
-    {
-        AvailableReasoningEfforts.Clear();
-        foreach (var option in ReasoningEffortOptionViewModel.CreateOptions())
-            AvailableReasoningEfforts.Add(option);
-        OnPropertyChanged(nameof(SelectedReasoningEffort));
-    }
-
-    private Task _modelSave = Task.CompletedTask;
-    private Task _effortSave = Task.CompletedTask;
-    internal Task SelectionSave => Task.WhenAll(_modelSave, _effortSave);
-
-    private static async Task SaveSelectionAsync(CodingAgentWorkTask task, Task save)
-    {
-        try
-        {
-            await save;
-        }
-        catch (Exception error)
-        {
-            await task.Application.ProcessLogger.TryLogDiagnosticAsync("[ChatViewModel][SaveSelection]",
-                $"WorkTaskId={task.Id}; FilePath={task.Application.Paths.WorkTasksFile.FullName}", error);
-            task.Application.ReportSaveFailure(error);
-        }
     }
 
     private void OnModelsChanged(CodingWorkTaskRuntime runtime)
@@ -516,26 +486,21 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         _chatManager?.RejectToolExecution(approvalToolItem);
     }
 
-    private void OnWorkspaceControllerPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnWorkspaceApplied(object? sender, WorkspaceChangeResult result)
     {
-        if (e.PropertyName == nameof(CodingWorkspaceController.WorkspaceInput))
-        {
-            OnPropertyChanged(nameof(WorkspaceInput));
-        }
-        else if (e.PropertyName == nameof(CodingWorkspaceController.NextRunWorkspacePath))
-        {
-            OnPropertyChanged(nameof(NextRunWorkspacePath));
-        }
-        else if (e.PropertyName == nameof(CodingWorkspaceController.StatusText))
-        {
-            OnPropertyChanged(nameof(WorkspaceStatusText));
-        }
-        else if (e.PropertyName == nameof(CodingWorkspaceController.IsChangingWorkspace))
-        {
-            OnPropertyChanged(nameof(IsChangingWorkspace));
-            OnPropertyChanged(nameof(CanApplyWorkspace));
-            RaiseCommandCanExecuteChanged();
-        }
+        WorkspaceInput = result.CurrentPath ?? string.Empty;
+        if (result.PreviousPath == result.CurrentPath) return;
+        OnPropertyChanged(nameof(NextRunWorkspacePath));
+        WorkspaceChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void OnWorkspaceChangingStateChanged(object? sender, EventArgs e)
+    {
+        if (!IsChangingWorkspace) OnPropertyChanged(nameof(WorkspaceStatusText));
+        OnPropertyChanged(nameof(IsChangingWorkspace));
+        OnPropertyChanged(nameof(CanApplyWorkspace));
+        ActivityChanged?.Invoke(this, EventArgs.Empty);
+        RaiseCommandCanExecuteChanged();
     }
 
     private async Task ApplyWorkspaceAsync()
@@ -596,7 +561,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
         if (_workspaceController is not null)
         {
-            _workspaceController.PropertyChanged -= OnWorkspaceControllerPropertyChanged;
+            _workspaceController.WorkspaceApplied -= OnWorkspaceApplied;
+            _workspaceController.ChangingStateChanged -= OnWorkspaceChangingStateChanged;
         }
 
         if (_abilityCatalog is not null)
@@ -625,6 +591,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(IsRunning));
         OnPropertyChanged(nameof(IsCompressing));
         OnPropertyChanged(nameof(IsFinalizing));
+        ActivityChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(SendButtonText));
         RaiseCommandCanExecuteChanged();
         foreach (NoticeItemViewModel notice in Messages.OfType<NoticeItemViewModel>())
@@ -998,6 +965,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CurrentSessionId));
         OnPropertyChanged(nameof(CurrentSessionTitle));
         EditedSessionTitle = CurrentSessionTitle;
+        SessionChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void DetachSession()

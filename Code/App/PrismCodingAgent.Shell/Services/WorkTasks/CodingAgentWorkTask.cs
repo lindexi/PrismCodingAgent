@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -16,7 +15,7 @@ namespace PrismCodingAgent.CodingShell.Services.WorkTasks;
 
 /// <summary>工作项在归档前后保持身份，仅在活动期持有运行资源。</summary>
 internal sealed class CodingAgentWorkTask(CodingAgentApplication application, WorkTaskInfo initialInfo)
-    : ICodingAgentWorkTask, INotifyPropertyChanged
+    : ICodingAgentWorkTask
 {
     private volatile WorkTaskInfo _info = initialInfo;
     private bool _changing;
@@ -24,7 +23,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     internal CodingWorkTaskRuntime? Runtime { get; private set; }
     internal WorkTaskInfo Info => _info;
     internal Guid Id => Info.Id;
-    public event PropertyChangedEventHandler? PropertyChanged;
+    internal event EventHandler<WorkTaskInfo>? InfoChanged;
 
     WorkTaskInfo ICodingAgentWorkTask.Info
     {
@@ -38,7 +37,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     internal void SetInfo(WorkTaskInfo info) => _info = info;
 
     internal void NotifyInfoChanged() =>
-        Application.NotifyObservers(PropertyChanged, handler => handler(this, new(nameof(Info))));
+        Application.NotifyObservers(InfoChanged, handler => handler(this, Info));
 
     internal void AcceptRuntime(WorkTaskInfo info, CodingWorkTaskRuntime runtime)
     {
@@ -66,6 +65,32 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     internal Task<WorkspaceChangeResult> ChangeWorkspaceAsync(string? path, CancellationToken cancellationToken) =>
         RequireStableRuntime().Controller.ChangeSessionWorkspaceAsync(path, cancellationToken);
+
+    private Task _modelSave = Task.CompletedTask;
+    private Task _effortSave = Task.CompletedTask;
+
+    internal void SelectModel(string name)
+    {
+        if (Runtime?.SelectedModelName == name && (!_modelSave.IsCompleted || Info.ModelReference == name)) return;
+        _modelSave = SaveSelectionAsync(SelectModelAsync(name));
+    }
+
+    internal void SetReasoningEffort(ReasoningEffort? effort)
+    {
+        if (Runtime?.RunOptions.ReasoningEffort == effort && (!_effortSave.IsCompleted || Info.ReasoningEffort == effort)) return;
+        _effortSave = SaveSelectionAsync(SetReasoningEffortAsync(effort));
+    }
+
+    private async Task SaveSelectionAsync(Task save)
+    {
+        try { await save; }
+        catch (Exception error)
+        {
+            await Application.ProcessLogger.TryLogDiagnosticAsync("[CodingAgentWorkTask][SaveSelection]",
+                $"WorkTaskId={Id}; FilePath={Application.Paths.WorkTasksFile.FullName}", error);
+            Application.ReportSaveFailure(error);
+        }
+    }
 
     internal async Task<bool> SelectModelAsync(string name)
     {
@@ -141,6 +166,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     internal async Task ReleaseAsync()
     {
         if (Runtime is not { } runtime) return;
+        await Task.WhenAll(_modelSave, _effortSave);
         await runtime.DisposeAsync();
         Runtime = null;
     }

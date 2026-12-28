@@ -53,16 +53,24 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
         }
     }
 
+    internal event EventHandler? SummaryChanged;
+    internal event EventHandler? PrimarySelected;
+
     public string Name
     {
         get => _name;
-        set => SetField(ref _name, value);
+        set { if (SetField(ref _name, value)) SummaryChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     public bool IsPrimary
     {
         get => _isPrimary;
-        set => SetField(ref _isPrimary, value);
+        set
+        {
+            if (!SetField(ref _isPrimary, value)) return;
+            if (value) PrimarySelected?.Invoke(this, EventArgs.Empty);
+            SummaryChanged?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public string Status
@@ -149,13 +157,13 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
         cancellation.CancelAfter(TimeSpan.FromSeconds(30));
         _request = cancellation;
         Status = Lang.Current.Quota.Loading;
+        SummaryChanged?.Invoke(this, EventArgs.Empty);
         try
         {
             var result = await CpaQuotaClient.QueryAsync(_client, Address, ManagementKey, cancellation.Token);
             if (cancellation.IsCancellationRequested) return;
             _windows = result;
             Status = result.Count == 0 ? Lang.Current.Quota.Empty : "";
-            Publish();
         }
         catch (OperationCanceledException)
         {
@@ -197,6 +205,7 @@ public sealed class CpaQuotaServiceViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(DetailText));
         OnPropertyChanged(nameof(TooltipText));
         OnPropertyChanged(nameof(ObservedText));
+        SummaryChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void Dispose() => _request?.Cancel();

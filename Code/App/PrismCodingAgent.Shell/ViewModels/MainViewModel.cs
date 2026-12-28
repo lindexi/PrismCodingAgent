@@ -84,8 +84,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
         foreach (var task in application?.WorkTasks ?? [])
         {
-            task.PropertyChanged += OnWorkTaskChanged;
-            if (task.Info.IsArchived) _archivedWorkTasks.Add(task.Info);
+            if (task.Info.IsArchived) AddArchivedTask(task);
         }
 
         RefreshWorkTaskFilter();
@@ -369,40 +368,38 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private void AttachTask(WorkTaskItemViewModel task)
     {
-        task.PropertyChanged += OnTaskPropertyChanged;
-        task.Sessions.PropertyChanged += OnSessionListPropertyChanged;
+        task.CommandAvailabilityChanged += OnTaskCommandsChanged;
+        task.Renamed += OnSearchCriteriaChanged;
+        task.Chat.WorkspaceChanged += OnSearchCriteriaChanged;
+        task.Sessions.CanChangeSessionChanged += OnSessionAvailabilityChanged;
     }
 
     private void Unsubscribe(WorkTaskItemViewModel task)
     {
-        task.PropertyChanged -= OnTaskPropertyChanged;
-        task.Sessions.PropertyChanged -= OnSessionListPropertyChanged;
+        task.CommandAvailabilityChanged -= OnTaskCommandsChanged;
+        task.Renamed -= OnSearchCriteriaChanged;
+        task.Chat.WorkspaceChanged -= OnSearchCriteriaChanged;
+        task.Sessions.CanChangeSessionChanged -= OnSessionAvailabilityChanged;
         task.Detach();
     }
 
-    private void OnSessionListPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnSessionAvailabilityChanged(object? sender, EventArgs e)
     {
-        if (ReferenceEquals(sender, ActiveWorkTask.Sessions)
-            && e.PropertyName == nameof(SessionListViewModel.CanChangeSession))
+        if (ReferenceEquals(sender, ActiveWorkTask.Sessions))
         {
             (OpenSessionCommand as SimpleAsyncCommand<SessionItemViewModel>)?.RaiseCanExecuteChanged();
         }
     }
 
-    private void OnTaskPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnTaskCommandsChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(WorkTaskItemViewModel.IsWorking))
-        {
-            RaiseRemoveTaskCanExecuteChanged();
-        }
-        else if (e.PropertyName == nameof(WorkTaskItemViewModel.EditedDisplayName))
-        {
-            (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
-        }
-        else if (e.PropertyName is nameof(WorkTaskItemViewModel.DisplayName) or nameof(ChatViewModel.NextRunWorkspacePath))
-        {
-            RefreshWorkTaskFilter();
-        }
+        RaiseRemoveTaskCanExecuteChanged();
+        (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
+    }
+
+    private void OnSearchCriteriaChanged(object? sender, EventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(WorkTaskSearchText)) RefreshWorkTaskFilter();
     }
 
     private void OnObserverFailed(object? sender, Exception exception) => HandleCommandException(exception);
@@ -550,28 +547,32 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         await ActivateCommittedTaskAsync(task);
     }), Lang.Current.WorkTask.RestoreFailed);
 
-    private void OnWorkTaskChanged(object? sender, PropertyChangedEventArgs args)
+    private void AddArchivedTask(CodingAgentWorkTask task)
     {
-        if (sender is not CodingAgentWorkTask task) return;
-        if (task.Info.IsArchived)
-        {
-            var previous = ArchivedWorkTasks.FirstOrDefault(item => item.Id == task.Id);
-            if (previous is not null) _archivedWorkTasks[_archivedWorkTasks.IndexOf(previous)] = task.Info;
-        }
-        else FindActiveWorkTask(task.Id)?.RefreshName();
-        RefreshWorkTaskFilter();
+        _archivedWorkTasks.Add(task.Info);
+        task.InfoChanged += OnArchivedTaskChanged;
+    }
+
+    private void OnArchivedTaskChanged(object? sender, WorkTaskInfo info)
+    {
+        var previous = ArchivedWorkTasks.FirstOrDefault(item => item.Id == info.Id);
+        if (previous is null || previous == info) return;
+        _archivedWorkTasks[_archivedWorkTasks.IndexOf(previous)] = info;
+        if (!string.IsNullOrWhiteSpace(WorkTaskSearchText)) RefreshWorkTaskFilter();
     }
 
     private void OnDirectoryChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
     {
         var task = (CodingAgentWorkTask)(args.NewItems ?? args.OldItems)![0]!;
         bool removed = args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove;
-        if (removed) task.PropertyChanged -= OnWorkTaskChanged;
-        else if (args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Add) task.PropertyChanged += OnWorkTaskChanged;
 
         var active = FindActiveWorkTask(task.Id);
         var archived = ArchivedWorkTasks.FirstOrDefault(item => item.Id == task.Id);
-        if (archived is not null) _archivedWorkTasks.Remove(archived);
+        if (archived is not null)
+        {
+            task.InfoChanged -= OnArchivedTaskChanged;
+            _archivedWorkTasks.Remove(archived);
+        }
         if (removed || task.Info.IsArchived)
         {
             if (active is not null)
@@ -580,7 +581,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
                 DisposeTaskView(active);
                 if (active == ActiveWorkTask) SelectReplacement(_workTasks[0]);
             }
-            if (!removed) _archivedWorkTasks.Add(task.Info);
+            if (!removed) AddArchivedTask(task);
         }
         else if (active is not null) _workTasks.Move(_workTasks.IndexOf(active), args.NewStartingIndex);
         else
@@ -775,7 +776,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             _application.CollectionChanged -= OnDirectoryChanged;
             _application.ConfigurationSaveFailed -= OnConfigurationSaveFailed;
             _application.ObserverFailed -= OnObserverFailed;
-            foreach (var task in _application.WorkTasks) task.PropertyChanged -= OnWorkTaskChanged;
+            foreach (var task in _application.WorkTasks) task.InfoChanged -= OnArchivedTaskChanged;
         }
         foreach (var task in _workTasks.ToArray())
         {

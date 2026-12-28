@@ -1,6 +1,5 @@
 using System;
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -31,7 +30,7 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
                 Add(ModelId);
             }
         );
-        _provider.PropertyChanged += OnConnectionChanged;
+        _provider.ConnectionChanged += OnConnectionChanged;
     }
 
     public ObservableCollection<string> Models { get; } = [];
@@ -143,14 +142,11 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
         Status = Lang.Current.Setup.Models.Added;
     }
 
-    private void OnConnectionChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnConnectionChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName is nameof(ProviderSettingsViewModel.EndPoint) or nameof(ProviderSettingsViewModel.ApiKey))
-        {
-            Cancel();
-            Models.Clear();
-            Status = null;
-        }
+        Cancel();
+        Models.Clear();
+        Status = null;
     }
 
     internal void Cancel()
@@ -163,6 +159,6 @@ public sealed class ModelCatalogViewModel : ViewModelBase, IDisposable
     public void Dispose()
     {
         Cancel();
-        _provider.PropertyChanged -= OnConnectionChanged;
+        _provider.ConnectionChanged -= OnConnectionChanged;
     }
 }

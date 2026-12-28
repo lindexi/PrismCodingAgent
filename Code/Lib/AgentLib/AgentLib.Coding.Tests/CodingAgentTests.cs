@@ -16,6 +16,39 @@ public sealed class CodingAgentTests
 {
     private static ISessionStorage CreateStorage() => new AgentLib.Logging.Sessions.FileSessionStorage(CreateTestDirectory());
 
+    [TestMethod]
+    public async Task WhenToolThrowsThenSessionLogContainsInvocationAndModelCanContinue()
+    {
+        var directory = Directory.CreateTempSubdirectory();
+        var logger = new AgentLib.Logging.FileCopilotChatLogger(directory.FullName);
+        var session = new CopilotChatSession(CreateStorage(), Guid.NewGuid(), DateTimeOffset.Now, logger);
+        var tool = AIFunctionFactory.Create(FailAsync, "FailTool");
+        await using var agent = new CodingAgent(new CodingAgentOptions { AdditionalToolSources = [new FixedToolSource([tool])] });
+        var client = new FakeChatClient { OnGetStreamingResponseAsync = (messages, _, _) => ReplyAsync(messages.Last().Role) };
+
+        var context = new CodingRunContext(new CodingToolContext { Session = session, WorkspacePath = directory.FullName },
+            client, CopilotChatMessage.CreateAssistant(string.Empty, false));
+        var run = await agent.RunAsync(context, [new TextContent("test")]);
+        Assert.AreEqual("continued", await run.CompletionTask);
+
+        var file = directory.GetFiles($"*_{session.SessionId:N}.log", SearchOption.AllDirectories).Single();
+        var log = await File.ReadAllTextAsync(file.FullName);
+        StringAssert.Contains(log, "ToolName=FailTool");
+        StringAssert.Contains(log, "CallId=failed-call");
+        StringAssert.Contains(log, "InvalidOperationException: tool unavailable");
+
+        static Task<string> FailAsync() => Task.FromException<string>(new InvalidOperationException("tool unavailable"));
+
+        static async IAsyncEnumerable<ChatResponseUpdate> ReplyAsync(ChatRole role)
+        {
+            await Task.Yield();
+            yield return role == ChatRole.Tool
+                ? new ChatResponseUpdate(ChatRole.Assistant, "continued")
+                : new ChatResponseUpdate(ChatRole.Assistant, [new FunctionCallContent("failed-call", "FailTool", new Dictionary<string, object?>())])
+                    { FinishReason = ChatFinishReason.ToolCalls };
+        }
+    }
+
     [TestMethod(DisplayName = "运行应立即返回流式消息并使用工作区缓存工具")]
     [Timeout(10000)]
     public async Task RunAsyncShouldReturnStreamingMessageAndUseWorkspaceTools()

@@ -88,14 +88,14 @@ public partial class ChatView : UserControl
     {
         if (_subscribedViewModel is not null)
         {
-            _subscribedViewModel.PropertyChanged -= OnViewModelPropertyChanged;
+            _subscribedViewModel.SessionChanged -= OnSessionChanged;
             _subscribedViewModel.MessageSending -= OnMessageSending;
         }
 
         _subscribedViewModel = DataContext as ChatViewModel;
         if (_subscribedViewModel is not null)
         {
-            _subscribedViewModel.PropertyChanged += OnViewModelPropertyChanged;
+            _subscribedViewModel.SessionChanged += OnSessionChanged;
             _subscribedViewModel.MessageSending += OnMessageSending;
         }
 
@@ -104,13 +104,10 @@ public partial class ChatView : UserControl
 
     private void OnMessageSending(object? sender, EventArgs e) => ResetAndScrollToEnd();
 
-    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnSessionChanged(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(ChatViewModel.CurrentSessionId))
-        {
-            ChatSettingsPanel.ChatUsage.Close();
-            ResetAndScrollToEnd();
-        }
+        ChatSettingsPanel.ChatUsage.Close();
+        ResetAndScrollToEnd();
     }
 
     private void OnPreviousMessage(object? sender, RoutedEventArgs e) => JumpToMessage(false);

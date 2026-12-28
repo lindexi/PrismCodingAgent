@@ -9,6 +9,11 @@
     <EnableMSTestRunner>false</EnableMSTestRunner>
     <VSTestLogger>trx</VSTestLogger>
   </PropertyGroup>
+  <PropertyGroup Condition="'$(PublishWpfTests)' == 'true'">
+    <OutputType>Exe</OutputType>
+    <EnableMSTestRunner>true</EnableMSTestRunner>
+    <IsPublishable>true</IsPublishable>
+  </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="MSTest" Version="4.0.2" />
     <PackageReference Include="Microsoft.CodeCoverage" Version="18.3.0" />

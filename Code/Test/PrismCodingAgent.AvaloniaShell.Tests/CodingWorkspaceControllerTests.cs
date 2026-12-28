@@ -16,7 +16,7 @@ public sealed class CodingWorkspaceControllerTests
 
         Assert.IsTrue(result.Changed);
         Assert.AreEqual(Path.GetFullPath(workspacePath), controller.NextRunWorkspacePath);
-        Assert.AreEqual(controller.NextRunWorkspacePath, controller.WorkspaceInput);
+        Assert.AreEqual(controller.NextRunWorkspacePath, result.CurrentPath);
     }
 
     [TestMethod(DisplayName = "不存在目录应失败且保留下一轮路径")]
@@ -39,10 +39,10 @@ public sealed class CodingWorkspaceControllerTests
         string missingPath = Path.Join(CreateTestDirectory(), "missing");
         var controller = CreateController();
 
-        await controller.ChangeWorkspaceAsync(missingPath, validatePath: false);
+        var result = await controller.ChangeWorkspaceAsync(missingPath, validatePath: false);
 
         Assert.AreEqual(Path.GetFullPath(missingPath), controller.NextRunWorkspacePath);
-        Assert.AreEqual(controller.NextRunWorkspacePath, controller.WorkspaceInput);
+        Assert.AreEqual(controller.NextRunWorkspacePath, result.CurrentPath);
     }
 
     [TestMethod(DisplayName = "相同规范化路径不应标记为变化")]
@@ -67,7 +67,7 @@ public sealed class CodingWorkspaceControllerTests
 
         Assert.IsTrue(result.Changed);
         Assert.IsNull(controller.NextRunWorkspacePath);
-        Assert.AreEqual(string.Empty, controller.WorkspaceInput);
+        Assert.IsNull(result.CurrentPath);
     }
 
     [TestMethod(DisplayName = "Windows 路径比较应忽略大小写")]

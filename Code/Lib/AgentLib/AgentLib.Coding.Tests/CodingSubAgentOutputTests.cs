@@ -522,7 +522,9 @@ public sealed class CodingSubAgentOutputTests
         Assert.HasCount(1, files, $"Tool result: {next.ParentResult}");
         var log = await File.ReadAllTextAsync(files.Single().FullName);
         StringAssert.Contains(log, cause);
-        StringAssert.Contains(log, child);
+        StringAssert.Contains(log, $"AgentName={child}");
+        StringAssert.Contains(log, "[CodingSubAgentTools][Invoke]");
+        StringAssert.Contains(log, "[CodingAgent][InvokeTool]");
     }
 
     [TestMethod]

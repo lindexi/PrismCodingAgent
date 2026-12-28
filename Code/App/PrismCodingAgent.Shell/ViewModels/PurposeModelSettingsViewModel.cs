@@ -15,6 +15,7 @@ public sealed record PurposeModelOptionViewModel(string? ModelReference, string 
 /// <summary>WPF 和 Avalonia 共用的用途模型草稿行。</summary>
 public sealed class PurposeModelSettingsViewModel : ViewModelBase
 {
+    internal event EventHandler? MappingEdited;
     private string _purposeKey;
     private PurposeModelOptionViewModel? _selectedModel;
     private ReasoningEffortOptionViewModel _selectedReasoningEffort;
@@ -35,8 +36,9 @@ public sealed class PurposeModelSettingsViewModel : ViewModelBase
         get => _purposeKey;
         set
         {
-            if (!IsBuiltIn && SetField(ref _purposeKey, value))
-                OnPropertyChanged(nameof(DisplayName));
+            if (IsBuiltIn || !SetField(ref _purposeKey, value)) return;
+            OnPropertyChanged(nameof(DisplayName));
+            MappingEdited?.Invoke(this, EventArgs.Empty);
         }
     }
 
@@ -74,8 +76,8 @@ public sealed class PurposeModelSettingsViewModel : ViewModelBase
         get => _selectedModel;
         set
         {
-            if (value is not null)
-                SetField(ref _selectedModel, value);
+            if (value is not null && SetField(ref _selectedModel, value))
+                MappingEdited?.Invoke(this, EventArgs.Empty);
         }
     }
 

@@ -250,7 +250,7 @@ public sealed class CodingAgentApplicationTests
         await using var app = await OpenAsync();
         var task = await app.CreateWorkTaskAsync();
         var observations = new List<(bool Archived, bool HasRuntime, bool First)>();
-        task.PropertyChanged += (_, _) => observations.Add((task.Info.IsArchived, task.Runtime is not null, app.WorkTasks[0] == task));
+        task.InfoChanged += (_, info) => observations.Add((info.IsArchived, task.Runtime is not null, app.WorkTasks[0] == task));
 
         await task.ArchiveAsync();
         await task.RestoreAsync();
@@ -265,7 +265,7 @@ public sealed class CodingAgentApplicationTests
         var original = app.WorkTasks.Single();
         var created = await app.CreateWorkTaskAsync();
         string? otherModel = null;
-        created.PropertyChanged += (_, _) => otherModel = original.Info.ModelReference;
+        created.InfoChanged += (_, _) => otherModel = original.Info.ModelReference;
         var configuration = new AgentLib.Core.AgentApiManagers.LanguageModelProviders.AgentApiManagerConfiguration
         {
             PrimaryModel = "test/offline",

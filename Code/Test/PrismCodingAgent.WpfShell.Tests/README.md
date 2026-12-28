@@ -1,5 +1,17 @@
 # WPF 界面测试基础设施
 
+## Windows 沙箱执行
+
+WPF 测试会打开窗口、移动鼠标并使用剪贴板。默认在开发机仅构建和发布，在独立的 Windows 交互桌面中运行测试，不与其他输入测试并行。
+
+在 PrismCodingAgent 根目录发布：
+
+`dotnet publish Code/Test/PrismCodingAgent.WpfShell.Tests/PrismCodingAgent.WpfShell.Tests.csproj -c Release -r win-x64 --self-contained true -p:PublishWpfTests=true -o artifacts/sandbox/WpfTests`
+
+将整个发布目录复制到沙箱，运行 `PrismCodingAgent.WpfShell.Tests.exe --report-trx --report-trx-filename Wpf.trx --no-progress --timeout 18m`。单组测试可追加 `--filter FullyQualifiedName~WpfTaskMenuTests`。
+
+从沙箱回收 `TestResults/Wpf.trx`，需要截图时同时回收 `ShellScreenshots`。测试失败时也应保留报告。
+
 ## 最后两组最终交付（2026-11-01，覆盖下方历史待审）
 
 本轮亲自本地专用验证和PNG图审，仅更新五永久文档，无新增任务/生产/测试代码；无委派、终端脚本、自行启动进程、沙箱、剪贴板或真实工具执行。命名空间/TFM/版本及只读参考保持，最终验证后无源码追加。

@@ -13,12 +13,8 @@ internal partial class TokenUsageView : UserControl
 
     private void InitializePanel()
     {
-        UsagePanel.PropertyChanged += async (_, change) =>
-        {
-            if (change.Property != Expander.IsExpandedProperty) return;
-            if (UsagePanel.IsExpanded) await ExpandAsync();
-            else Clear();
-        };
+        UsagePanel.Expanding += async (_, _) => await ExpandAsync();
+        UsagePanel.Collapsing += (_, _) => Clear();
         DetachedFromVisualTree += (_, _) => Close();
     }
 }

@@ -3,6 +3,7 @@ using AgentLib.Coding.SubAgents;
 using AgentLib.Coding.Tools;
 using AgentLib.Coding.Tools.ExecuteCommands;
 using AgentLib.Core;
+using AgentLib.Logging;
 using AgentLib.Model;
 using AgentLib.Reducers;
 using AgentLib.Tools;
@@ -146,6 +147,24 @@ public sealed class CodingAgent : IAsyncDisposable
             var functionInvoker = chatClientAgent.GetService<FunctionInvokingChatClient>()
                                   ?? throw new InvalidOperationException("编程代理未启用工具调用。");
             functionInvoker.AllowConcurrentInvocation = true;
+            var invoke = functionInvoker.FunctionInvoker;
+            functionInvoker.FunctionInvoker = async (invocation, token) =>
+            {
+                try
+                {
+                    return await (invoke is null
+                        ? invocation.Function.InvokeAsync(invocation.Arguments, token)
+                        : invoke(invocation, token)).ConfigureAwait(false);
+                }
+                catch (Exception error) when (error is not OperationCanceledException)
+                {
+                    var call = invocation.CallContent;
+                    await context.Session.Logger.TryLogDiagnosticAsync("[CodingAgent][InvokeTool]",
+                        $"SessionId={context.Session.SessionId:N}; ToolName={call.Name}; CallId={call.CallId}", error)
+                        .ConfigureAwait(false);
+                    throw;
+                }
+            };
             MessageInjectingChatClient messageInjector = chatClientAgent.GetService<MessageInjectingChatClient>()
                                                          ?? throw new InvalidOperationException("编程代理未启用消息注入。");
             AgentSession agentSession = context.Session.AgentSession

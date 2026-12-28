@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -491,7 +490,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
     {
         foreach (var provider in _subscribedProviders.Where(provider => !Providers.Contains(provider)).ToArray())
         {
-            provider.PropertyChanged -= OnProviderPropertyChanged;
+            provider.ConnectionChanged -= OnConnectionChanged;
             provider.Models.CollectionChanged -= OnPurposeModelsChanged;
             _subscribedProviders.Remove(provider);
         }
@@ -500,7 +499,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         {
             if (_subscribedProviders.Add(provider))
             {
-                provider.PropertyChanged += OnProviderPropertyChanged;
+                provider.ConnectionChanged += OnConnectionChanged;
                 provider.Models.CollectionChanged += OnPurposeModelsChanged;
             }
         }
@@ -509,14 +508,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         RefreshPurposeModels();
     }
 
-    private void OnProviderPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (string.IsNullOrEmpty(e.PropertyName)
-            || e.PropertyName is nameof(ProviderSettingsViewModel.ApiKey) or nameof(ProviderSettingsViewModel.EndPoint))
-        {
-            RefreshDeepSeekApiKey();
-        }
-    }
+    private void OnConnectionChanged(object? sender, EventArgs e) => RefreshDeepSeekApiKey();
 
     private void RefreshDeepSeekApiKey()
     {
@@ -539,7 +531,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         Providers.CollectionChanged -= OnProvidersChanged;
         foreach (var provider in _subscribedProviders)
         {
-            provider.PropertyChanged -= OnProviderPropertyChanged;
+            provider.ConnectionChanged -= OnConnectionChanged;
             provider.Models.CollectionChanged -= OnPurposeModelsChanged;
         }
         DisposePurposeModels();

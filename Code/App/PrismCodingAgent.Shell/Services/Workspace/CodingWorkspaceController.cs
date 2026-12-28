@@ -1,8 +1,5 @@
 using System;
-using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
-using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using AgentLib;
@@ -18,15 +15,11 @@ internal sealed record WorkspaceChangeResult
     string Message
 );
 
-internal sealed class CodingWorkspaceController : INotifyPropertyChanged
+internal sealed class CodingWorkspaceController
 {
     private readonly IMainThreadDispatcher _mainThreadDispatcher;
     private readonly StringComparer _pathComparer;
     private readonly SemaphoreSlim _changeGate = new(1, 1);
-    private string _workspaceInput = string.Empty;
-    private string? _nextRunWorkspacePath;
-    private string _statusText = Lang.Current.Workspace.Unset;
-    private bool _isChangingWorkspace;
 
     public CodingWorkspaceController(IMainThreadDispatcher mainThreadDispatcher)
         : this(mainThreadDispatcher, GetDefaultPathComparer())
@@ -45,19 +38,12 @@ internal sealed class CodingWorkspaceController : INotifyPropertyChanged
         _pathComparer = pathComparer;
     }
 
-    public event PropertyChangedEventHandler? PropertyChanged;
+    internal event EventHandler? ChangingStateChanged;
+    internal event EventHandler<WorkspaceChangeResult>? WorkspaceApplied;
 
-    public string WorkspaceInput
-    {
-        get => _workspaceInput;
-        set => SetField(ref _workspaceInput, value ?? string.Empty);
-    }
-
-    public string? NextRunWorkspacePath => _nextRunWorkspacePath;
-
-    public string StatusText => _statusText;
-
-    public bool IsChangingWorkspace => _isChangingWorkspace;
+    public string? NextRunWorkspacePath { get; private set; }
+    public string StatusText { get; private set; } = Lang.Current.Workspace.Unset;
+    public bool IsChangingWorkspace { get; private set; }
 
     public async Task<WorkspaceChangeResult> ChangeWorkspaceAsync
     (
@@ -71,22 +57,22 @@ internal sealed class CodingWorkspaceController : INotifyPropertyChanged
         {
             await PublishChangingStateAsync(true).ConfigureAwait(false);
             string? normalizedPath = NormalizePath(requestedPath);
-            string? previousPath = _nextRunWorkspacePath;
-            if (_pathComparer.Equals(previousPath, normalizedPath))
+            string? previousPath = NextRunWorkspacePath;
+            bool changed = !_pathComparer.Equals(previousPath, normalizedPath);
+            if (changed && validatePath && normalizedPath is not null && !Directory.Exists(normalizedPath))
             {
-                string noChangeMessage = FormatWorkspaceStatus(normalizedPath);
-                await PublishStateAsync(normalizedPath, noChangeMessage).ConfigureAwait(false);
-                return new WorkspaceChangeResult(previousPath, normalizedPath, false, noChangeMessage);
+                throw new DirectoryNotFoundException(Lang.Format(Lang.Current.Workspace.Missing, normalizedPath));
             }
 
-            if (validatePath && normalizedPath is not null && !Directory.Exists(normalizedPath))
+            var result = new WorkspaceChangeResult(previousPath, normalizedPath, changed, FormatWorkspaceStatus(normalizedPath));
+            await _mainThreadDispatcher.InvokeAsync(() =>
             {
-                throw new DirectoryNotFoundException(Localizations.Lang.Format(Lang.Current.Workspace.Missing, normalizedPath));
-            }
-
-            string successMessage = FormatWorkspaceStatus(normalizedPath);
-            await PublishStateAsync(normalizedPath, successMessage).ConfigureAwait(false);
-            return new WorkspaceChangeResult(previousPath, normalizedPath, true, successMessage);
+                NextRunWorkspacePath = result.CurrentPath;
+                StatusText = result.Message;
+                WorkspaceApplied?.Invoke(this, result);
+                return Task.CompletedTask;
+            }).ConfigureAwait(false);
+            return result;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -95,8 +81,8 @@ internal sealed class CodingWorkspaceController : INotifyPropertyChanged
         }
         finally
         {
-            await PublishChangingStateAsync(false).ConfigureAwait(false);
-            _changeGate.Release();
+            try { await PublishChangingStateAsync(false).ConfigureAwait(false); }
+            finally { _changeGate.Release(); }
         }
     }
 
@@ -107,24 +93,13 @@ internal sealed class CodingWorkspaceController : INotifyPropertyChanged
         string.IsNullOrWhiteSpace(requestedPath) ? null : Path.GetFullPath(requestedPath.Trim());
 
     private static string FormatWorkspaceStatus(string? workspacePath) =>
-        workspacePath is null ? Lang.Current.Workspace.Unset : Localizations.Lang.Format(Lang.Current.Workspace.Path, workspacePath);
-
-    private Task PublishStateAsync(string? workspacePath, string statusText) =>
-        _mainThreadDispatcher.InvokeAsync
-        (() =>
-            {
-                SetField(ref _nextRunWorkspacePath, workspacePath, nameof(NextRunWorkspacePath));
-                SetField(ref _workspaceInput, workspacePath ?? string.Empty, nameof(WorkspaceInput));
-                SetField(ref _statusText, statusText, nameof(StatusText));
-                return Task.CompletedTask;
-            }
-        );
+        workspacePath is null ? Lang.Current.Workspace.Unset : Lang.Format(Lang.Current.Workspace.Path, workspacePath);
 
     private Task PublishErrorAsync(string message) =>
         _mainThreadDispatcher.InvokeAsync
         (() =>
             {
-                SetField(ref _statusText, Localizations.Lang.Format(Lang.Current.Workspace.Failed, message), nameof(StatusText));
+                StatusText = Lang.Format(Lang.Current.Workspace.Failed, message);
                 return Task.CompletedTask;
             }
         );
@@ -133,20 +108,9 @@ internal sealed class CodingWorkspaceController : INotifyPropertyChanged
         _mainThreadDispatcher.InvokeAsync
         (() =>
             {
-                SetField(ref _isChangingWorkspace, isChangingWorkspace, nameof(IsChangingWorkspace));
+                IsChangingWorkspace = isChangingWorkspace;
+                ChangingStateChanged?.Invoke(this, EventArgs.Empty);
                 return Task.CompletedTask;
             }
         );
-
-    private bool SetField<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
-    {
-        if (EqualityComparer<T>.Default.Equals(field, value))
-        {
-            return false;
-        }
-
-        field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(propertyName));
-        return true;
-    }
 }

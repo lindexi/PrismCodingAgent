@@ -313,6 +313,9 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         }
     }
 
+    internal event EventHandler? CanChangeSessionChanged;
+    private bool _canChangeSession;
+
     private void UpdateState()
     {
         foreach (SessionItemViewModel item in _items.Values)
@@ -321,7 +324,8 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         }
 
         OnPropertyChanged(nameof(IsEmpty));
-        OnPropertyChanged(nameof(CanChangeSession));
+        if (SetField(ref _canChangeSession, CanChangeSession, nameof(CanChangeSession)))
+            CanChangeSessionChanged?.Invoke(this, EventArgs.Empty);
         OnPropertyChanged(nameof(SelectedSession));
         _createNewSessionCommand.RaiseCanExecuteChanged();
         _deleteSessionCommand.RaiseCanExecuteChanged();

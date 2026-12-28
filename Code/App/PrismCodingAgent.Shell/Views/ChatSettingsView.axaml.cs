@@ -24,14 +24,14 @@ public partial class ChatSettingsView : UserControl
     {
         InitializeComponent();
         Loaded += (_, _) => RefreshDiagnostics();
-        PropertyChanged += (_, args) =>
-        {
-            if (args.Property == IsVisibleProperty && !IsVisible) ChatUsage.Close();
-            if (args.Property == IsVisibleProperty && IsVisible && IsLoaded)
-            {
-                RefreshDiagnostics();
-            }
-        };
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property != IsVisibleProperty) return;
+        if (!IsVisible) ChatUsage?.Close();
+        else if (IsLoaded) RefreshDiagnostics();
     }
 
     private void RefreshDiagnostics()

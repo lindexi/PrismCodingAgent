@@ -1,6 +1,6 @@
 using System;
-using System.ComponentModel;
 using System.Threading.Tasks;
+using PrismCodingAgent.CodingShell.Abilities;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
 
@@ -12,7 +12,8 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 public sealed class WorkTaskItemViewModel : ViewModelBase
 {
     private readonly CodingAgentWorkTask? _workTask;
-    private readonly string _displayName;
+    private string _displayName;
+    private bool _isWorking;
     internal CodingAgentWorkTask WorkTask => _workTask ?? throw new InvalidOperationException("Design-time task has no runtime.");
     private bool _isActive;
     private bool _isEditing;
@@ -24,25 +25,34 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
         _displayName = record.DisplayName;
         EditedWorkTaskAgent = record.WorkTaskAgent is null ? new WorkTaskAgentInfo() : record.WorkTaskAgent with { };
         Chat = chat;
+        _isWorking = IsChatWorking;
         Sessions = sessions;
-        Chat.PropertyChanged += OnChatChanged;
+        Chat.ActivityChanged += OnActivityChanged;
         Lang.LanguageChanged += OnLanguageChanged;
     }
 
-    internal WorkTaskItemViewModel(CodingAgentWorkTask task, Abilities.AbilityCatalog? abilities)
+    internal WorkTaskItemViewModel(CodingAgentWorkTask task, AbilityCatalog? abilities)
         : this(task.Info, new ChatViewModel(task, abilities), new SessionListViewModel(task.RequireRuntime().Controller))
     {
         _workTask = task;
+        task.InfoChanged += OnInfoChanged;
     }
 
-    internal void RefreshName() => OnPropertyChanged(nameof(DisplayName));
+    internal event EventHandler? Renamed;
+    internal event EventHandler? CommandAvailabilityChanged;
+
+    private void OnInfoChanged(object? sender, WorkTaskInfo info)
+    {
+        if (SetField(ref _displayName, info.DisplayName, nameof(DisplayName)))
+            Renamed?.Invoke(this, EventArgs.Empty);
+    }
 
     internal Task RestorePendingSessionAsync() => Runtime?.RestorePendingSessionAsync() ?? Task.CompletedTask;
 
     /// <summary>获取任务标识。</summary>
     public Guid Id { get; }
     /// <summary>获取独立于会话标题的任务名称。</summary>
-    public string DisplayName => _workTask?.Info.DisplayName ?? _displayName;
+    public string DisplayName => _displayName;
     /// <summary>获取待保存的智能体配置。</summary>
     public WorkTaskAgentInfo EditedWorkTaskAgent { get; }
     /// <summary>获取任务聊天上下文。</summary>
@@ -54,31 +64,37 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
     /// <summary>获取或设置名称编辑状态。</summary>
     public bool IsEditing { get => _isEditing; set => SetField(ref _isEditing, value); }
     /// <summary>获取或设置待确认的任务名称。</summary>
-    public string EditedDisplayName { get => _editedDisplayName; set => SetField(ref _editedDisplayName, value); }
+    public string EditedDisplayName
+    {
+        get => _editedDisplayName;
+        set
+        {
+            bool wasEmpty = string.IsNullOrWhiteSpace(_editedDisplayName);
+            if (SetField(ref _editedDisplayName, value) && wasEmpty != string.IsNullOrWhiteSpace(value))
+                CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
+        }
+    }
     /// <summary>获取包含压缩阶段的任务活动状态。</summary>
-    public bool IsWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
+    public bool IsWorking => _isWorking;
+    private bool IsChatWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
     /// <summary>获取任务当前状态文本。</summary>
     public string StatusText => IsWorking ? Lang.Current.WorkTask.Working : Lang.Current.WorkTask.Idle;
     internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
 
     internal void Detach()
     {
-        Chat.PropertyChanged -= OnChatChanged;
+        if (_workTask is not null) _workTask.InfoChanged -= OnInfoChanged;
+        Chat.ActivityChanged -= OnActivityChanged;
         Lang.LanguageChanged -= OnLanguageChanged;
     }
 
     private void OnLanguageChanged()
         => OnPropertyChanged(nameof(StatusText));
 
-    private void OnChatChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnActivityChanged(object? sender, EventArgs e)
     {
-        OnPropertyChanged(nameof(IsWorking));
+        if (!SetField(ref _isWorking, IsChatWorking, nameof(IsWorking))) return;
         OnPropertyChanged(nameof(StatusText));
-        if (e.PropertyName is nameof(ChatViewModel.NextRunWorkspacePath)
-            or nameof(ChatViewModel.SelectedModel)
-            or nameof(ChatViewModel.SelectedReasoningEffort))
-        {
-            OnPropertyChanged(e.PropertyName);
-        }
+        CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
     }
 }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -17,16 +18,18 @@ public sealed class ProviderSettingsViewModel : ViewModelBase
         RemoveModelCommand = new SimpleCommand<ModelSettingsViewModel>(RemoveModel);
     }
 
+    internal event EventHandler? ConnectionChanged;
+
     public string EndPoint
     {
         get => _endPoint;
-        set => SetField(ref _endPoint, value);
+        set { if (SetField(ref _endPoint, value)) ConnectionChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     public string ApiKey
     {
         get => _apiKey;
-        set => SetField(ref _apiKey, value);
+        set { if (SetField(ref _apiKey, value)) ConnectionChanged?.Invoke(this, EventArgs.Empty); }
     }
 
     public ObservableCollection<ModelSettingsViewModel> Models { get; } = [];

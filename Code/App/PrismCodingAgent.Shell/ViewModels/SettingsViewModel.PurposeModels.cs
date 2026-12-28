@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Linq;
 using System.Windows.Input;
 using AgentLib.Coding.SubAgents;
@@ -23,7 +22,6 @@ public sealed partial class SettingsViewModel
     ];
     private readonly HashSet<ModelSettingsViewModel> _purposeModelSubscriptions = [];
     private readonly HashSet<PurposeModelSettingsViewModel> _purposeRowSubscriptions = [];
-    private bool _refreshingPurposeModels;
     private bool _purposeMappingWasNull;
 
     /// <summary>获取用途模型草稿行；内置用途始终列出。</summary>
@@ -83,49 +81,33 @@ public sealed partial class SettingsViewModel
     {
         foreach (var row in _purposeRowSubscriptions.Where(row => !PurposeModels.Contains(row)).ToArray())
         {
-            row.PropertyChanged -= OnPurposeRowChanged;
+            row.MappingEdited -= OnMappingEdited;
             _purposeRowSubscriptions.Remove(row);
         }
         foreach (var row in PurposeModels)
-            if (_purposeRowSubscriptions.Add(row)) row.PropertyChanged += OnPurposeRowChanged;
+            if (_purposeRowSubscriptions.Add(row)) row.MappingEdited += OnMappingEdited;
         RefreshPurposeModels();
     }
 
     private void OnPurposeModelsChanged(object? sender, NotifyCollectionChangedEventArgs e) => RefreshPurposeModels();
 
-    private void OnPurposeModelChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (string.IsNullOrEmpty(e.PropertyName) || e.PropertyName is nameof(ModelSettingsViewModel.Provider) or nameof(ModelSettingsViewModel.ModelName))
-            RefreshPurposeModels();
-    }
+    private void OnReferenceChanged(object? sender, EventArgs e) => RefreshPurposeModels();
 
-    private void OnPurposeRowChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (!_refreshingPurposeModels && e.PropertyName is nameof(PurposeModelSettingsViewModel.PurposeKey) or nameof(PurposeModelSettingsViewModel.SelectedModel))
-            ValidatePurposeModels();
-    }
+    private void OnMappingEdited(object? sender, EventArgs e) => ValidatePurposeModels();
 
     private void RefreshPurposeModels()
     {
         var models = Providers.SelectMany(provider => provider.Models).ToHashSet();
         foreach (var model in _purposeModelSubscriptions.Where(model => !models.Contains(model)).ToArray())
         {
-            model.PropertyChanged -= OnPurposeModelChanged;
+            model.ReferenceChanged -= OnReferenceChanged;
             _purposeModelSubscriptions.Remove(model);
         }
         foreach (var model in models)
-            if (_purposeModelSubscriptions.Add(model)) model.PropertyChanged += OnPurposeModelChanged;
+            if (_purposeModelSubscriptions.Add(model)) model.ReferenceChanged += OnReferenceChanged;
         var references = GetPurposeModelReferences();
-        _refreshingPurposeModels = true;
-        try
-        {
-            foreach (var row in PurposeModels)
-                row.RefreshModels(references, row.SelectedModel?.ModelReference);
-        }
-        finally
-        {
-            _refreshingPurposeModels = false;
-        }
+        foreach (var row in PurposeModels)
+            row.RefreshModels(references, row.SelectedModel?.ModelReference);
         ValidatePurposeModels();
     }
 
@@ -158,8 +140,8 @@ public sealed partial class SettingsViewModel
     {
         Lang.LanguageChanged -= OnPurposeLanguageChanged;
         PurposeModels.CollectionChanged -= OnPurposeRowsChanged;
-        foreach (var row in _purposeRowSubscriptions) row.PropertyChanged -= OnPurposeRowChanged;
-        foreach (var model in _purposeModelSubscriptions) model.PropertyChanged -= OnPurposeModelChanged;
+        foreach (var row in _purposeRowSubscriptions) row.MappingEdited -= OnMappingEdited;
+        foreach (var model in _purposeModelSubscriptions) model.ReferenceChanged -= OnReferenceChanged;
         _purposeRowSubscriptions.Clear();
         _purposeModelSubscriptions.Clear();
     }

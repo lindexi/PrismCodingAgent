@@ -45,7 +45,8 @@ public partial class App
         {
             ProcessLogger = model?.Application.ProcessLogger
                 ?? new FileCopilotChatLogger(paths.LogDirectory).CreateSessionLogger($"Main_{Environment.ProcessId}");
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Startup]", $"RootDirectory={paths.RootDirectory}", error);
+            await ProcessLogger.TryLogDiagnosticAsync("[App][Startup]",
+                $"Main ProcessId={Environment.ProcessId}；应用初始化失败。RootDirectory={paths.RootDirectory}", error);
         }
         catch (Exception loggingError)
         {

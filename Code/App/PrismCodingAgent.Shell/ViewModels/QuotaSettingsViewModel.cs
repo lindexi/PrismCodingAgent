@@ -1,7 +1,6 @@
 using System;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Linq;
 using PrismCodingAgent.CodingShell.Localizations;
 using System.Net.Http;
@@ -90,8 +89,7 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
         {
             foreach (CpaQuotaServiceViewModel service in e.OldItems)
             {
-                service.PropertyChanged -= OnServiceChanged;
-                service.Dispose();
+                DetachService(service);
             }
         }
 
@@ -99,7 +97,8 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
         {
             foreach (CpaQuotaServiceViewModel service in e.NewItems)
             {
-                service.PropertyChanged += OnServiceChanged;
+                service.PrimarySelected += OnPrimarySelected;
+                service.SummaryChanged += OnSummaryChanged;
                 if (service.IsPrimary) SelectPrimary(service);
             }
         }
@@ -116,20 +115,18 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
         }
     }
 
-    private void OnServiceChanged(object? sender, PropertyChangedEventArgs e)
+    private void OnPrimarySelected(object? sender, EventArgs e)
     {
-        if (e.PropertyName == nameof(CpaQuotaServiceViewModel.IsPrimary)
-            && sender is CpaQuotaServiceViewModel { IsPrimary: true } service)
-        {
-            SelectPrimary(service);
-        }
+        if (sender is CpaQuotaServiceViewModel service) SelectPrimary(service);
+    }
 
-        if (e.PropertyName is nameof(CpaQuotaServiceViewModel.IsPrimary) or nameof(CpaQuotaServiceViewModel.Name)
-            or nameof(CpaQuotaServiceViewModel.HasResults) or nameof(CpaQuotaServiceViewModel.Status)
-            or nameof(CpaQuotaServiceViewModel.TooltipText))
-        {
-            NotifySummaryChanged();
-        }
+    private void OnSummaryChanged(object? sender, EventArgs e) => NotifySummaryChanged();
+
+    private void DetachService(CpaQuotaServiceViewModel service)
+    {
+        service.PrimarySelected -= OnPrimarySelected;
+        service.SummaryChanged -= OnSummaryChanged;
+        service.Dispose();
     }
 
     private void OnLanguageChanged()
@@ -176,7 +173,8 @@ public sealed class QuotaSettingsViewModel : ViewModelBase, IDisposable, IAsyncD
         _disposed = true;
         Lang.LanguageChanged -= OnLanguageChanged;
         _refreshCancellation.Cancel();
-        foreach (var service in Services) service.Dispose();
+        Services.CollectionChanged -= OnServicesChanged;
+        foreach (var service in Services) DetachService(service);
         _client?.Dispose();
     }
 

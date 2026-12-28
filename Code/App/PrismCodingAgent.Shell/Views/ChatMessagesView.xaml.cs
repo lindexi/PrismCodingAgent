@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using AgentLib.Model;
 using System.Windows;
 using System.Windows.Controls;
@@ -20,24 +19,19 @@ internal partial class ChatMessagesView : Grid
     {
         if (_scrollChat is not null)
         {
-            _scrollChat.PropertyChanged -= OnChatPropertyChanged;
-            _scrollChat.MessageSending -= OnMessageSending;
+            _scrollChat.SessionChanged -= OnScrollReset;
+            _scrollChat.MessageSending -= OnScrollReset;
         }
         _scrollChat = e.NewValue as ChatViewModel;
         if (_scrollChat is not null)
         {
-            _scrollChat.PropertyChanged += OnChatPropertyChanged;
-            _scrollChat.MessageSending += OnMessageSending;
+            _scrollChat.SessionChanged += OnScrollReset;
+            _scrollChat.MessageSending += OnScrollReset;
         }
         ResetScroll((ScrollViewer)sender);
     }
 
-    private void OnMessageSending(object? sender, EventArgs e) => ResetScroll(MessagesScrollViewer);
-
-    private void OnChatPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (e.PropertyName == nameof(ChatViewModel.CurrentSessionId)) ResetScroll(MessagesScrollViewer);
-    }
+    private void OnScrollReset(object? sender, EventArgs e) => ResetScroll(MessagesScrollViewer);
 
     private void ResetScroll(ScrollViewer viewer)
     {

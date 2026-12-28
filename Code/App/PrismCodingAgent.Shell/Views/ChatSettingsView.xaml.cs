@@ -30,17 +30,17 @@ public partial class ChatSettingsView : UserControl
         {
             if (e.OldValue is ChatViewModel previous)
             {
-                PropertyChangedEventManager.RemoveHandler(previous, OnSessionChanged, nameof(ChatViewModel.CurrentSessionId));
+                previous.SessionChanged -= OnSessionChanged;
                 ChatUsage.Close();
             }
             if (e.NewValue is ChatViewModel current)
             {
-                PropertyChangedEventManager.AddHandler(current, OnSessionChanged, nameof(ChatViewModel.CurrentSessionId));
+                current.SessionChanged += OnSessionChanged;
             }
         };
     }
 
-    private void OnSessionChanged(object? sender, PropertyChangedEventArgs e) => ChatUsage.Close();
+    private void OnSessionChanged(object? sender, EventArgs e) => ChatUsage.Close();
 
     private void RefreshDiagnostics()
     {
