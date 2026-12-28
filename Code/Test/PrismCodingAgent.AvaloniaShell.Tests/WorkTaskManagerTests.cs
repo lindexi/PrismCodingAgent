@@ -232,7 +232,7 @@ public sealed class CodingAgentApplicationTests
         Exception? reported = null;
         CodingAgentWorkTask? observed = null;
         var failure = new InvalidOperationException("Observer failed");
-        app.ObserverFailed += error => reported = error;
+        app.ObserverFailed += (_, error) => reported = error;
         app.CollectionChanged += (_, _) => throw failure;
         app.CollectionChanged += (_, _) => observed = app.WorkTasks[0];
 

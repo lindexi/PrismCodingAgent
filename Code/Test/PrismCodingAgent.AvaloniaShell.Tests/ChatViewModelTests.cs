@@ -1204,7 +1204,7 @@ public sealed class ChatViewModelTests
         var task = host.WorkTasks.Single();
         using var chat = new ChatViewModel(task);
         var failures = new List<Exception>();
-        host.ConfigurationSaveFailed += failures.Add;
+        host.ConfigurationSaveFailed += (_, error) => failures.Add(error);
         var original = task.Info;
         var notifications = new List<string?>();
         chat.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);

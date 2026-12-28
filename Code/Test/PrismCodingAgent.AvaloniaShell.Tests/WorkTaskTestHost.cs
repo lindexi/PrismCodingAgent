@@ -32,18 +32,16 @@ internal static class WorkTaskTestHost
         var paths = CodingChatRoomPaths.Create(Directory.CreateTempSubdirectory().FullName);
         var dispatcher = new Dispatcher();
         await new WorkTaskStore(paths).SaveAsync([new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "current-task" }]);
-        // 注入的聊天依赖只属于初始工作项，新增和恢复的任务使用独立运行时。
-        bool initialTask = true;
-        return await CodingAgentApplication.OpenAsync(paths, dispatcher, settings =>
-        {
-            if (!initialTask) return CodingWorkTaskRuntime.CreateAsync(paths, dispatcher, sharedSettings: settings);
-            initialTask = false;
-            var agent = new CodingAgent();
-            return Task.FromResult(new CodingWorkTaskRuntime(paths, settings, new FileCopilotChatLogger(paths.LogDirectory),
-                manager, agent, workspace ?? new CodingWorkspaceController(dispatcher), store,
-                runner ?? new CodingAgentChatRunner(manager, agent),
-                () => responsesRunner ?? new ResponsesCodingChatRunner(manager, new ResponsesCodingAgent(agent, null))));
-        });
+        var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
+        var task = application.WorkTasks.Single();
+        await task.ReleaseAsync();
+        var agent = new CodingAgent();
+        var runtime = new CodingWorkTaskRuntime(paths, application.Settings, application.FileLogger,
+            manager, agent, workspace ?? new CodingWorkspaceController(dispatcher), store,
+            runner ?? new CodingAgentChatRunner(manager, agent),
+            () => responsesRunner ?? new ResponsesCodingChatRunner(manager, new ResponsesCodingAgent(agent, null)));
+        task.AcceptRuntime(task.Info, runtime);
+        return application;
     }
 
     internal static async Task<MainViewModel> CreateShellAsync(params string[] names)

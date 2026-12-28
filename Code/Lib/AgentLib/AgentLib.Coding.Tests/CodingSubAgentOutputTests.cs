@@ -485,6 +485,47 @@ public sealed class CodingSubAgentOutputTests
     }
 
     [TestMethod]
+    [DataRow(false, "worker", "JsonReaderException")]
+    [DataRow(true, "worker", "JsonReaderException")]
+    [DataRow(false, "newcomer", "child model unavailable")]
+    [DataRow(true, "newcomer", "child model unavailable")]
+    public async Task WhenDelegationFailsAfterReopenThenSessionLogContainsCause(bool thinking, string child, string cause)
+    {
+        var root = Directory.CreateTempSubdirectory();
+        var store = new AgentLib.Logging.Sessions.FileCopilotChatSessionStore(root.FullName);
+        var id = Guid.NewGuid();
+        var started = DateTimeOffset.Now;
+        var original = new CopilotChatSession(store.CreateStorage(id, started), id, started, new CopilotChatManager().ChatLogger);
+        await using (var agent = new CodingAgent())
+        {
+            var first = new Scenario(useThinking: thinking);
+            await (await first.StartAsync(agent, session: original)).CompletionTask;
+            Assert.AreEqual("submitted", first.ParentResult);
+            await store.SaveSessionAsync(original, null);
+        }
+
+        var data = await store.LoadSessionAsync(id);
+        var logger = new AgentLib.Logging.FileCopilotChatLogger(Path.Join(root.FullName, "Logs"));
+        var loaded = new CopilotChatSession(store.CreateStorage(id, data.StartedTime), id, data.StartedTime, logger);
+        foreach (var item in data.AdditionalInfo)
+            loaded.AdditionalInfo.Set(item.Key, new JsonSessionAdditionalInfo(item.Value));
+        var index = data.AdditionalInfo.Values.Single(value => value.TryGetProperty("worker", out _));
+        using (var stream = loaded.AdditionalInfo.Storage.OpenWrite(index.GetProperty("worker").GetString()!))
+            stream.Write("{"u8);
+        await using var reopened = new CodingAgent();
+        var next = new Scenario(useThinking: thinking, failChild: true);
+
+        await (await next.StartAsync(reopened, session: loaded, childName: child)).CompletionTask;
+
+        Assert.AreNotEqual("submitted", next.ParentResult);
+        var files = root.GetFiles($"*_{id:N}.log", SearchOption.AllDirectories);
+        Assert.HasCount(1, files, $"Tool result: {next.ParentResult}");
+        var log = await File.ReadAllTextAsync(files.Single().FullName);
+        StringAssert.Contains(log, cause);
+        StringAssert.Contains(log, child);
+    }
+
+    [TestMethod]
     [DataRow("worker", true)]
     [DataRow("broken", false)]
     public async Task WhenStoredIndexContainsAnObjectThenNamedChildCanRun(string childName, bool retainsHistory)
@@ -584,7 +625,7 @@ public sealed class CodingSubAgentOutputTests
 
     private sealed class Scenario(bool pause = false, bool retry = false, bool fallback = false,
         int delegations = 1, RecordingDispatcher? dispatcher = null, bool listSubAgents = false, bool useThinking = false,
-        string childTask = "child task")
+        string childTask = "child task", bool failChild = false)
     {
         public CopilotChatMessage Message { get; } = CopilotChatMessage.CreateAssistant(CopilotChatMessage.PlaceholderContent, false);
         public TaskCompletionSource StreamPaused { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -683,6 +724,7 @@ public sealed class CodingSubAgentOutputTests
                 yield break;
             }
 
+            if (failChild) throw new InvalidOperationException("child model unavailable");
             FirstChildUserMessages ??= messages.Where(message => message.Role == ChatRole.User).ToArray();
             ChildReasoningEffort = options?.Reasoning?.Effort;
             if (messages.Last().Role == ChatRole.Tool)

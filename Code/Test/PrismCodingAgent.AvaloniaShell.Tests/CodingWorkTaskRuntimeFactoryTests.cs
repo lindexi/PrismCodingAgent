@@ -14,7 +14,8 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     {
         using var temporaryDirectory = new TemporaryDirectory();
         var paths = CodingChatRoomPaths.Create(temporaryDirectory.Path);
-        await using var runtime = await CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher());
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        var runtime = app.WorkTasks.Single().RequireRuntime();
 
         Assert.AreSame(runtime.ResponsesRunner, runtime.ResponsesRunner);
     }
@@ -22,12 +23,9 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     [TestMethod]
     public async Task ResponsesRunnerShouldBeOwnedByEachTaskRuntime()
     {
-        using var firstDirectory = new TemporaryDirectory();
-        using var secondDirectory = new TemporaryDirectory();
-        await using var first = await CodingWorkTaskRuntime.CreateAsync(
-            CodingChatRoomPaths.Create(firstDirectory.Path), new ImmediateMainThreadDispatcher());
-        await using var second = await CodingWorkTaskRuntime.CreateAsync(
-            CodingChatRoomPaths.Create(secondDirectory.Path), new ImmediateMainThreadDispatcher());
+        await using var app = await WorkTaskTestHost.OpenAsync("first", "second");
+        var first = app.WorkTasks[0].RequireRuntime();
+        var second = app.WorkTasks[1].RequireRuntime();
 
         Assert.AreNotSame(first.ResponsesRunner, second.ResponsesRunner);
     }
@@ -70,7 +68,8 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
     {
         using var temporaryDirectory = new TemporaryDirectory();
         CodingChatRoomPaths paths = CodingChatRoomPaths.Create(temporaryDirectory.Path);
-        await using var runtime = await CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher());
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        var runtime = app.WorkTasks.Single().RequireRuntime();
         Assert.IsEmpty(runtime.EndpointManager.GetSupportedModels());
     }
 
@@ -83,8 +82,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         paths.EnsureDirectories();
         await File.WriteAllTextAsync(paths.ConfigurationFile.FullName, "{ invalid json");
 
-        await Assert.ThrowsExactlyAsync<System.Text.Json.JsonException>(
-            () => CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher()));
+        await Assert.ThrowsExactlyAsync<System.Text.Json.JsonException>(() => WorkTaskTestHost.OpenAsync(paths));
     }
 
     [TestMethod(DisplayName = "空 Key 的提供商配置应正常启动")]
@@ -96,11 +94,8 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         paths.EnsureDirectories();
         await CreateConfiguration(primaryModel: null, key: string.Empty).SaveToFileAsync(paths.ConfigurationFile);
 
-        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntime.CreateAsync(
-            paths,
-            new ImmediateMainThreadDispatcher());
-
-        Assert.AreEqual("test-provider/test-model", runtime.ModelDisplayName);
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        Assert.AreEqual("test-provider/test-model", app.WorkTasks.Single().RequireRuntime().ModelDisplayName);
     }
 
     [TestMethod(DisplayName = "未知首选模型时启动应保留模型管理器异常")]
@@ -114,7 +109,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
             .SaveToFileAsync(paths.ConfigurationFile);
 
         ArgumentException exception = await Assert.ThrowsAsync<ArgumentException>(
-            () => CodingWorkTaskRuntime.CreateAsync(paths, new ImmediateMainThreadDispatcher()));
+            () => WorkTaskTestHost.OpenAsync(paths));
 
         StringAssert.Contains(exception.Message, "missing-model");
     }
@@ -129,9 +124,8 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         await CreateConfiguration(primaryModel: "test-model", key: "test-key")
             .SaveToFileAsync(paths.ConfigurationFile);
 
-        await using CodingWorkTaskRuntime runtime = await CodingWorkTaskRuntime.CreateAsync(
-            paths,
-            new ImmediateMainThreadDispatcher());
+        await using var app = await WorkTaskTestHost.OpenAsync(paths);
+        var runtime = app.WorkTasks.Single().RequireRuntime();
 
         Assert.AreEqual(paths.LogDirectory, runtime.ChatLogger.ChatLogFolder);
         Assert.AreEqual("test-provider/test-model", runtime.ModelDisplayName);
@@ -159,15 +153,6 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
                 },
             ],
         };
-    }
-
-    private sealed class ImmediateMainThreadDispatcher : IMainThreadDispatcher
-    {
-        public Task InvokeAsync(Func<Task> action) => action();
-
-        public Task<T> InvokeAsync<T>(Func<Task<T>> action) => action();
-
-        public bool CheckAccess() => true;
     }
 
     private sealed class TemporaryDirectory : IDisposable
