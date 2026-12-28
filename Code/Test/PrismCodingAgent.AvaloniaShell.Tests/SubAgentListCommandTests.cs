@@ -43,6 +43,50 @@ public sealed class SubAgentListCommandTests
         Assert.AreEqual("[]", await ExecuteAsync(app, "subagent", "list"));
     }
 
+    [TestMethod]
+    public async Task SendPreservesMultilineTextAndReturnsBeforeTheTargetReplies()
+    {
+        var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var client = new FakeChatClient
+        {
+            OnGetStreamingResponseAsync = (messages, _, _) => ReplyAsync(messages.Last(m => m.Role == ChatRole.User).Text),
+        };
+        await using var app = await WorkTaskTestHost.OpenAsync("sender", "target");
+        var target = app.WorkTasks[1];
+        await target.SaveAgentAsync(new() { Name = "code reviewer" });
+        var endpoints = target.RequireRuntime().EndpointManager;
+        endpoints.RegisterLanguageModelProvider(new FakeLanguageModelProvider(client));
+        endpoints.PrimaryModel = endpoints.GetSupportedModels().Single();
+        const string message = "Review this:\r\n  line one\n-- line two";
+        try
+        {
+            var result = await ExecuteAsync(app, "worktask", "agent", "send", "code reviewer", "--", message, "end")
+                .WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.AreEqual("已提交发往「code reviewer」的消息，不等待回复。", result);
+            Assert.AreEqual(message + " end", await received.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+        }
+        finally { release.TrySetResult(); }
+
+        async IAsyncEnumerable<ChatResponseUpdate> ReplyAsync(string text)
+        {
+            received.TrySetResult(text);
+            await release.Task;
+            yield return new ChatResponseUpdate(ChatRole.Assistant, "done");
+        }
+    }
+
+    [TestMethod]
+    public async Task SendRejectsAmbiguousAgentNames()
+    {
+        await using var app = await WorkTaskTestHost.OpenAsync("first", "second");
+        foreach (var task in app.WorkTasks) await task.SaveAgentAsync(new() { Name = "reviewer" });
+
+        var output = await ExecuteAsync(app, "worktask", "agent", "send", "reviewer", "--", "review");
+
+        Assert.AreEqual("存在多个名为「reviewer」的工作任务智能体，无法确定接收方。", output);
+    }
+
     private static async Task<string> ExecuteAsync(CodingAgentApplication app, params string[] argv)
     {
         using var client = new FakeChatClient();

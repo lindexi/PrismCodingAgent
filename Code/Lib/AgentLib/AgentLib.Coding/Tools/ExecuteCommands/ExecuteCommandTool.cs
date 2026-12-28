@@ -24,7 +24,7 @@ internal sealed class ExecuteCommandTool
         ];
         if (context.ToolContext.Application is { } application)
         {
-            handlers.Add(new WorkTaskCommand(application));
+            handlers.Add(new WorkTaskCommand(application, context.Session.Logger));
         }
 
         _handlers = handlers;
