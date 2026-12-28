@@ -170,6 +170,7 @@ public sealed class WpfChatInputTests
     });
 
     [TestMethod]
+    [Ignore("手动测试，需要独占鼠标、键盘和剪贴板。")]
     public async Task MultilineDraftSurvivesSettingsAndTaskSwitchThroughRealInputAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
         string root = Path.Combine(AppContext.BaseDirectory, "MultilineDraftData", Guid.NewGuid().ToString("N"));
@@ -244,13 +245,9 @@ public sealed class WpfChatInputTests
             await WpfInput.ClickAsync((Button)settings.FindName("CloseChatSettingsButton"));
             await WpfInput.WaitAsync(() => !model.ChatViewModel.IsChatSettingsOpen, "Chat settings did not close.");
             Assert.AreEqual(draft, input.Text);
-            var bitmap = System.Windows.Media.Imaging.BitmapSource.Create(48, 32, 96, 96, PixelFormats.Bgr32, null,
-                Enumerable.Repeat((byte)128, 48 * 32 * 4).ToArray(), 48 * 4);
-            Clipboard.SetImage(bitmap);
-            await WpfInput.ClickAsync(input);
-            WpfInput.ControlKey(0x56);
+            Assert.IsTrue(model.ChatViewModel.TryAddImageAttachment("draft.png", WpfMessageImageTests.CreateImage().ToMemory()));
             await WpfInput.WaitAsync(() => model.ChatViewModel.PendingImages.Count == 1
-                && Descendants(composer).OfType<BinaryImage>().Any(image => image.Source is not null), "Clipboard image preview did not appear.");
+                && Descendants(composer).OfType<BinaryImage>().Any(image => image.Source is not null), "Image preview did not appear.");
             byte[] attachment = model.ChatViewModel.PendingImages.Single().Data.ToArray();
             Assert.AreEqual(draft, input.Text);
             await screenshots.CaptureAsync("multiline-options");
@@ -321,6 +318,7 @@ public sealed class WpfChatInputTests
     });
 
     [TestMethod]
+    [Ignore("手动测试，需要独占鼠标和键盘。")]
     public async Task LocalHttpSendAndCancelThroughRealInputAsync() => await WpfTestClassAttribute.RunUiAsync(async () =>
     {
         var listener = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
@@ -372,20 +370,8 @@ public sealed class WpfChatInputTests
             WpfInput.Text(prompt.Split('\n')[0]);
             WpfInput.Key(0x0D);
             WpfInput.Text(prompt.Split('\n')[1]);
-            IDataObject? previousClipboard = Clipboard.GetDataObject();
-            try
-            {
-                Clipboard.SetImage(System.Windows.Media.Imaging.BitmapSource.Create(48, 32, 96, 96, PixelFormats.Bgr32, null,
-                    Enumerable.Repeat((byte)128, 48 * 32 * 4).ToArray(), 48 * 4));
-                WpfInput.ControlKey(0x56);
-                await WpfInput.WaitAsync(() => model.ChatViewModel.PendingImages.Count == 1, "HTTP image paste failed.");
-            }
-            finally
-            {
-                if (previousClipboard is null) Clipboard.Clear();
-                else Clipboard.SetDataObject(previousClipboard, true);
-            }
-            byte[] sentImage = model.ChatViewModel.PendingImages.Single().Data.ToArray();
+            byte[] sentImage = WpfMessageImageTests.CreateImage().ToArray();
+            Assert.IsTrue(model.ChatViewModel.TryAddImageAttachment("request.png", sentImage));
             await WpfInput.WaitAsync(() => send.IsEnabled, "Send did not enable.");
             WpfInput.ControlKey(0x0D);
             using (System.Net.Sockets.TcpClient client = await listener.AcceptTcpClientAsync(WpfTestSession.Cancellation))
