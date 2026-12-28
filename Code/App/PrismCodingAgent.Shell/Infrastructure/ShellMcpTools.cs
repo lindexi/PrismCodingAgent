@@ -206,6 +206,8 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
                                           !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             await logger.TryLogDiagnosticAsync("[ShellMcp][Tool]", $"Operation={operation}; TaskId={taskId}", exception);
+            if (exception is IOException)
+                throw new McpToolException(exception.Message, exception);
             if (exception is ArgumentException or InvalidOperationException)
                 throw new McpToolUsageException(exception.Message, exception);
             throw new McpToolException(Lang.Format(Lang.Current.Common.OperationFailed, operation), exception);

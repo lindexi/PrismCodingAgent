@@ -35,8 +35,8 @@ internal static class ShellStartup
         {
             try
             {
-                if (model is null) await application.DisposeAsync();
-                else await model.DisposeAsync();
+                try { if (model is not null) await model.DisposeAsync(); }
+                finally { await application.DisposeAsync(); }
             }
             catch (Exception cleanupError) { throw new AggregateException(startupError, cleanupError); }
             throw;
