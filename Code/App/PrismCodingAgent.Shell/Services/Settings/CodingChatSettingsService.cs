@@ -19,6 +19,7 @@ internal sealed class CodingChatSettingsService
 
     private readonly CodingChatRoomPaths _paths;
 
+    internal AgentApiManagerConfiguration AppliedModelConfiguration { get; private set; } = new();
     internal PrismCodingAgentShellSettings AppliedShellSettings { get; private set; } = new()
     {
         LanguageTag = ShellLanguage.GetDefault(),
@@ -36,7 +37,7 @@ internal sealed class CodingChatSettingsService
 
         PrismCodingAgentShellSettings shellSettings = await LoadInitialShellSettingsAsync(cancellationToken).ConfigureAwait(false);
         AgentApiManagerConfiguration? modelConfiguration = null;
-        string? modelConfigurationError = null;
+        JsonException? modelConfigurationError = null;
 
         _paths.ConfigurationFile.Refresh();
         if (_paths.ConfigurationFile.Exists)
@@ -49,7 +50,7 @@ internal sealed class CodingChatSettingsService
             }
             catch (JsonException exception)
             {
-                modelConfigurationError = exception.Message;
+                modelConfigurationError = exception;
             }
         }
 
@@ -67,15 +68,6 @@ internal sealed class CodingChatSettingsService
         ArgumentNullException.ThrowIfNull(shellSettings);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var validationManager = new AgentLib.Core.AgentApiEndpointManager();
-        try
-        {
-            validationManager.LoadConfiguration(modelConfiguration);
-        }
-        finally
-        {
-            validationManager.HttpClient?.Dispose();
-        }
         _paths.EnsureDirectories();
         await modelConfiguration.SaveToFileAsync(_paths.ConfigurationFile);
 
@@ -95,6 +87,7 @@ internal sealed class CodingChatSettingsService
         AgentApiManagerConfiguration modelConfiguration,
         PrismCodingAgentShellSettings shellSettings)
     {
+        AppliedModelConfiguration = modelConfiguration;
         string? apiKey = DeepSeekApiKeyResolver.Resolve(shellSettings.DeepSeekApiKey, modelConfiguration);
         AppliedShellSettings = apiKey == shellSettings.DeepSeekApiKey
             ? shellSettings
@@ -137,5 +130,5 @@ internal sealed record CodingChatSettingsSnapshot
 (
     AgentApiManagerConfiguration? ModelConfiguration,
     PrismCodingAgentShellSettings ShellSettings,
-    string? ModelConfigurationError
+    JsonException? ModelConfigurationError
 );
