@@ -22,23 +22,24 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
 {
     private readonly SemaphoreSlim _commit = new(1, 1);
     private readonly WorkTaskStore _store;
-    private readonly IMainThreadDispatcher _dispatcher;
-    private readonly Func<CodingChatSettingsService, Task<CodingWorkTaskRuntime>> _createRuntime;
+    internal IMainThreadDispatcher Dispatcher { get; }
+    internal FileCopilotChatLogger FileLogger { get; }
+    internal ISessionCopilotChatLogger ProcessLogger { get; }
     private volatile IReadOnlyList<CodingAgentWorkTask> _tasks = [];
     private readonly HashSet<Task> _changes = [];
     private readonly List<CodingWorkTaskRuntime> _failedCleanup = [];
     private Task? _shutdown;
     private bool _closing;
 
-    private CodingAgentApplication(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher,
-        Func<CodingChatSettingsService, Task<CodingWorkTaskRuntime>> createRuntime, ISessionCopilotChatLogger? processLogger)
+    private CodingAgentApplication(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher)
     {
         Paths = paths;
-        _dispatcher = dispatcher;
-        _createRuntime = createRuntime;
+        Dispatcher = dispatcher;
+        FileLogger = new FileCopilotChatLogger(paths.LogDirectory);
+        ProcessLogger = FileLogger.CreateSessionLogger($"Main_{Environment.ProcessId}");
         Settings = new CodingChatSettingsService(paths);
         _store = new WorkTaskStore(paths);
-        History = new FileCopilotChatSessionStore(paths.SessionDirectory.FullName, paths.LogDirectory, processLogger);
+        History = new FileCopilotChatSessionStore(paths.SessionDirectory.FullName, paths.LogDirectory, ProcessLogger);
     }
 
     internal CodingChatSettingsService Settings { get; }
@@ -48,24 +49,19 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
     internal IReadOnlyList<CodingAgentWorkTask> WorkTasks => _tasks;
     IReadOnlyList<ICodingAgentWorkTask> ICodingAgentApplication.WorkTasks => _tasks;
     internal event NotifyCollectionChangedEventHandler? CollectionChanged;
-    internal event Action<Exception>? ConfigurationSaveFailed;
-    internal event Action<Exception>? ObserverFailed;
+    internal event EventHandler<Exception>? ConfigurationSaveFailed;
+    internal event EventHandler<Exception>? ObserverFailed;
     internal IEnumerable<string> ModelNames => WorkTasks.Select(task => task.Runtime).OfType<CodingWorkTaskRuntime>()
         .SelectMany(runtime => runtime.EndpointManager.GetSupportedModels())
         .Select(CodingWorkTaskRuntime.GetModelName).Distinct(StringComparer.Ordinal);
 
-    internal static Task<CodingAgentApplication> OpenAsync(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher,
-        FileCopilotChatLogger? fileLogger = null, ISessionCopilotChatLogger? processLogger = null) =>
-        OpenAsync(paths, dispatcher, settings => CodingWorkTaskRuntime.CreateAsync(paths, dispatcher,
-            fileLogger ??= new FileCopilotChatLogger(paths.LogDirectory), processLogger, settings), processLogger);
-
-    internal static async Task<CodingAgentApplication> OpenAsync(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher,
-        Func<CodingChatSettingsService, Task<CodingWorkTaskRuntime>> createRuntime, ISessionCopilotChatLogger? processLogger = null)
+    internal static async Task<CodingAgentApplication> OpenAsync(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher)
     {
         paths.EnsureDirectories();
-        var app = new CodingAgentApplication(paths, dispatcher, createRuntime, processLogger);
+        var app = new CodingAgentApplication(paths, dispatcher);
         var initial = await app.Settings.LoadAsync();
-        if (initial.ModelConfigurationError is not null) throw new System.Text.Json.JsonException(initial.ModelConfigurationError);
+        if (initial.ModelConfigurationError is { } error)
+            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
         app.Settings.ApplyShellSettings(initial.ModelConfiguration ?? new(), initial.ShellSettings);
         var records = await app._store.LoadAsync();
         app._tasks = Array.AsReadOnly(records.OrderBy(info => info.IsArchived)
@@ -84,9 +80,6 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             throw;
         }
     }
-
-    internal Task<CodingWorkTaskRuntime> CreateRuntimeAsync() =>
-        _createRuntime(Settings);
 
     internal CodingAgentWorkTask? Find(Guid id) => WorkTasks.FirstOrDefault(task => task.Id == id);
     internal bool CanRemove(CodingAgentWorkTask task) => task.Info.IsArchived || WorkTasks.Any(other => other != task && !other.Info.IsArchived);
@@ -111,7 +104,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
     internal Task<CodingAgentWorkTask> CreateWorkTaskAsync(string? displayName = null) => ChangeAsync(async () =>
     {
         if (displayName is not null) ArgumentException.ThrowIfNullOrWhiteSpace(displayName);
-        var runtime = await CreateRuntimeAsync();
+        var runtime = await CodingWorkTaskRuntime.CreateAsync(this);
         var task = new CodingAgentWorkTask(this, new WorkTaskInfo
         {
             Id = Guid.NewGuid(),
@@ -235,7 +228,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
         NotifyObservers(CollectionChanged, handler => handler(this, change));
 
     internal void NotifyObservers<T>(T? observers, Action<T> invoke) where T : Delegate =>
-        Dispatch(observers, invoke, error => Dispatch(ObserverFailed, report => report(error)));
+        Dispatch(observers, invoke, error => Dispatch(ObserverFailed, report => report(this, error)));
 
     private static void Dispatch<T>(T? observers, Action<T> invoke, Action<Exception>? reportFailure = null) where T : Delegate
     {
@@ -253,7 +246,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
     internal void ReportSaveFailure(Exception error)
     {
         System.Diagnostics.Trace.TraceError("[CodingAgentApplication][Save] FilePath={0}; {1}", Paths.WorkTasksFile.FullName, error);
-        Dispatch(ConfigurationSaveFailed, report => report(error));
+        Dispatch(ConfigurationSaveFailed, report => report(this, error));
     }
 
     internal Task SaveSettingsAsync(AgentApiManagerConfiguration configuration, PrismCodingAgentShellSettings settings,
@@ -274,17 +267,22 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
                     {
                         runtime.ApplyModelConfiguration(configuration);
                         applied.Add(runtime);
+                        var name = runtime.SelectedModelName;
+                        if (name != task.Info.ModelReference) changed.Add(task, task.Info with { ModelReference = name });
                     }
-                    catch (Exception error) when (error is InvalidOperationException or ArgumentException or FormatException)
+                    catch (Exception error)
                     {
                         failures.Add(new InvalidOperationException($"Settings saved but could not be applied to work task {task.Id}.", error));
-                        continue;
                     }
-                    var name = runtime.SelectedModelName;
-                    if (name != task.Info.ModelReference) changed.Add(task, task.Info with { ModelReference = name });
                 }
                 if (changed.Count == 0) return null;
-                await SaveAsync(WorkTasks.Select(task => changed.GetValueOrDefault(task, task.Info)));
+                try { await SaveAsync(WorkTasks.Select(task => changed.GetValueOrDefault(task, task.Info))); }
+                catch (Exception error)
+                {
+                    failures.Add(new InvalidOperationException(
+                        $"Settings saved but model references could not be written to {Paths.WorkTasksFile.FullName}.", error));
+                    return null;
+                }
                 foreach (var (task, info) in changed) task.SetInfo(info);
                 return () =>
                 {
@@ -298,10 +296,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             foreach (var runtime in applied) runtime.NotifyModelsChanged();
         }
         if (failures.Count > 0)
-        {
-            var errors = new AggregateException(failures);
-            throw new InvalidOperationException(errors.Message, errors);
-        }
+            throw new AggregateException("Settings saved, but some work task updates failed.", failures);
         return true;
     });
 
@@ -313,7 +308,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             ObjectDisposedException.ThrowIf(_closing, this);
             return action();
         }
-        return _dispatcher.CheckAccess() ? Execute() : _dispatcher.InvokeAsync(Execute);
+        return Dispatcher.CheckAccess() ? Execute() : Dispatcher.InvokeAsync(Execute);
     }
 
     /// <inheritdoc />
@@ -336,11 +331,12 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
                 ? task.Info with { LastSessionId = runtime.LastSessionId } : task.Info).ToArray();
             if (!records.SequenceEqual(WorkTasks.Select(task => task.Info))) await SaveAsync(records);
         }
-        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
+        catch (Exception error)
         {
-            ReportSaveFailure(error);
+            await ProcessLogger.TryLogDiagnosticAsync("[CodingAgentApplication][Shutdown]",
+                $"未保存最近会话，保留上次记录。FilePath={Paths.WorkTasksFile.FullName}", error);
         }
-        finally { await ReleaseRuntimesAsync(); }
+        await ReleaseRuntimesAsync();
     }
 
     internal async Task ReleaseRemovedRuntimeAsync(CodingAgentWorkTask task, CodingWorkTaskRuntime runtime)
@@ -353,6 +349,11 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
         }
     }
 
-    private Task ReleaseRuntimesAsync() => Task.WhenAll(WorkTasks.Select(task => task.ReleaseAsync())
-        .Concat(_failedCleanup.Select(runtime => runtime.DisposeAsync().AsTask())));
+    private async Task ReleaseRuntimesAsync()
+    {
+        var release = Task.WhenAll(WorkTasks.Select(task => task.ReleaseAsync())
+            .Concat(_failedCleanup.Select(runtime => runtime.DisposeAsync().AsTask())));
+        try { await release; }
+        catch when (release.Exception is { InnerExceptions.Count: > 1 }) { throw release.Exception; }
+    }
 }
