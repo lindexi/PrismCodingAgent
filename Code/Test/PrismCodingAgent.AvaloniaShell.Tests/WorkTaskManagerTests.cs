@@ -196,17 +196,19 @@ public sealed class CodingAgentApplicationTests
     }
 
     [TestMethod]
-    public async Task FailedSaveShouldLeaveTheCommittedSnapshotUnchanged()
+    public async Task FailedSaveKeepsTheNameAndNextChangePersistsIt()
     {
         await using var app = await OpenAsync();
         var task = app.WorkTasks.Single();
         await task.RenameAsync("Original");
         Directory.Move(_paths.RootDirectory, _paths.RootDirectory + "-saved");
         await File.WriteAllTextAsync(_paths.RootDirectory, "Not a directory");
-        var committed = app.WorkTasks;
-        await Assert.ThrowsAsync<IOException>(() => task.RenameAsync("Not committed"));
-        Assert.AreSame(committed, app.WorkTasks);
-        Assert.AreEqual("Original", task.Info.DisplayName);
+        await Assert.ThrowsAsync<IOException>(() => task.RenameAsync("Renamed"));
+        Assert.AreEqual("Renamed", task.Info.DisplayName);
+        File.Delete(_paths.RootDirectory);
+        Directory.Move(_paths.RootDirectory + "-saved", _paths.RootDirectory);
+        await task.SetReasoningEffortAsync(ReasoningEffort.High);
+        Assert.AreEqual(task.Info, (await LoadAsync()).Single());
     }
 
     [TestMethod]
@@ -226,22 +228,16 @@ public sealed class CodingAgentApplicationTests
     }
 
     [TestMethod]
-    public async Task FailingObserverShouldNotInvalidateCommittedTaskOrBlockOtherObservers()
+    public async Task ShutdownReleasesAllRuntimesEvenWhenDirectorySaveFails()
     {
-        await using var app = await OpenAsync();
-        Exception? reported = null;
-        CodingAgentWorkTask? observed = null;
-        var failure = new InvalidOperationException("Observer failed");
-        app.ObserverFailed += (_, error) => reported = error;
-        app.CollectionChanged += (_, _) => throw failure;
-        app.CollectionChanged += (_, _) => observed = app.WorkTasks[0];
+        var app = await OpenAsync();
+        await app.CreateWorkTaskAsync("Created");
+        File.Delete(_paths.WorkTasksFile.FullName);
+        Directory.CreateDirectory(_paths.WorkTasksFile.FullName);
 
-        var created = await app.CreateWorkTaskAsync("Created");
+        await app.DisposeAsync();
 
-        Assert.AreSame(failure, reported);
-        Assert.AreSame(created, observed);
-        Assert.IsNotNull(created.Runtime);
-        Assert.AreEqual(created.Info, (await LoadAsync())[0]);
+        Assert.IsTrue(app.WorkTasks.All(task => task.Runtime is null));
     }
 
     [TestMethod]

@@ -189,7 +189,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
                 RunOptions.ReasoningEffort = value.Value;
                 return;
             }
-            AttachedWorkTask?.SetReasoningEffort(value.Value);
+            if (AttachedWorkTask is { } task && value.Value != RunOptions.ReasoningEffort)
+                _ = ObserveSelectionAsync(task.SetReasoningEffortAsync(value.Value));
         }
     }
 
@@ -201,8 +202,8 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         get => _selectedModel;
         set
         {
-            if (AttachedWorkTask is not { } task || value is null || !AvailableModels.Contains(value)) return;
-            task.SelectModel(value.DisplayName);
+            if (AttachedWorkTask is not { } task || value is null || value == _selectedModel || !AvailableModels.Contains(value)) return;
+            _ = ObserveSelectionAsync(task.SelectModelAsync(value.DisplayName));
         }
     }
 
@@ -401,6 +402,19 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     /// 获取当前是否可以应用工作路径。
     /// </summary>
     public bool CanApplyWorkspace => AttachedWorkTask is not null && !IsChangingWorkspace;
+
+    internal event EventHandler<Exception>? SelectionFailed;
+
+    private async Task ObserveSelectionAsync(Task selection)
+    {
+        try { await selection; }
+        catch (Exception error)
+        {
+            await (_task?.Application.ProcessLogger).TryLogDiagnosticAsync("[ChatViewModel][Selection]",
+                $"WorkTaskId={_task?.Id}", error);
+            SelectionFailed?.Invoke(this, error);
+        }
+    }
 
     private void InitializeReasoningEfforts()
     {

@@ -18,7 +18,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     : ICodingAgentWorkTask
 {
     private volatile WorkTaskInfo _info = initialInfo;
-    private bool _changing;
+    private bool _restoring;
     internal CodingAgentApplication Application { get; } = application;
     internal CodingWorkTaskRuntime? Runtime { get; private set; }
     internal WorkTaskInfo Info => _info;
@@ -34,10 +34,21 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         }
     }
 
-    internal void SetInfo(WorkTaskInfo info) => _info = info;
+    internal void UpdateConfiguration() => _info = EffectiveInfo;
 
-    internal void NotifyInfoChanged() =>
-        Application.NotifyObservers(InfoChanged, handler => handler(this, Info));
+    internal void RememberLastSession()
+    {
+        if (Runtime is { } runtime) _info = Info with { LastSessionId = runtime.LastSessionId };
+    }
+
+    internal void NotifyInfoChanged() => InfoChanged?.Invoke(this, Info);
+
+    private Task SaveInfoAsync(WorkTaskInfo info, [System.Runtime.CompilerServices.CallerMemberName] string operation = "")
+    {
+        _info = info;
+        NotifyInfoChanged();
+        return Application.SaveWorkTasksAsync(Id, operation);
+    }
 
     internal void AcceptRuntime(WorkTaskInfo info, CodingWorkTaskRuntime runtime)
     {
@@ -46,7 +57,12 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         Runtime = runtime;
     }
 
-    internal void DetachRuntime() => Runtime = null;
+    internal CodingWorkTaskRuntime? DetachRuntime()
+    {
+        var runtime = Runtime;
+        Runtime = null;
+        return runtime;
+    }
 
     internal CodingWorkTaskRuntime RequireRuntime() => Runtime ?? throw new InvalidOperationException($"Work task {Id} is not active.");
 
@@ -57,67 +73,39 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         ReasoningEffort = runtime.RunOptions.ReasoningEffort,
     };
 
-    internal CodingWorkTaskRuntime RequireStableRuntime()
-    {
-        if (_changing) throw new InvalidOperationException($"Work task {Id} is changing.");
-        return RequireRuntime();
-    }
-
     internal Task<WorkspaceChangeResult> ChangeWorkspaceAsync(string? path, CancellationToken cancellationToken) =>
-        RequireStableRuntime().Controller.ChangeSessionWorkspaceAsync(path, cancellationToken);
+        RequireRuntime().Controller.ChangeSessionWorkspaceAsync(path, cancellationToken);
 
-    private Task _modelSave = Task.CompletedTask;
-    private Task _effortSave = Task.CompletedTask;
-
-    internal void SelectModel(string name)
-    {
-        if (Runtime?.SelectedModelName == name && (!_modelSave.IsCompleted || Info.ModelReference == name)) return;
-        _modelSave = SaveSelectionAsync(SelectModelAsync(name));
-    }
-
-    internal void SetReasoningEffort(ReasoningEffort? effort)
-    {
-        if (Runtime?.RunOptions.ReasoningEffort == effort && (!_effortSave.IsCompleted || Info.ReasoningEffort == effort)) return;
-        _effortSave = SaveSelectionAsync(SetReasoningEffortAsync(effort));
-    }
-
-    private async Task SaveSelectionAsync(Task save)
-    {
-        try { await save; }
-        catch (Exception error)
-        {
-            await Application.ProcessLogger.TryLogDiagnosticAsync("[CodingAgentWorkTask][SaveSelection]",
-                $"WorkTaskId={Id}; FilePath={Application.Paths.WorkTasksFile.FullName}", error);
-            Application.ReportSaveFailure(error);
-        }
-    }
+    internal Task SaveConfigurationAsync() => SaveInfoAsync(EffectiveInfo);
 
     internal async Task<bool> SelectModelAsync(string name)
     {
-        var runtime = RequireStableRuntime();
+        var runtime = RequireRuntime();
+        if (runtime.SelectedModelName == name) return true;
         if (!runtime.SelectModel(name)) return false;
-        await Application.UpdateAsync(this, info => info with { ModelReference = runtime.SelectedModelName });
+        await SaveInfoAsync(EffectiveInfo);
         return true;
     }
 
     internal async Task SetReasoningEffortAsync(ReasoningEffort? effort)
     {
-        var options = RequireStableRuntime().RunOptions;
+        var options = RequireRuntime().RunOptions;
+        if (options.ReasoningEffort == effort) return;
         options.ReasoningEffort = effort;
-        await Application.UpdateAsync(this, info => info with { ReasoningEffort = options.ReasoningEffort });
+        await SaveInfoAsync(EffectiveInfo);
     }
 
     internal Task RenameAsync(string name)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        return Application.UpdateAsync(this, info => info with { DisplayName = name.Trim() });
+        return SaveInfoAsync(Info with { DisplayName = name.Trim() });
     }
 
     internal Task SaveAgentAsync(WorkTaskAgentInfo agent)
     {
         var snapshot = string.IsNullOrWhiteSpace(agent.Name) && string.IsNullOrWhiteSpace(agent.Description)
             && string.IsNullOrWhiteSpace(agent.SystemPrompt) ? null : agent with { };
-        return Application.UpdateAsync(this, info => info with { WorkTaskAgent = snapshot });
+        return SaveInfoAsync(Info with { WorkTaskAgent = snapshot });
     }
 
     internal async Task OpenAsync()
@@ -126,8 +114,8 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         try
         {
             await runtime.RestoreConfigurationAsync(Info, validatePath: !Info.IsArchived);
-            if (Info.IsArchived) await Application.RestoreAsync(this, runtime);
-            else AcceptRuntime(Info, runtime);
+            ObjectDisposedException.ThrowIf(Application.IsDisposed, Application);
+            AcceptRuntime(WithConfiguration(runtime) with { IsArchived = false }, runtime);
         }
         catch (Exception failure)
         {
@@ -140,42 +128,55 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         }
     }
 
-    internal Task RestoreAsync()
+    internal async Task RestoreAsync()
     {
-        if (!Info.IsArchived) throw new InvalidOperationException($"Work task {Id} is already active.");
-        return ChangeRuntimeAsync(OpenAsync);
+        if (!Info.IsArchived || _restoring) throw new InvalidOperationException($"Work task {Id} is active or being restored.");
+        _restoring = true;
+        try { await OpenAsync(); }
+        finally { _restoring = false; }
+        Application.MoveAfterArchiveChange(this);
+        NotifyInfoChanged();
+        await Application.SaveWorkTasksAsync(Id);
     }
 
-    internal Task ArchiveAsync() => ChangeRuntimeAsync(() => Application.ArchiveAsync(this));
-
-    internal Task ChangeRuntimeAsync(Func<Task> change) => Application.ChangeAsync(async () =>
+    internal void EnsureRemovable(string operation)
     {
-        if (_changing || Runtime?.IsWorking == true) throw new InvalidOperationException($"Work task {Id} is busy.");
-        var previous = Runtime;
-        _changing = true;
+        if (_restoring || Runtime?.IsWorking == true) throw new InvalidOperationException($"Work task {Id} is busy.");
+        if (!Application.CanRemove(this))
+            throw new InvalidOperationException($"Cannot {operation} work task {Id}: it is the last active task.");
+    }
+
+    internal async Task ArchiveAsync()
+    {
+        EnsureRemovable("archive");
+        var runtime = RequireRuntime();
+        _info = WithConfiguration(runtime) with { IsArchived = true, LastSessionId = runtime.LastSessionId };
+        Runtime = null;
         try
         {
-            await change();
-            if (previous is not null && Runtime is null)
-                await Application.ReleaseRemovedRuntimeAsync(this, previous);
-            return true;
+            Application.MoveAfterArchiveChange(this);
+            NotifyInfoChanged();
+            await Application.SaveWorkTasksAsync(Id);
         }
-        finally { _changing = false; }
-    });
+        finally { await ReleaseRuntimeAsync(runtime); }
+    }
 
-    internal async Task ReleaseAsync()
+    internal Task ReleaseAsync() => DetachRuntime() is { } runtime ? ReleaseRuntimeAsync(runtime) : Task.CompletedTask;
+
+    internal async Task ReleaseRuntimeAsync(CodingWorkTaskRuntime runtime)
     {
-        if (Runtime is not { } runtime) return;
-        await Task.WhenAll(_modelSave, _effortSave);
-        await runtime.DisposeAsync();
-        Runtime = null;
+        try { await runtime.DisposeAsync(); }
+        catch (Exception error)
+        {
+            await Application.ProcessLogger.TryLogDiagnosticAsync("[CodingAgentWorkTask][Release]", $"WorkTaskId={Id}", error);
+        }
     }
 
     private async Task<CodingWorkTaskRuntime> PrepareChatAsync()
     {
-        var runtime = RequireStableRuntime();
+        var runtime = RequireRuntime();
         await runtime.RestorePendingSessionAsync();
-        if (RequireStableRuntime() != runtime)
+        if (Runtime != runtime)
             throw new InvalidOperationException($"Work task {Id} changed during session restoration.");
         return runtime;
     }

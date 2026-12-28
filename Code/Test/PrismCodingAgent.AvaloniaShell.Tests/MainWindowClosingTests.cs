@@ -130,10 +130,10 @@ public sealed class MainWindowClosingTests
     }
 
     [TestMethod]
-    public async Task WhenConfirmedDuringRunThenRepeatedCloseWaitsForRuntimeCleanup()
+    public async Task ApplicationShutdownWaitsForRunningTaskCleanup()
     {
-        await using var model = await WorkTaskTestHost.CreateShellAsync("first", "offline");
-        var runtime = model.WorkTasks[1].WorkTask.RequireRuntime();
+        await using var application = await WorkTaskTestHost.OpenAsync("first", "offline");
+        var runtime = application.WorkTasks[1].RequireRuntime();
         var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -142,20 +142,13 @@ public sealed class MainWindowClosingTests
         try
         {
             await entered.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            var window = new CodingShell.MainWindow { DataContext = model };
-            window.Show();
-            window.Close();
-            bool cancelledBeforeConfirmation = cancelled.Task.IsCompleted;
-            Confirm(window);
+            Task cleanup = application.DisposeAsync().AsTask();
             await cancelled.Task.WaitAsync(TimeSpan.FromSeconds(3));
-            window.Close();
-            Confirm(window);
-            bool visibleDuringCleanup = window.IsVisible;
-            Task cleanup = model.DisposeAsync().AsTask();
+            Assert.IsFalse(cleanup.IsCompleted);
             release.TrySetResult();
             await Assert.ThrowsExactlyAsync<OperationCanceledException>(() => run);
             await cleanup.WaitAsync(TimeSpan.FromSeconds(3));
-            Assert.IsTrue(!cancelledBeforeConfirmation && visibleDuringCleanup);
+            Assert.IsNull(application.WorkTasks[1].Runtime);
         }
         finally
         {
@@ -189,26 +182,16 @@ public sealed class MainWindowClosingTests
     }
 
     [TestMethod]
-    public async Task WhenCleanupFailsThenRetrySkipsPreviouslyDisposedTask()
+    public async Task IndependentWindowLeavesApplicationLifetimeToItsOwner()
     {
-        var first = new WorkTaskItemViewModel(new() { Id = Guid.NewGuid(), DisplayName = "first" }, new ChatViewModel(), new SessionListViewModel());
-        var second = new WorkTaskItemViewModel(new() { Id = Guid.NewGuid(), DisplayName = "second" }, new ChatViewModel(), new SessionListViewModel());
-        await using var model = MainViewModel.CreateForTests(first, second);
-        System.Collections.Specialized.NotifyCollectionChangedEventHandler fail = (_, _) =>
-            throw new InvalidOperationException("Offline cleanup failure.");
-        second.Chat.Messages.CollectionChanged += fail;
-        try
-        {
-            await Assert.ThrowsExactlyAsync<AggregateException>(() => model.DisposeAsync().AsTask());
-        }
-        finally
-        {
-            second.Chat.Messages.CollectionChanged -= fail;
-        }
-        int repeatedDisposals = 0;
-        first.Chat.Messages.CollectionChanged += (_, _) => repeatedDisposals++;
-        await model.DisposeAsync();
-        Assert.AreEqual(0, repeatedDisposals);
+        await using var application = await WorkTaskTestHost.OpenAsync("first", "second");
+        await using var model = MainViewModel.Create(application, new PrismCodingAgent.CodingShell.Abilities.AbilityCatalog(application.Paths.AbilitiesDirectory));
+        var window = new CodingShell.MainWindow { DataContext = model };
+        window.Show();
+        window.Close();
+        Confirm(window);
+        Assert.IsFalse(window.IsVisible);
+        Assert.IsFalse(application.IsDisposed);
     }
 
     private sealed class ImmediateDispatcher : IMainThreadDispatcher

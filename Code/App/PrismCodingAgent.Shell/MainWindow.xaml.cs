@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
-using PrismCodingAgent.CodingShell.ViewModels;
 using PrismCodingAgent.CodingShell.Views;
 
 namespace PrismCodingAgent.CodingShell;
@@ -66,16 +65,16 @@ public partial class MainWindow : Window
         ConfirmExitButton.IsEnabled = false;
         ExitError.Visibility = Visibility.Collapsed;
         ExitProgress.Visibility = Visibility.Visible;
+        var app = (App)App.Current;
         try
         {
-            await App.PrepareExitAsync(DataContext as MainViewModel);
+            await app.PrepareExitAsync();
             _allowClose = true;
             Close();
         }
         catch (Exception exception)
         {
-            // Event boundary: preserve the window so failed cleanup can be retried.
-            await ((App.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
+            await app.ProcessLogger.TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
             ExitError.Visibility = Visibility.Visible;
         }
         finally

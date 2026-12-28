@@ -234,7 +234,7 @@ internal sealed class CodingWorkTaskController
     {
         var result = await _workspaceController.ChangeWorkspaceAsync(path, cancellationToken);
         if (WorkTask is { } task)
-            await task.Application.UpdateAsync(task, info => info with { WorkspacePath = _workspaceController.NextRunWorkspacePath });
+            await task.SaveConfigurationAsync();
         return result;
     }
 

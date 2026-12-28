@@ -34,21 +34,18 @@ public partial class App : Application
     {
         Dispatcher.VerifyAccess();
         CodingChatRoomPaths? paths = null;
-        MainViewModel? model = null;
         try
         {
             paths = CodingChatStartupOptions.FromArguments(arguments).Paths;
-            model = await ShellStartup.InitializeAsync(paths, new WpfMainThreadDispatcher());
-            ProcessLogger = model.Application.ProcessLogger;
-            var window = new MainWindow { DataContext = model };
-            _mcpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
+            var window = await CreateMainWindowAsync(paths, new WpfMainThreadDispatcher());
             window.Show();
             return window;
         }
         catch (Exception exception)
         {
             paths ??= CodingChatRoomPaths.CreateForCurrentUser();
-            await ReportStartupFailureAsync(paths, model, exception);
+            await PrepareExitAsync();
+            await ReportStartupFailureAsync(paths, exception);
             var window = new StartupFailureWindow
             {
                 DataContext = new StartupFailureViewModel(

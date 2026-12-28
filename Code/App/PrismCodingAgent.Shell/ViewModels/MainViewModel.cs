@@ -3,6 +3,7 @@ using PrismCodingAgent.CodingShell.Services.Applications;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -35,9 +36,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private bool _isHistoryOpen;
     private bool _isArchiveOpen;
     private bool _isDisposed;
-    private Task? _disposeTask;
-    private Task _taskOperation = Task.CompletedTask;
-    private bool _isChangingWorkTasks;
+    private bool _isSwitchingWorkTask;
     private string _workTaskSearchText = string.Empty;
 
     /// <summary>创建未连接模型的设计期界面。</summary>
@@ -64,9 +63,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         if (application is not null)
         {
             _settingsViewModel = new SettingsViewModel(application, CloseNavigationPages);
-            application.CollectionChanged += OnDirectoryChanged;
-            application.ConfigurationSaveFailed += OnConfigurationSaveFailed;
-            application.ObserverFailed += OnObserverFailed;
+            ((INotifyCollectionChanged)application.WorkTasks).CollectionChanged += OnDirectoryChanged;
         }
         WorkTasks = new(_workTasks);
         ArchivedWorkTasks = new(_archivedWorkTasks);
@@ -82,9 +79,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             AttachTask(task);
         }
 
-        foreach (var task in application?.WorkTasks ?? [])
+        if (application is not null)
         {
-            if (task.Info.IsArchived) AddArchivedTask(task);
+            foreach (var task in application.WorkTasks.Where(task => task.Info.IsArchived)) AddArchivedTask(task);
         }
 
         RefreshWorkTaskFilter();
@@ -125,7 +122,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         );
         ActivateWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
-            task => RunTaskOperationAsync(() => ActivateAsync(task!)),
+            ActivateAsync,
             task => CanChangeWorkTasks && task is not null && WorkTasks.Contains(task),
             HandleCommandException
         );
@@ -150,15 +147,13 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         );
         ArchiveWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
-            task => task is null ? Task.CompletedTask
-                : RunTaskCommandAsync(task.WorkTask.ArchiveAsync, Lang.Current.WorkTask.ArchiveFailed),
+            task => task?.WorkTask.ArchiveAsync() ?? Task.CompletedTask,
             CanRemoveActiveTask,
             HandleCommandException
         );
         DeleteWorkTaskCommand = new SimpleAsyncCommand<WorkTaskItemViewModel>
         (
-            task => task is null ? Task.CompletedTask
-                : RunTaskCommandAsync(() => Application.DeleteAsync(task.WorkTask), Lang.Current.WorkTask.DeleteFailed),
+            task => task is null ? Task.CompletedTask : Application.DeleteAsync(task.WorkTask),
             CanRemoveActiveTask,
             HandleCommandException
         );
@@ -170,8 +165,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         );
         DeleteArchivedWorkTaskCommand = new SimpleAsyncCommand<WorkTaskInfo>
         (
-            item => item is null ? Task.CompletedTask
-                : RunTaskCommandAsync(() => Application.DeleteAsync(Application.WorkTasks.First(task => task.Id == item.Id)), Lang.Current.WorkTask.DeleteArchiveFailed),
+            item => item is not null && Application.Find(item.Id) is { } task ? Application.DeleteAsync(task) : Task.CompletedTask,
             item => CanChangeWorkTasks && item is not null && ArchivedWorkTasks.Contains(item),
             HandleCommandException
         );
@@ -371,6 +365,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         task.CommandAvailabilityChanged += OnTaskCommandsChanged;
         task.Renamed += OnSearchCriteriaChanged;
         task.Chat.WorkspaceChanged += OnSearchCriteriaChanged;
+        task.Chat.SelectionFailed += OnSelectionFailed;
         task.Sessions.CanChangeSessionChanged += OnSessionAvailabilityChanged;
     }
 
@@ -379,6 +374,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         task.CommandAvailabilityChanged -= OnTaskCommandsChanged;
         task.Renamed -= OnSearchCriteriaChanged;
         task.Chat.WorkspaceChanged -= OnSearchCriteriaChanged;
+        task.Chat.SelectionFailed -= OnSelectionFailed;
         task.Sessions.CanChangeSessionChanged -= OnSessionAvailabilityChanged;
         task.Detach();
     }
@@ -397,20 +393,28 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
     }
 
+    private void OnSelectionFailed(object? sender, Exception error) => ReportError(error.Message, error);
+
     private void OnSearchCriteriaChanged(object? sender, EventArgs e)
     {
         if (!string.IsNullOrWhiteSpace(WorkTaskSearchText)) RefreshWorkTaskFilter();
     }
 
-    private void OnObserverFailed(object? sender, Exception exception) => HandleCommandException(exception);
-
-    private void OnConfigurationSaveFailed(object? sender, Exception exception) =>
-        ReportError(Lang.Format(Lang.Current.WorkTask.SaveFailed, exception.Message), exception);
-
-    private async Task ActivateAsync(WorkTaskItemViewModel task)
+    private async Task ActivateAsync(WorkTaskItemViewModel? task)
     {
-        await task.RestorePendingSessionAsync();
-        SelectTask(task);
+        if (task is null || _isDisposed) return;
+        _isSwitchingWorkTask = true;
+        try
+        {
+            RaiseTaskCommandCanExecuteChanged();
+            await task.RestorePendingSessionAsync();
+            if (!_isDisposed && WorkTasks.Contains(task)) SelectTask(task);
+        }
+        finally
+        {
+            _isSwitchingWorkTask = false;
+            RaiseTaskCommandCanExecuteChanged();
+        }
     }
 
     private void SelectTask(WorkTaskItemViewModel task)
@@ -435,61 +439,10 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private bool CanChangeWorkTasks => !_isDisposed && !_isChangingWorkTasks;
+    private bool CanChangeWorkTasks => !_isDisposed && !_isSwitchingWorkTask;
 
     private bool CanRemoveActiveTask(WorkTaskItemViewModel? task) => CanChangeWorkTasks && task is not null
         && WorkTasks.Contains(task) && !task.IsWorking && _application is not null && Application.CanRemove(task.WorkTask);
-
-    private Task RunTaskOperationAsync(Func<Task> operation) => RunTaskOperationAsync(async () =>
-    {
-        await operation().ConfigureAwait(true);
-        return true;
-    });
-
-    private Task<TResult> RunTaskOperationAsync<TResult>(Func<Task<TResult>> operation)
-    {
-        if (_isDisposed)
-        {
-            return Task.FromException<TResult>(new ObjectDisposedException(nameof(MainViewModel)));
-        }
-        if (_isChangingWorkTasks)
-        {
-            return Task.FromException<TResult>(new InvalidOperationException(
-                "Cannot change work tasks while another task operation is in progress."));
-        }
-
-        Task<TResult> operationTask = RunTaskOperationCoreAsync(operation);
-        _taskOperation = operationTask;
-        return operationTask;
-    }
-
-    private async Task<TResult> RunTaskOperationCoreAsync<TResult>(Func<Task<TResult>> operation)
-    {
-        _isChangingWorkTasks = true;
-        try
-        {
-            RaiseTaskCommandCanExecuteChanged();
-            return await operation().ConfigureAwait(true);
-        }
-        finally
-        {
-            _isChangingWorkTasks = false;
-            RaiseTaskCommandCanExecuteChanged();
-        }
-    }
-
-    private async Task RunTaskCommandAsync(Func<Task> execute, LocalizedString<object> errorMessage)
-    {
-        ErrorMessage = null;
-        try
-        {
-            await execute().ConfigureAwait(true);
-        }
-        catch (Exception exception)
-        {
-            ReportError(Lang.Format(errorMessage, exception.Message), exception);
-        }
-    }
 
     private void RaiseTaskCommandCanExecuteChanged()
     {
@@ -508,44 +461,35 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         (DeleteWorkTaskCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
     }
 
-    private Task CreateAndSelectWorkTaskAsync() => RunTaskCommandAsync(() => RunTaskOperationAsync(async () =>
+    private async Task CreateAndSelectWorkTaskAsync()
     {
+        ErrorMessage = null;
         var task = await Application.CreateWorkTaskAsync();
-        await ActivateCommittedTaskAsync(task);
-    }), Lang.Current.WorkTask.CreateFailed);
-
-    private async Task ActivateCommittedTaskAsync(CodingAgentWorkTask task)
-    {
-        if (_isDisposed) return;
-        try
-        {
-            var view = FindActiveWorkTask(task.Id) ?? throw new InvalidOperationException(
-                $"Cannot activate saved work task {task.Id}: its view is missing.");
-            await ActivateAsync(view);
-        }
-        catch (Exception error) { HandleCommandException(error); }
+        await ActivateAsync(FindActiveWorkTask(task.Id));
     }
 
     private Task SaveWorkTaskAgentAsync(WorkTaskItemViewModel? task) =>
         task?.WorkTask.SaveAgentAsync(task.EditedWorkTaskAgent) ?? Task.CompletedTask;
 
-    private Task SaveTaskNameAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(async () =>
+    private async Task SaveTaskNameAsync(WorkTaskItemViewModel? task)
     {
         if (task is null) return;
-        await task.WorkTask.RenameAsync(task.EditedDisplayName);
+        ErrorMessage = null;
         task.IsEditing = false;
-    }, Lang.Current.WorkTask.RenameFailed);
+        await task.WorkTask.RenameAsync(task.EditedDisplayName);
+    }
 
-    private Task MoveTaskToTopAsync(WorkTaskItemViewModel? task) => RunTaskCommandAsync(
-        () => task is null ? Task.CompletedTask : Application.MoveToTopAsync(task.WorkTask), Lang.Current.Common.OperationFailed);
+    private Task MoveTaskToTopAsync(WorkTaskItemViewModel? task) =>
+        task is null ? Task.CompletedTask : Application.MoveToTopAsync(task.WorkTask);
 
-    private Task RestoreAndSelectWorkTaskAsync(WorkTaskInfo? item) => RunTaskCommandAsync(() => RunTaskOperationAsync(async () =>
+    private async Task RestoreAndSelectWorkTaskAsync(WorkTaskInfo? item)
     {
         if (item is null) return;
+        ErrorMessage = null;
         var task = Application.Find(item.Id) ?? throw new InvalidOperationException($"Cannot restore missing work task {item.Id}.");
         await task.RestoreAsync();
-        await ActivateCommittedTaskAsync(task);
-    }), Lang.Current.WorkTask.RestoreFailed);
+        await ActivateAsync(FindActiveWorkTask(task.Id));
+    }
 
     private void AddArchivedTask(CodingAgentWorkTask task)
     {
@@ -753,29 +697,14 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             or Win32Exception or JsonException;
 
     /// <inheritdoc />
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
-        if (_disposeTask is null || _disposeTask.IsFaulted)
-        {
-            _disposeTask = DisposeCoreAsync();
-        }
-
-        return new ValueTask(_disposeTask);
-    }
-
-    private async Task DisposeCoreAsync()
-    {
+        if (_isDisposed) return;
         _isDisposed = true;
-        // 命令负责报告操作失败，退出只需等待操作结束。
-        await _taskOperation.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
         var failures = new List<Exception>();
         if (_application is not null)
         {
-            try { await _application.DisposeAsync(); }
-            catch (Exception error) { failures.Add(error); }
-            _application.CollectionChanged -= OnDirectoryChanged;
-            _application.ConfigurationSaveFailed -= OnConfigurationSaveFailed;
-            _application.ObserverFailed -= OnObserverFailed;
+            ((INotifyCollectionChanged)_application.WorkTasks).CollectionChanged -= OnDirectoryChanged;
             foreach (var task in _application.WorkTasks) task.InfoChanged -= OnArchivedTaskChanged;
         }
         foreach (var task in _workTasks.ToArray())

@@ -3,7 +3,6 @@ using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using PrismCodingAgent.CodingShell.ViewModels;
 
 namespace PrismCodingAgent.CodingShell;
 
@@ -65,16 +64,16 @@ public partial class MainWindow : Window
         ConfirmExitButton.IsEnabled = false;
         ExitError.IsVisible = false;
         ExitProgress.IsVisible = true;
+        var app = (App)App.Current!;
         try
         {
-            await App.PrepareExitAsync(DataContext as MainViewModel);
+            await app.PrepareExitAsync();
             _allowClose = true;
             Close();
         }
         catch (Exception exception)
         {
-            // Event boundary: keep the window alive and report cleanup failures.
-            await ((App.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
+            await app.ProcessLogger.TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
             ExitError.IsVisible = true;
         }
         finally

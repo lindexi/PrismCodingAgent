@@ -25,21 +25,18 @@ public partial class App : Application
 
     private async Task InitializeMainWindowAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        MainViewModel? model = null;
         CodingChatRoomPaths paths = CodingChatRoomPaths.CreateForCurrentUser();
         try
         {
             paths = CodingChatStartupOptions.FromArguments(desktop.Args).Paths;
-            model = await ShellStartup.InitializeAsync(paths, new AvaloniaMainThreadDispatcher());
-            ProcessLogger = model.Application.ProcessLogger;
-            var window = new MainWindow { DataContext = model };
-            _mcpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
+            var window = await CreateMainWindowAsync(paths, new AvaloniaMainThreadDispatcher());
             desktop.MainWindow = window;
             window.Show();
         }
         catch (Exception exception)
         {
-            await ReportStartupFailureAsync(paths, model, exception);
+            await PrepareExitAsync();
+            await ReportStartupFailureAsync(paths, exception);
             var window = new StartupFailureWindow
             {
                 DataContext = new StartupFailureViewModel(paths.ConfigurationFile.FullName, exception,

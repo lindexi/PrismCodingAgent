@@ -25,7 +25,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
         _displayName = record.DisplayName;
         EditedWorkTaskAgent = record.WorkTaskAgent is null ? new WorkTaskAgentInfo() : record.WorkTaskAgent with { };
         Chat = chat;
-        _isWorking = IsChatWorking;
+        _isWorking = IsWorking;
         Sessions = sessions;
         Chat.ActivityChanged += OnActivityChanged;
         Lang.LanguageChanged += OnLanguageChanged;
@@ -75,8 +75,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
         }
     }
     /// <summary>获取包含压缩阶段的任务活动状态。</summary>
-    public bool IsWorking => _isWorking;
-    private bool IsChatWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
+    public bool IsWorking => Chat.IsRunning || Chat.IsCompressing || Chat.IsFinalizing || Chat.IsChangingWorkspace;
     /// <summary>获取任务当前状态文本。</summary>
     public string StatusText => IsWorking ? Lang.Current.WorkTask.Working : Lang.Current.WorkTask.Idle;
     internal CodingWorkTaskRuntime? Runtime => Chat.Runtime;
@@ -93,7 +92,7 @@ public sealed class WorkTaskItemViewModel : ViewModelBase
 
     private void OnActivityChanged(object? sender, EventArgs e)
     {
-        if (!SetField(ref _isWorking, IsChatWorking, nameof(IsWorking))) return;
+        if (!SetField(ref _isWorking, IsWorking, nameof(IsWorking))) return;
         OnPropertyChanged(nameof(StatusText));
         CommandAvailabilityChanged?.Invoke(this, EventArgs.Empty);
     }

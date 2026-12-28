@@ -194,6 +194,7 @@ internal sealed class ShellScreenshotSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        await using var application = Model.Application;
         await Model.DisposeAsync();
         Window.DataContext = null;
         if (Window.IsVisible)

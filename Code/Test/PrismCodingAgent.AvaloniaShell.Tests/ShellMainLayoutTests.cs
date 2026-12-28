@@ -24,6 +24,7 @@ public sealed class ShellMainLayoutTests
         await File.WriteAllTextAsync(Path.Combine(root, "ShellSettings.json"),
             JsonSerializer.Serialize(new { LanguageTag = Lang.Current.IetfLanguageTag }));
         var model = await ShellStartup.InitializeAsync(CodingChatRoomPaths.Create(root), new AvaloniaMainThreadDispatcher());
+        await using var application = model.Application;
         var window = new CodingShell.MainWindow { DataContext = model, Width = 1440, Height = 900 };
         window.Show();
         try

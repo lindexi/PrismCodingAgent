@@ -16,6 +16,7 @@ public sealed class WorkTaskSessionRestoreTests
     {
         await using (var shell = await ShellStartup.InitializeAsync(_paths, _dispatcher))
         {
+            await using var application = shell.Application;
             await SaveMessageAsync(shell.ActiveWorkTask);
         }
 
@@ -67,6 +68,7 @@ public sealed class WorkTaskSessionRestoreTests
     private async Task<Guid> PrepareInactiveTaskAsync()
     {
         await using var shell = await ShellStartup.InitializeAsync(_paths, _dispatcher);
+        await using var application = shell.Application;
         var task = shell.ActiveWorkTask;
         await SaveMessageAsync(task);
         await shell.Application.CreateWorkTaskAsync();

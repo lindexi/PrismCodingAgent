@@ -95,11 +95,7 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
         return true;
     }
 
-    internal void NotifyModelsChanged()
-    {
-        if (Controller.WorkTask is { } task) task.Application.NotifyObservers(ModelsChanged, handler => handler(this));
-        else ModelsChanged?.Invoke(this);
-    }
+    internal void NotifyModelsChanged() => ModelsChanged?.Invoke(this);
 
     private bool TrySelectModel(string? name)
     {
@@ -140,19 +136,18 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
         public System.Collections.Generic.IReadOnlyList<ILanguageModel> GetSupportedModels() => models;
     }
 
-    private Task? _disposeTask;
-
-    public ValueTask DisposeAsync()
+    /// <inheritdoc />
+    public async ValueTask DisposeAsync()
     {
-        if (_disposeTask is null || _disposeTask.IsFaulted) _disposeTask = DisposeCoreAsync();
-        return new ValueTask(_disposeTask);
-    }
-
-    private async Task DisposeCoreAsync()
-    {
-        if (_restoring is { IsCompleted: false }) await _restoring.ConfigureAwait(false);
-        await Controller.StopAndWaitAsync().ConfigureAwait(false);
-        await CodingAgent.DisposeAsync().ConfigureAwait(false);
-        EndpointManager.HttpClient?.Dispose();
+        try
+        {
+            if (_restoring is { IsCompleted: false }) await _restoring;
+            await Controller.StopAndWaitAsync();
+        }
+        finally
+        {
+            try { await CodingAgent.DisposeAsync().ConfigureAwait(false); }
+            finally { EndpointManager.HttpClient?.Dispose(); }
+        }
     }
 }

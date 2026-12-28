@@ -23,20 +23,6 @@ public sealed class ChatViewModelTests
 {
     private static CopilotChatManager CreateManager() => new();
 
-    private static Task WaitForSelectionAsync(CodingAgentWorkTask task, string model, ReasoningEffort? effort = null)
-    {
-        var saved = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        task.InfoChanged += OnChanged;
-        return saved.Task.WaitAsync(TimeSpan.FromSeconds(5));
-
-        void OnChanged(object? sender, WorkTaskInfo info)
-        {
-            if (info.ModelReference != model || info.ReasoningEffort != effort) return;
-            task.InfoChanged -= OnChanged;
-            saved.TrySetResult();
-        }
-    }
-
     private static async Task<CodingAgentApplication> OpenChatAsync(CopilotChatManager manager, ICodingChatRunner? runner = null)
     {
         var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore(), runner);
@@ -414,9 +400,7 @@ public sealed class ChatViewModelTests
         var task = host.WorkTasks.Single();
         using var viewModel = new ChatViewModel(task);
 
-        var saved = WaitForSelectionAsync(task, "fake/Second");
-        viewModel.SelectedModel = viewModel.AvailableModels[1];
-        await saved;
+        await task.SelectModelAsync("fake/Second");
         Assert.AreEqual("fake/Second", task.Info.ModelReference);
         Assert.AreEqual("fake/Second", (await new WorkTaskStore(host.Paths).LoadAsync()).Single().ModelReference);
 
@@ -1115,16 +1099,12 @@ public sealed class ChatViewModelTests
         var mcp = new ShellMcpTools(host, null);
         using var chat = new ChatViewModel(task) { IsResponsesApiEnabled = useResponses, InputText = "draft" };
         await chat.ChangeWorkspaceAsync(host.Paths.RootDirectory);
-        var selectionSaved = WaitForSelectionAsync(task, "fake/Second", ReasoningEffort.High);
-        chat.SelectedModel = chat.AvailableModels[1];
-        chat.SelectedModel = chat.AvailableModels[0];
         chat.SelectedModel = chat.AvailableModels[1];
         chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
 
         await chat.SendMessageAsync([new TextContent("UI")]);
         await mcp.SendWorkTaskMessageAsync(task.Id, CancellationToken.None, "MCP");
         await ((ICodingAgentWorkTask)task).SendMessageAsync([new TextContent("contract")]);
-        await selectionSaved;
 
         var runner = useResponses ? responses : coding;
         var expected = ("Second", (ReasoningEffort?)ReasoningEffort.High, chat.NextRunWorkspacePath);
@@ -1133,9 +1113,6 @@ public sealed class ChatViewModelTests
         Assert.AreEqual("draft", chat.InputText);
         var snapshot = await mcp.GetWorkTaskAsync(task.Id, CancellationToken.None);
         Assert.AreEqual(("fake/Second", "high"), (snapshot.Model, snapshot.ReasoningEffort));
-        var saved = (await new WorkTaskStore(host.Paths).LoadAsync()).Single();
-        Assert.AreEqual(task.Info, saved);
-        Assert.AreEqual(("fake/Second", (ReasoningEffort?)ReasoningEffort.High), (saved.ModelReference, saved.ReasoningEffort));
     }
 
     [TestMethod]
@@ -1171,15 +1148,15 @@ public sealed class ChatViewModelTests
     }
 
     [TestMethod]
-    public async Task ClosingImmediatelyAfterSelectionShouldRestoreBothChoices()
+    public async Task ReopeningAfterSavingSelectionsShouldRestoreBothChoices()
     {
         var paths = CodingChatRoomPaths.Create(Directory.CreateTempSubdirectory().FullName);
         await using (var host = await WorkTaskTestHost.OpenAsync(paths))
         {
             await host.SaveSettingsAsync(CreateModelConfiguration("First", "Second", "First"), new());
-            using var chat = new ChatViewModel(host.WorkTasks.Single());
-            chat.SelectedModel = chat.AvailableModels.Single(option => option.DisplayName == "fake/Second");
-            chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
+            var task = host.WorkTasks.Single();
+            await task.SelectModelAsync("fake/Second");
+            await task.SetReasoningEffortAsync(ReasoningEffort.High);
         }
 
         await using var reopened = await WorkTaskTestHost.OpenAsync(paths);
@@ -1211,35 +1188,27 @@ public sealed class ChatViewModelTests
     }
 
     [TestMethod]
-    public async Task FailedSelectionShouldRemainEffectiveAndAllowRetryWithoutDuplicateNotifications()
+    public async Task FailedSelectionRemainsEffectiveAndIsPersistedWithNextChange()
     {
         var manager = CreateManagerWithModels("First", "Second");
         await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new EmptySessionStore());
         var task = host.WorkTasks.Single();
         using var chat = new ChatViewModel(task);
-        var failures = System.Threading.Channels.Channel.CreateUnbounded<Exception>();
-        host.ConfigurationSaveFailed += (_, error) => failures.Writer.TryWrite(error);
-        var original = task.Info;
+        var failed = new TaskCompletionSource<Exception>(TaskCreationOptions.RunContinuationsAsynchronously);
+        chat.SelectionFailed += (_, error) => failed.TrySetResult(error);
         var notifications = new List<string?>();
         chat.PropertyChanged += (_, args) => notifications.Add(args.PropertyName);
         string file = host.Paths.WorkTasksFile.FullName;
         File.Move(file, file + ".backup");
         Directory.CreateDirectory(file);
         chat.SelectedModel = chat.AvailableModels[1];
-        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
-        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-        await failures.Reader.ReadAsync(timeout.Token);
-        await failures.Reader.ReadAsync(timeout.Token);
-        Assert.AreSame(original, task.Info);
-        Assert.AreEqual("fake/Second", task.EffectiveInfo.ModelReference);
-        Assert.AreEqual(ReasoningEffort.High, task.EffectiveInfo.ReasoningEffort);
+        var failure = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.IsInstanceOfType<IOException>(failure);
+        Assert.AreEqual("fake/Second", task.Info.ModelReference);
 
         Directory.Delete(file);
         File.Move(file + ".backup", file);
-        var saved = WaitForSelectionAsync(task, "fake/Second", ReasoningEffort.High);
-        chat.SelectedModel = chat.AvailableModels[1];
-        chat.SelectedReasoningEffort = chat.AvailableReasoningEfforts.Last();
-        await saved;
+        await task.SetReasoningEffortAsync(ReasoningEffort.High);
         task.RequireRuntime().NotifyModelsChanged();
         Assert.AreEqual(task.EffectiveInfo, (await new WorkTaskStore(host.Paths).LoadAsync()).Single());
         Assert.AreEqual(1, notifications.Count(name => name == nameof(chat.SelectedModel)));

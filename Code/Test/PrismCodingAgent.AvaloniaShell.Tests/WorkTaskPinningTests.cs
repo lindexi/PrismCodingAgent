@@ -99,7 +99,7 @@ public sealed class WorkTaskPinningTests
     }
 
     [TestMethod]
-    public async Task CreatePersistenceFailureShouldLeaveTasksAndSelectionUnchanged()
+    public async Task CreatePersistenceFailureKeepsNewTaskAndReportsSaveError()
     {
         var paths = CreatePaths();
         await using var shell = await CreateShellAsync(paths);
@@ -111,8 +111,9 @@ public sealed class WorkTaskPinningTests
 
         await ((SimpleAsyncCommand)shell.CreateWorkTaskCommand).ExecuteAsync();
 
-        Assert.AreEqual(0, collectionChanges);
-        Assert.AreSame(original, shell.WorkTasks.Single());
+        Assert.AreEqual(1, collectionChanges);
+        Assert.AreSame(original, shell.WorkTasks[1]);
+        Assert.IsNotNull(shell.WorkTasks[0].Runtime);
         Assert.AreSame(original, shell.ActiveWorkTask);
         Assert.IsFalse(string.IsNullOrWhiteSpace(shell.ErrorMessage));
     }
@@ -184,9 +185,7 @@ public sealed class WorkTaskPinningTests
     }
 
     [TestMethod]
-    [DataRow(true)]
-    [DataRow(false)]
-    public async Task ClosingShouldWaitForTaskRestorationToFinish(bool useView)
+    public async Task ClosingDoesNotAdoptAnUnfinishedRestoration()
     {
         var paths = CreatePaths();
         var dispatcher = new Dispatcher();
@@ -195,22 +194,15 @@ public sealed class WorkTaskPinningTests
         var archived = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Archived", IsArchived = true };
         await store.SaveAsync([active, archived]);
         await using var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
-        await using var shell = useView ? MainViewModel.Create(application, new AbilityCatalog(paths.AbilitiesDirectory)) : null;
-        Guid? restoredSessionId = null;
-        application.CollectionChanged += (_, _) => restoredSessionId = application.Find(archived.Id)?.State?.SessionId;
         dispatcher.Pause = true;
-        Task restore = shell is null ? application.WorkTasks[1].RestoreAsync()
-            : ((SimpleAsyncCommand<WorkTaskInfo>)shell.RestoreWorkTaskCommand).ExecuteAsync(archived);
+        var task = application.WorkTasks[1];
+        var restore = task.RestoreAsync();
         await dispatcher.Entered.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Task close = (shell is null ? application.DisposeAsync() : shell.DisposeAsync()).AsTask();
-        bool closedBeforeRuntimeReady = close.IsCompleted;
+        await application.DisposeAsync();
         dispatcher.Ready.SetResult();
-        await Task.WhenAll(restore, close);
-
-        var records = await store.LoadAsync();
-        Assert.IsNotNull(restoredSessionId);
-        var expected = archived with { IsArchived = false, LastSessionId = restoredSessionId };
-        Assert.AreEqual((false, expected), (closedBeforeRuntimeReady, records[0]));
+        await Assert.ThrowsExactlyAsync<ObjectDisposedException>(() => restore);
+        Assert.IsNull(task.Runtime);
+        Assert.AreEqual(archived, (await store.LoadAsync())[1]);
     }
 
     [TestMethod]
