@@ -1,4 +1,5 @@
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
+using AgentLib.Logging;
 using AgentLib.Model;
 using AgentLib.Tools;
 using Microsoft.Extensions.AI;
@@ -231,8 +232,7 @@ internal sealed class ResponsesCodingAgentRunner
             && exception.StackTrace.Contains("InternalItemContentOutputText.DeserializeInternalItemContentOutputText", StringComparison.Ordinal))
         {
             CancellationToken.ThrowIfCancellationRequested();
-            await AgentLib.Logging.DiagnosticLoggingExtensions.TryLogDiagnosticAsync(MessageContext.Logger,
-                "[ResponsesCodingAgentRunner]", "终态解析异常，按完成处理；终态用量可能缺失。", exception).ConfigureAwait(false);
+            MessageContext.Logger.LogDiagnostic("[ResponsesCodingAgentRunner]", "终态解析异常，按完成处理；终态用量可能缺失。", exception);
             response = new ResponseResult { Id = startedResponse?.Id, Status = ResponseStatus.Completed };
             foreach (ResponseItem item in receivedItems.Values)
             {
@@ -294,8 +294,8 @@ internal sealed class ResponsesCodingAgentRunner
             catch (Exception exception)
             {
                 string exceptionType = exception.GetType().FullName ?? exception.GetType().Name;
-                await MessageContext.Logger.LogDiagnosticAsync("工具调用",
-                    $"Responses 工具调用失败。工具={call.FunctionName}；调用Id={call.CallId}。", exception).ConfigureAwait(false);
+                MessageContext.Logger.LogDiagnostic("工具调用",
+                    $"Responses 工具调用失败。工具={call.FunctionName}；调用Id={call.CallId}。", exception);
                 return ResponsesToolHelper.CreateOutput(call.CallId, $"{exceptionType}: {exception.Message}");
             }
         }

@@ -151,8 +151,8 @@ public sealed class FileCopilotChatSessionStore
                                                   or FormatException or FileNotFoundException
                                                   or DirectoryNotFoundException)
             {
-                await _diagnosticLogger.TryLogDiagnosticAsync("[FileCopilotChatSessionStore][EnumerateSessions]",
-                    $"跳过无法读取的会话。FilePath={file}", exception).ConfigureAwait(false);
+                _diagnosticLogger.LogDiagnostic("[FileCopilotChatSessionStore][EnumerateSessions]",
+                    $"跳过无法读取的会话。FilePath={file}", exception);
                 continue;
             }
 

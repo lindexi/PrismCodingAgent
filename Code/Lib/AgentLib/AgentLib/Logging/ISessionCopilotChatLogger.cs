@@ -8,8 +8,8 @@ namespace AgentLib.Logging;
 public interface ISessionCopilotChatLogger
 {
     /// <summary>记录一条聊天消息。</summary>
-    Task LogMessageAsync(CopilotChatMessage chatMessage);
+    void WriteMessage(CopilotChatMessage chatMessage);
 
     /// <summary>记录诊断信息及相关原始异常。</summary>
-    Task LogDiagnosticAsync(string category, string message, Exception? exception = null);
+    void WriteDiagnostic(string category, string message, Exception? exception = null);
 }

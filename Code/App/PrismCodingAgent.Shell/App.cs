@@ -33,19 +33,14 @@ public partial class App
         return window;
     }
 
-    private async Task ReportStartupFailureAsync(CodingChatRoomPaths paths, Exception error)
+    private async Task ReportStartupFailureAsync(CodingChatRoomPaths? paths, Exception error)
     {
-        try
-        {
-            ProcessLogger = _application?.Paths == paths ? _application.ProcessLogger
-                : new FileCopilotChatLogger(paths.LogDirectory).CreateSessionLogger($"Main_{Environment.ProcessId}");
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Startup]",
-                $"Main ProcessId={Environment.ProcessId}；应用初始化失败。RootDirectory={paths.RootDirectory}", error);
-        }
-        catch (Exception loggingError)
-        {
-            System.Diagnostics.Trace.TraceError("[App][Startup] StartupError={0}; LoggingError={1}", error, loggingError);
-        }
+        if (paths is null) return;
+        var logger = _application?.Paths == paths ? _application.FileLogger : new FileCopilotChatLogger(paths.LogDirectory);
+        ProcessLogger = logger.CreateSessionLogger($"Main_{Environment.ProcessId}");
+        ProcessLogger.LogDiagnostic("[App][Startup]",
+            $"Main ProcessId={Environment.ProcessId}；应用初始化失败。RootDirectory={paths.RootDirectory}", error);
+        await logger.FlushAsync();
     }
 
     internal async Task PrepareExitAsync()
@@ -56,7 +51,7 @@ public partial class App
         }
         catch (Exception error)
         {
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Shutdown]", "MCP 停止失败，继续退出。", error);
+            ProcessLogger.LogDiagnostic("[App][Shutdown]", "MCP 停止失败，继续退出。", error);
         }
 
         try
@@ -65,7 +60,7 @@ public partial class App
         }
         catch (Exception error)
         {
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Shutdown]", "释放界面资源失败，继续退出。", error);
+            ProcessLogger.LogDiagnostic("[App][Shutdown]", "释放界面资源失败，继续退出。", error);
         }
 
         try
@@ -74,7 +69,8 @@ public partial class App
         }
         catch (Exception error)
         {
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Shutdown]", "释放工作项失败，继续退出。", error);
+            ProcessLogger.LogDiagnostic("[App][Shutdown]", "释放工作项失败，继续退出。", error);
         }
+        if (_application is not null) await _application.FileLogger.FlushAsync();
     }
 }

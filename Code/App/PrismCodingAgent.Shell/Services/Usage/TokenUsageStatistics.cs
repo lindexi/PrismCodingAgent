@@ -98,7 +98,7 @@ internal static class TokenUsageStatistics
             catch (Exception exception) when (IsReadError(exception))
             {
                 failed++;
-                await logger.TryLogDiagnosticAsync("[TokenUsage][Read]", $"SessionId={session.SessionId}", exception).ConfigureAwait(false);
+                logger.LogDiagnostic("[TokenUsage][Read]", $"SessionId={session.SessionId}", exception);
             }
             if ((i + 1) % Math.Max(1, sessions.Length / 100) == 0 || i + 1 == sessions.Length)
                 progress.Report((i + 1, sessions.Length));

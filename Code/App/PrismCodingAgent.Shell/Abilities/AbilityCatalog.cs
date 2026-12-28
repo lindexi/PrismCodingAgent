@@ -45,9 +45,10 @@ internal sealed class AbilityCatalog
             Current = abilities;
             Changed?.Invoke(this, EventArgs.Empty);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (OperationCanceledException) { throw; }
+        catch (Exception exception)
         {
-            await _logger.TryLogDiagnosticAsync("[AbilityCatalog][Refresh]", "刷新能力目录失败。", exception).ConfigureAwait(false);
+            _logger.LogDiagnostic("[AbilityCatalog][Refresh]", "刷新能力目录失败。", exception);
         }
     }
 }

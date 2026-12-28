@@ -88,6 +88,13 @@ OrganizeFailed = "Falha ao organizar. Consulte os logs."
 LoadFailed = "Falha ao carregar o histórico de sessões. Tente novamente; as sessões já carregadas continuam disponíveis."
 OperationFailed = "Falha na operação da sessão. Tente novamente."
 
+
+[Failure]
+SessionSave = "Não foi possível salvar a sessão. Verifique a pasta de armazenamento."
+SettingsSync = "Configurações salvas, mas algumas tarefas não foram atualizadas."
+SettingsWrite = "A configuração do modelo foi salva, mas as configurações do aplicativo não foram salvas."
+Activation = "A tarefa existe, mas não foi possível ativá-la."
+
 [Workspace]
 Directory = "Diretório de trabalho"
 Placeholder = "Informe o caminho do diretório de trabalho"

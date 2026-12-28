@@ -43,13 +43,12 @@ public partial class App : Application
         }
         catch (Exception exception)
         {
-            paths ??= CodingChatRoomPaths.CreateForCurrentUser();
             await PrepareExitAsync();
             await ReportStartupFailureAsync(paths, exception);
             var window = new StartupFailureWindow
             {
                 DataContext = new StartupFailureViewModel(
-                    paths.ConfigurationFile.FullName,
+                    paths?.ConfigurationFile.FullName ?? "AgentConfiguration.json",
                     exception, () => Shutdown(1)),
             };
             window.Show();

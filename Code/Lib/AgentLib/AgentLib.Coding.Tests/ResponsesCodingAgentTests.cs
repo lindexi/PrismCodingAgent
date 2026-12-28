@@ -441,10 +441,10 @@ public sealed class ResponsesCodingAgentTests
 
         public ISessionCopilotChatLogger CreateSessionLogger(string logName) => SessionLogger;
 
-        public Task LogMessageAsync(Guid sessionId, CopilotChatMessage chatMessage) => Task.CompletedTask;
+        public void LogMessage(Guid sessionId, CopilotChatMessage chatMessage) { }
 
-        public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null) =>
-            SessionLogger.LogDiagnosticAsync(category, message, exception);
+        public void LogDiagnostic(Guid sessionId, string category, string message, Exception? exception = null) =>
+            SessionLogger.WriteDiagnostic(category, message, exception);
     }
 
     private sealed class RecordingSessionLogger : ISessionCopilotChatLogger
@@ -452,13 +452,12 @@ public sealed class ResponsesCodingAgentTests
         public string? Category { get; private set; }
         public Exception? Exception { get; private set; }
 
-        public Task LogMessageAsync(CopilotChatMessage chatMessage) => Task.CompletedTask;
+        public void WriteMessage(CopilotChatMessage chatMessage) { }
 
-        public Task LogDiagnosticAsync(string category, string message, Exception? exception = null)
+        public void WriteDiagnostic(string category, string message, Exception? exception = null)
         {
             Category = category;
             Exception = exception;
-            return Task.CompletedTask;
         }
     }
 

@@ -71,7 +71,7 @@ public partial class ChatView : UserControl
                     }
                 }
             }
-            catch (Exception exception) when (exception is IOException or InvalidOperationException or ArgumentException or ExternalException)
+            catch (Exception exception)
             {
                 e.Handled = true;
                 await pasteModel.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.PasteFailed, exception.Message));
@@ -118,8 +118,14 @@ public partial class ChatView : UserControl
             Multiselect = true,
             Filter = $"{Lang.Current.Chat.Image.Type}|*.png;*.jpg;*.jpeg;*.gif;*.webp;*.bmp"
         };
-        if (picker.ShowDialog(Window.GetWindow(this)) != true)
+        try
         {
+            if (picker.ShowDialog(Window.GetWindow(this)) != true) return;
+        }
+        catch (Exception error)
+        {
+            (session?.Logger).LogDiagnostic("[ChatView][OpenImagePicker]", $"SessionId={session?.SessionId}", error);
+            await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.PickerFailed, error.Message));
             return;
         }
 
@@ -142,7 +148,7 @@ public partial class ChatView : UserControl
                 await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.Unsupported, name), CopilotChatNoticeLevel.Warning);
             }
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException or NotSupportedException)
+        catch (Exception exception)
         {
             await model.AddSystemNoticeAsync(session, Lang.Format(Lang.Current.Chat.Image.AttachFailed, name, exception.Message));
         }

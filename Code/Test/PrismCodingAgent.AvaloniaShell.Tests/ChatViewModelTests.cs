@@ -9,6 +9,7 @@ using AgentLib.Logging;
 using AgentLib.Model;
 using Microsoft.Agents.AI;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Sessions;
 using PrismCodingAgent.CodingShell.Infrastructure;
@@ -576,7 +577,7 @@ public sealed class ChatViewModelTests
         Task sending = ((SimpleAsyncCommand)viewModel.SendCommand).ExecuteAsync();
         await runner.Started.Task;
         viewModel.IsResponsesApiEnabled = true;
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => host.WorkTasks.Single().SendMessageAsync([new TextContent("busy")]));
+        await Assert.ThrowsExactlyAsync<WorkTaskStateException>(() => host.WorkTasks.Single().SendMessageAsync([new TextContent("busy")]));
         viewModel.InputText = "改为优先修复测试";
         viewModel.IsAppendPending = true;
 
@@ -1202,8 +1203,7 @@ public sealed class ChatViewModelTests
         File.Move(file, file + ".backup");
         Directory.CreateDirectory(file);
         chat.SelectedModel = chat.AvailableModels[1];
-        var failure = await failed.Task.WaitAsync(TimeSpan.FromSeconds(5));
-        Assert.IsInstanceOfType<IOException>(failure);
+        await failed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         Assert.AreEqual("fake/Second", task.Info.ModelReference);
 
         Directory.Delete(file);

@@ -98,9 +98,8 @@ internal sealed class CodingSubAgentTools
             // 工具框架会将异常转换为模型可见的通用失败结果。
             var session = parentContext.Session;
             var call = FunctionInvokingChatClient.CurrentContext?.CallContent;
-            await session.Logger.TryLogDiagnosticAsync("[CodingSubAgentTools][Invoke]",
-                $"SessionId={session.SessionId:N}; ToolName={call?.Name}; CallId={call?.CallId}; AgentName={name}; ModelPurpose={modelPurpose}", error)
-                .ConfigureAwait(false);
+            session.Logger.LogDiagnostic("[CodingSubAgentTools][Invoke]",
+                $"SessionId={session.SessionId:N}; ToolName={call?.Name}; CallId={call?.CallId}; AgentName={name}; ModelPurpose={modelPurpose}", error);
             throw;
         }
     }

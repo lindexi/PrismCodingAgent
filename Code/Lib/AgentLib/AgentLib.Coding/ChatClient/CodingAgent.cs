@@ -69,7 +69,7 @@ public sealed class CodingAgent : IAsyncDisposable
         (
             _copilotInstructionsPath, runOptions, cancellationToken
         ).ConfigureAwait(false);
-        await CodingSubAgentSessions.PrepareAsync(context.Session, context.ChatClient).ConfigureAwait(false);
+        CodingSubAgentSessions.Prepare(context.Session, context.ChatClient);
         var delegation = new CodingSubAgentTools(this, context, workspaceCache, prompts);
         return await RunAsync
         (
@@ -159,9 +159,8 @@ public sealed class CodingAgent : IAsyncDisposable
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
                     var call = invocation.CallContent;
-                    await context.Session.Logger.TryLogDiagnosticAsync("[CodingAgent][InvokeTool]",
-                        $"SessionId={context.Session.SessionId:N}; ToolName={call.Name}; CallId={call.CallId}", error)
-                        .ConfigureAwait(false);
+                    context.Session.Logger.LogDiagnostic("[CodingAgent][InvokeTool]",
+                        $"SessionId={context.Session.SessionId:N}; ToolName={call.Name}; CallId={call.CallId}", error);
                     throw;
                 }
             };

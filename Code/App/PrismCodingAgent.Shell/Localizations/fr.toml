@@ -88,6 +88,13 @@ OrganizeFailed = "Échec de l'organisation. Consultez les journaux."
 LoadFailed = "Échec du chargement de l'historique des sessions. Réessayez ; les sessions déjà chargées restent accessibles."
 OperationFailed = "Échec de l'opération sur la session. Réessayez."
 
+
+[Failure]
+SessionSave = "Impossible d’enregistrer la session. Vérifiez le dossier de stockage."
+SettingsSync = "Paramètres enregistrés, mais certaines tâches n’ont pas pu être mises à jour."
+SettingsWrite = "Configuration du modèle enregistrée, mais pas les paramètres de l’application."
+Activation = "La tâche existe, mais son activation a échoué."
+
 [Workspace]
 Directory = "Dossier de travail"
 Placeholder = "Saisissez le chemin du dossier de travail"

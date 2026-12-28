@@ -21,7 +21,7 @@ public class FileCopilotChatLoggerTests
 
     [TestMethod]
     [Description("记录单条消息时应只写入人类可读文本日志")]
-    public async Task LogMessageAsync_WhenCalled_WritesReadableLogOnly()
+    public async Task LogMessage_WhenCalled_WritesReadableLogOnly()
     {
         string logPath = CreatePath("logs");
         var logger = new FileCopilotChatLogger(logPath);
@@ -35,7 +35,8 @@ public class FileCopilotChatLoggerTests
             OutputTokenCount = 80
         });
 
-        await logger.LogMessageAsync(sessionId, message);
+        logger.LogMessage(sessionId, message);
+        await logger.FlushAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);
@@ -50,7 +51,7 @@ public class FileCopilotChatLoggerTests
 
     [TestMethod]
     [Description("同一会话连续记录多条消息时应追加到同一个日志文件")]
-    public async Task LogMessageAsync_WhenCalledTwiceForSameSession_AppendsToExistingFile()
+    public async Task LogMessage_WhenCalledTwiceForSameSession_AppendsToExistingFile()
     {
         string logPath = CreatePath("logs");
         var logger = new FileCopilotChatLogger(logPath);
@@ -58,8 +59,9 @@ public class FileCopilotChatLoggerTests
         var firstMessage = new CopilotChatMessage(ChatRole.User, "第一条消息");
         var secondMessage = new CopilotChatMessage(ChatRole.Assistant, "第二条消息");
 
-        await logger.LogMessageAsync(sessionId, firstMessage);
-        await logger.LogMessageAsync(sessionId, secondMessage);
+        logger.LogMessage(sessionId, firstMessage);
+        logger.LogMessage(sessionId, secondMessage);
+        await logger.FlushAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);
@@ -73,7 +75,7 @@ public class FileCopilotChatLoggerTests
 
     [TestMethod]
     [Description("诊断信息应与聊天消息写入同一个会话日志并保留完整异常")]
-    public async Task LogDiagnosticAsync_WhenCalled_AppendsDiagnosticAndExceptionToSessionLog()
+    public async Task LogDiagnostic_WhenCalled_AppendsDiagnosticAndExceptionToSessionLog()
     {
         string logPath = CreatePath("logs");
         var logger = new FileCopilotChatLogger(logPath);
@@ -81,8 +83,9 @@ public class FileCopilotChatLoggerTests
         var message = new CopilotChatMessage(ChatRole.User, "开始任务");
         var exception = new InvalidOperationException("外层失败", new IOException("底层失败"));
 
-        await logger.LogMessageAsync(sessionId, message);
-        await logger.LogDiagnosticAsync(sessionId, "运行", "运行异常结束。", exception);
+        logger.LogMessage(sessionId, message);
+        logger.LogDiagnostic(sessionId, "运行", "运行异常结束。", exception);
+        await logger.FlushAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);

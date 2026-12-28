@@ -11,6 +11,7 @@ using AgentLib.Coding.Tools;
 using AgentLib.Logging;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Sessions;
@@ -200,6 +201,7 @@ internal sealed class CodingWorkTaskController
         CopilotChatSession previousSession = _chatManager.SelectedSession;
         AddOrUpdateSummary(previousSession, insertAtTop: false);
         _chatManager.CreateNewSession();
+        WorkTask?.Runtime?.ClearPendingSession();
         ApplyWorkTaskMetadata(_chatManager.SelectedSession);
         AddOrUpdateSummary(_chatManager.SelectedSession, insertAtTop: true);
         OnStateChanged();
@@ -228,14 +230,18 @@ internal sealed class CodingWorkTaskController
         }
 
         await SelectSessionAsync(session);
+        WorkTask?.Runtime?.ClearPendingSession();
     }
 
     internal async Task<WorkspaceChangeResult> ChangeSessionWorkspaceAsync(string? path, CancellationToken cancellationToken)
     {
-        var result = await _workspaceController.ChangeWorkspaceAsync(path, cancellationToken);
-        if (WorkTask is { } task)
-            await task.SaveConfigurationAsync();
-        return result;
+        var previousPath = _workspaceController.NextRunWorkspacePath;
+        try { return await _workspaceController.ChangeWorkspaceAsync(path, cancellationToken); }
+        finally
+        {
+            if (WorkTask is { } task && previousPath != _workspaceController.NextRunWorkspacePath)
+                await task.SaveConfigurationAsync();
+        }
     }
 
     // 恢复任务时沿用任务的工作目录，而不是上次对话时的目录。
@@ -253,9 +259,9 @@ internal sealed class CodingWorkTaskController
         }
         catch (Exception exception)
         {
-            await _chatManager.SelectedSession.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][ResumeSession]",
-                $"恢复会话失败，保留初始会话。WorkTaskId={WorkTask?.Id} SessionId={sessionId}", exception);
-            return;
+            _chatManager.SelectedSession.Logger.LogDiagnostic("[CodingWorkTaskController][ResumeSession]",
+                $"WorkTaskId={WorkTask?.Id}; SessionId={sessionId}", exception);
+            throw;
         }
 
         await SelectSessionAsync(session);
@@ -291,6 +297,7 @@ internal sealed class CodingWorkTaskController
         CopilotChatSession previousSession = _chatManager.SelectedSession;
         AddOrUpdateSummary(previousSession, insertAtTop: false);
         _chatManager.AddSession(newSession, select: true);
+        WorkTask?.Runtime?.ClearPendingSession();
         AddOrUpdateSummary(newSession, insertAtTop: true);
         OnStateChanged();
         await SaveAndUnloadSessionAsync(previousSession);
@@ -311,7 +318,7 @@ internal sealed class CodingWorkTaskController
             }
             catch (Exception exception)
             {
-                await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveAndUnloadSession]", "保存会话失败。", exception);
+                session.Logger.LogDiagnostic("[CodingWorkTaskController][SaveAndUnloadSession]", "保存会话失败。", exception);
                 await TryAddSessionOperationNoticeAsync();
                 return;
             }
@@ -332,7 +339,7 @@ internal sealed class CodingWorkTaskController
         }
         catch (Exception exception)
         {
-            await _chatManager.SelectedSession.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SessionOperationNotice]", "添加会话通知失败。", exception);
+            _chatManager.SelectedSession.Logger.LogDiagnostic("[CodingWorkTaskController][SessionOperationNotice]", "添加会话通知失败。", exception);
         }
     }
 
@@ -342,6 +349,7 @@ internal sealed class CodingWorkTaskController
         CopilotChatSession? session = _chatManager.ChatSessions.FirstOrDefault(item => item.SessionId == sessionId);
         await _sessionStore.DeleteSessionAsync(sessionId, cancellationToken);
         _deletedSessionIds.Add(sessionId);
+        if (WorkTask?.Runtime is { } runtime && runtime.LastSessionId == sessionId) runtime.ClearPendingSession();
 
         if (session is not null)
         {
@@ -396,20 +404,15 @@ internal sealed class CodingWorkTaskController
         if (IsRunActive)
         {
             var activeRunner = _activeRunner ?? throw new InvalidOperationException("当前运行尚未就绪。");
-            Guid sessionId = _chatManager.SelectedSession.SessionId;
+            var session = _chatManager.SelectedSession;
             try
             {
                 await activeRunner.InjectMessageAsync(runContents, cancellationToken);
             }
             catch (Exception exception)
             {
-                await _chatManager.ChatLogger.LogDiagnosticAsync
-                (
-                    sessionId,
-                    "运行",
-                    $"插话提交失败。调用方取消={cancellationToken.IsCancellationRequested}。",
-                    exception
-                );
+                session.Logger.LogDiagnostic("[CodingWorkTaskController][Interrupt]",
+                    $"SessionId={session.SessionId}; WorkTaskId={WorkTask?.Id}", exception);
                 throw;
             }
 
@@ -426,7 +429,6 @@ internal sealed class CodingWorkTaskController
             CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _activeOperationCancellationTokenSource = operationCancellationTokenSource;
         _activeRunner = runner ?? _chatRunner;
-        UpdateOperationState(CodingWorkTaskOperationState.Running);
         try
         {
             await RunSingleMessageAsync
@@ -449,10 +451,9 @@ internal sealed class CodingWorkTaskController
 
     internal async Task TryGenerateSessionTitleAsync(CopilotChatSession session)
     {
+        await Task.Yield();
         try
         {
-            // 让发送先返回，标题模型的同步初始化也不占用发送收尾。
-            await Task.Yield();
             await _chatManager.GenerateSessionTitleAsync(session);
             if (_deletedSessionIds.Contains(session.SessionId))
             {
@@ -467,7 +468,7 @@ internal sealed class CodingWorkTaskController
         }
         catch (Exception exception)
         {
-            await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][GenerateSessionTitle]", "生成会话标题失败。", exception);
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][GenerateSessionTitle]", $"SessionId={session.SessionId}", exception);
         }
     }
 
@@ -485,7 +486,6 @@ internal sealed class CodingWorkTaskController
         using var cancellation = new CancellationTokenSource();
         _activeOperationCancellationTokenSource = cancellation;
         _activeRunner = failed.Runner;
-        UpdateOperationState(CodingWorkTaskOperationState.Running);
         try
         {
             await RunSingleMessageAsync(failed.Runner, [], failed.ToolContext, cancellation.Token, failed);
@@ -507,15 +507,7 @@ internal sealed class CodingWorkTaskController
     internal async Task AddNoticeAsync(CopilotChatSession session, CopilotChatNotice notice)
     {
         await session.AddEntryAsync(notice);
-        if (!HasActiveOperation)
-        {
-            // 在没有活动操作时，立即保存会话以确保通知持久化。
-            await SaveSessionAsync(session);
-        }
-        else
-        {
-            // 还在聊天过程中，那就等聊天结束的时候统一保存就好了
-        }
+        if (!HasActiveOperation) await SaveSessionAsync(session);
     }
 
     internal Task SaveSessionAsync(CopilotChatSession session) => _sessionStore.SaveSessionAsync(session, CancellationToken.None);
@@ -551,12 +543,8 @@ internal sealed class CodingWorkTaskController
             runContents = [new TextContent(prompt + "\n\n"), .. runContents];
         }
 
-        await _chatManager.ChatLogger.LogDiagnosticAsync
-        (
-            session.SessionId,
-            "运行",
-            $"运行开始。工作任务={session.WorkTaskName ?? "未设置"}；工作任务Id={session.WorkTaskId?.ToString() ?? "未设置"}；工作路径={session.WorkspacePath ?? "未设置"}；自动压缩={options.EnableAutomaticCompression}；dotnet run={options.EnableDotNetRun}；思考强度={options.ReasoningEffort?.ToString() ?? "默认"}；调用方取消={cancellationToken.IsCancellationRequested}；ProcessId={Environment.ProcessId}。"
-        );
+        session.Logger.LogDiagnostic("[CodingWorkTaskController][Run]",
+            $"WorkTaskId={session.WorkTaskId}; SessionId={session.SessionId}; WorkspacePath={session.WorkspacePath}; EnableAutomaticCompression={options.EnableAutomaticCompression}; EnableDotNetRun={options.EnableDotNetRun}; ReasoningEffort={options.ReasoningEffort}; ProcessId={Environment.ProcessId}");
         Exception? runException = null;
         CopilotChatMessage? assistantMessage = continuation?.Assistant;
         try
@@ -566,7 +554,6 @@ internal sealed class CodingWorkTaskController
                 : await continuation.Runner.ContinueAsync(toolContext, continuation.Assistant, cancellationToken);
             assistantMessage = runResult.AssistantChatMessage;
             await runResult.CompletionTask;
-            await _chatManager.ChatLogger.LogDiagnosticAsync(session.SessionId, "运行", "运行正常完成。");
         }
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
@@ -576,8 +563,8 @@ internal sealed class CodingWorkTaskController
             {
                 RegisterChatContinuation(notice, toolContext, chatRunner, assistantMessage);
             }
-            await session.AddEntryAsync(notice);
-            await LogOperationFailureAsync(session, "运行", "运行已取消。", exception);
+            await AppendRunNoticeAsync(session, notice);
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][Cancel]", $"SessionId={session.SessionId}", exception);
             throw;
         }
         catch (Exception exception)
@@ -587,36 +574,53 @@ internal sealed class CodingWorkTaskController
                 Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message), CopilotChatNoticeLevel.Error);
             RegisterChatContinuation(notice, toolContext, chatRunner,
                 (chatRunner as CodingAgentChatRunner)?.FailedAssistantMessage);
-            await session.AddEntryAsync(notice);
-            await LogOperationFailureAsync
-            (
-                session,
-                "运行",
-                $"运行异常结束。异常类型={exception.GetType().FullName}；运行令牌取消={cancellationToken.IsCancellationRequested}；活动取消源存在={_activeOperationCancellationTokenSource is not null}；活动取消源已取消={_activeOperationCancellationTokenSource?.IsCancellationRequested == true}；状态={_operationState}。",
-                exception
-            );
+            await AppendRunNoticeAsync(session, notice);
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][Run]",
+                $"WorkTaskId={WorkTask?.Id}; SessionId={session.SessionId}; State={_operationState}", exception);
             throw;
         }
         finally
         {
-            AdvanceOperationState(CodingWorkTaskOperationState.Finalizing);
-            try
-            {
-                await _chatManager.ChatLogger.LogDiagnosticAsync(session.SessionId, "会话保存", "开始保存运行后的会话。");
-                if (assistantMessage is not null)
-                {
-                    await _sessionStore.SaveSnapshotAsync(session, assistantMessage.SessionSnapshotId, CancellationToken.None);
-                }
-                await _sessionStore.SaveSessionAsync(session, CancellationToken.None);
-                AddOrUpdateSummary(session, insertAtTop: true);
-                await _chatManager.ChatLogger.LogDiagnosticAsync(session.SessionId, "会话保存", "运行后的会话保存完成。");
-            }
-            catch (Exception saveException) when (runException is not null)
-            {
-                runException.Data["SessionSaveException"] = saveException;
-                await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveSession]", "保存会话失败。", saveException);
-            }
+            await FinishSessionAsync(session, runException, assistantMessage);
+        }
+    }
 
+    private static async Task AppendRunNoticeAsync(CopilotChatSession session, CopilotChatNotice notice)
+    {
+        try { await session.AddEntryAsync(notice); }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][RunNotice]", $"SessionId={session.SessionId}", error);
+        }
+    }
+
+    private async Task FinishSessionAsync(CopilotChatSession session, Exception? operationError, CopilotChatMessage? assistant = null)
+    {
+        AdvanceOperationState(CodingWorkTaskOperationState.Finalizing);
+        if (assistant is not null)
+        {
+            try { await _sessionStore.SaveSnapshotAsync(session, assistant.SessionSnapshotId, CancellationToken.None); }
+            catch (Exception error)
+            {
+                session.Logger.LogDiagnostic("[CodingWorkTaskController][SaveSnapshot]",
+                    $"SessionId={session.SessionId}; SnapshotId={assistant.SessionSnapshotId}", error);
+            }
+        }
+
+        try { await SaveSessionAsync(session); }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][SaveSession]",
+                $"WorkTaskId={WorkTask?.Id}; SessionId={session.SessionId}", error);
+            if (operationError is null) throw new SessionSaveException(session.SessionId, error);
+            return;
+        }
+
+        try { AddOrUpdateSummary(session, insertAtTop: true); }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][UpdateSummary]",
+                $"SessionId={session.SessionId}", error);
         }
     }
 
@@ -657,9 +661,9 @@ internal sealed class CodingWorkTaskController
         _activeOperationCancellationTokenSource = operationCancellationTokenSource;
         ICodingChatRunner chatRunner = runner ?? _chatRunner;
         _activeRunner = chatRunner;
-        UpdateOperationState(CodingWorkTaskOperationState.LoopRunning);
         try
         {
+            UpdateOperationState(CodingWorkTaskOperationState.LoopRunning);
             long attempts = 0;
             bool HasNextIteration()
             {
@@ -698,6 +702,7 @@ internal sealed class CodingWorkTaskController
                 {
                     throw;
                 }
+                catch (SessionSaveException) { throw; }
                 catch (Exception) when (HasNextIteration())
                 {
                     UpdateOperationState(CodingWorkTaskOperationState.LoopWaitingToRetry);
@@ -750,7 +755,6 @@ internal sealed class CodingWorkTaskController
         _failedChatRun = null;
         using var operationCancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _activeOperationCancellationTokenSource = operationCancellation;
-        UpdateOperationState(CodingWorkTaskOperationState.Compressing);
         try
         {
             return await CompressConversationCoreAsync(runner ?? _chatRunner, operationCancellation.Token, compressionRequest);
@@ -772,51 +776,26 @@ internal sealed class CodingWorkTaskController
         {
             cancellationToken.ThrowIfCancellationRequested();
             if (!await runner.TryCompactConversationAsync(session, compressionRequest, cancellationToken)) return false;
-            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.Chat.Compression.Completed));
+            await AppendRunNoticeAsync(session, new CopilotChatNotice(Lang.Current.Chat.Compression.Completed));
             return true;
         }
         catch (OperationCanceledException exception) when (cancellationToken.IsCancellationRequested)
         {
             operationException = exception;
-            await session.AddEntryAsync(new CopilotChatNotice(Lang.Current.Chat.Compression.Cancelled));
+            await AppendRunNoticeAsync(session, new CopilotChatNotice(Lang.Current.Chat.Compression.Cancelled));
             throw;
         }
         catch (Exception exception)
         {
             operationException = exception;
-            await session.AddEntryAsync(new CopilotChatNotice(
-                Localizations.Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message), CopilotChatNoticeLevel.Error));
-            await LogOperationFailureAsync(session, "压缩", "压缩失败", exception);
+            await AppendRunNoticeAsync(session, new CopilotChatNotice(
+                Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message), CopilotChatNoticeLevel.Error));
+            session.Logger.LogDiagnostic("[CodingWorkTaskController][Compress]", $"SessionId={session.SessionId}", exception);
             throw;
         }
         finally
         {
-            AdvanceOperationState(CodingWorkTaskOperationState.Finalizing);
-            try
-            {
-                await _sessionStore.SaveSessionAsync(session, CancellationToken.None);
-                AddOrUpdateSummary(session, insertAtTop: true);
-            }
-            catch (Exception saveException) when (operationException is not null)
-            {
-                operationException.Data["SessionSaveException"] = saveException;
-                await session.Logger.TryLogDiagnosticAsync("[CodingWorkTaskController][SaveSession]", "保存会话失败。", saveException);
-            }
-        }
-    }
-
-    private async Task LogOperationFailureAsync(CopilotChatSession session, string category,
-        string message, Exception operationException)
-    {
-        try
-        {
-            await _chatManager.ChatLogger.LogDiagnosticAsync(session.SessionId, category, message, operationException);
-        }
-        catch (Exception logException)
-        {
-            operationException.Data["DiagnosticLogException"] = logException;
-            await _processLogger.TryLogDiagnosticAsync("[CodingWorkTaskController][LogOperationFailure]",
-                $"记录会话诊断失败。SessionId={session.SessionId} Category={category}", logException);
+            await FinishSessionAsync(session, operationException);
         }
     }
 
@@ -824,20 +803,12 @@ internal sealed class CodingWorkTaskController
     {
         CancellationTokenSource? cancellation = _activeOperationCancellationTokenSource;
         CopilotChatSession session = _chatManager.SelectedSession;
-        await _chatManager.ChatLogger.LogDiagnosticAsync
-        (
-            session.SessionId,
-            "停止",
-            $"用户请求停止运行。状态={_operationState}；循环活动={IsLoopActive}；活动取消源存在={_activeOperationCancellationTokenSource is not null}；活动取消源已取消={_activeOperationCancellationTokenSource?.IsCancellationRequested == true}。"
-        );
-        if (cancellation is null || !ReferenceEquals(cancellation, _activeOperationCancellationTokenSource)
-            || cancellation.IsCancellationRequested)
-        {
-            return;
-        }
-
+        if (cancellation is null || cancellation.IsCancellationRequested) return;
+        var state = _operationState;
         _userStoppedRunToken = cancellation.Token;
-        cancellation.Cancel();
+        await cancellation.CancelAsync();
+        session.Logger.LogDiagnostic("[CodingWorkTaskController][Stop]",
+            $"WorkTaskId={WorkTask?.Id}; SessionId={session.SessionId}; State={state}");
     }
 
     public void StopActiveRun()
@@ -915,8 +886,8 @@ internal sealed class CodingWorkTaskController
     public async Task StopAndWaitAsync()
     {
         Task completion = _operationCompletion?.Task ?? Task.CompletedTask;
-        StopActiveRun();
-        await completion.ConfigureAwait(false);
+        try { StopActiveRun(); }
+        finally { await completion.ConfigureAwait(false); }
     }
 
     private void UpdateOperationState(CodingWorkTaskOperationState state)
@@ -931,19 +902,22 @@ internal sealed class CodingWorkTaskController
         {
             _activeRunner = null;
             _userStoppedRunToken = null;
+            _operationCompletion?.TrySetResult();
+            _operationCompletion = null;
         }
-        try
+        OnStateChanged();
+    }
+
+    private void OnStateChanged()
+    {
+        foreach (var handler in Delegate.EnumerateInvocationList(StateChanged))
         {
-            OnStateChanged();
-        }
-        finally
-        {
-            if (state == CodingWorkTaskOperationState.Idle)
+            try { handler(this, EventArgs.Empty); }
+            catch (Exception error)
             {
-                _operationCompletion?.TrySetResult();
+                _processLogger.LogDiagnostic("[CodingWorkTaskController][StateChanged]",
+                    $"WorkTaskId={WorkTask?.Id}; State={_operationState}; Handler={handler.Method}", error);
             }
         }
     }
-
-    private void OnStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 }

@@ -127,7 +127,7 @@ public sealed class CodingWorkTaskRuntimeFactoryTests
         await using var app = await WorkTaskTestHost.OpenAsync(paths);
         var runtime = app.WorkTasks.Single().RequireRuntime();
 
-        Assert.AreEqual(paths.LogDirectory, runtime.ChatLogger.ChatLogFolder);
+        Assert.AreEqual(paths.LogDirectory, runtime.ChatLogger.ChatLogFolder.FullName);
         Assert.AreEqual("test-provider/test-model", runtime.ModelDisplayName);
         Assert.AreSame(runtime.EndpointManager, runtime.ChatManager.AgentApiEndpointManager);
     }

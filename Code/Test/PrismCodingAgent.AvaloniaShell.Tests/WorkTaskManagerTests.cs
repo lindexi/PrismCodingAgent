@@ -2,6 +2,7 @@ using AgentLib;
 using AgentLib.Coding.Applications;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
 
@@ -136,7 +137,7 @@ public sealed class CodingAgentApplicationTests
     {
         await using var app = await OpenAsync();
         var last = app.WorkTasks.Single();
-        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(last.ArchiveAsync);
+        var error = await Assert.ThrowsExactlyAsync<WorkTaskStateException>(last.ArchiveAsync);
         StringAssert.Contains(error.Message, $"archive work task {last.Id}");
         Assert.IsFalse(app.CanRemove(last));
     }
@@ -147,7 +148,7 @@ public sealed class CodingAgentApplicationTests
         await using var app = await OpenAsync();
         var last = app.WorkTasks.Single();
         await (await app.CreateWorkTaskAsync()).ArchiveAsync();
-        var error = await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => app.DeleteAsync(last));
+        var error = await Assert.ThrowsExactlyAsync<WorkTaskStateException>(() => app.DeleteAsync(last));
         StringAssert.Contains(error.Message, $"delete work task {last.Id}");
         Assert.AreSame(last, app.Find(last.Id));
     }

@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Localizations;
 
@@ -69,16 +70,14 @@ internal sealed class CodingChatSettingsService
         cancellationToken.ThrowIfCancellationRequested();
 
         _paths.EnsureDirectories();
-        await modelConfiguration.SaveToFileAsync(_paths.ConfigurationFile);
-
         shellSettings = shellSettings with { LanguageTag = ShellLanguage.Normalize(shellSettings.LanguageTag) };
         string shellJson = JsonSerializer.Serialize(shellSettings, s_jsonOptions);
-        await File.WriteAllTextAsync
-        (
-            _paths.ShellSettingsFile.FullName,
-            shellJson,
-            cancellationToken
-        );
+        await modelConfiguration.SaveToFileAsync(_paths.ConfigurationFile);
+        try { await File.WriteAllTextAsync(_paths.ShellSettingsFile.FullName, shellJson, cancellationToken); }
+        catch (Exception error) when (error is not OperationCanceledException)
+        {
+            throw new ShellSettingsWriteException(_paths.ShellSettingsFile.FullName, error);
+        }
 
         ApplyShellSettings(modelConfiguration, shellSettings);
     }

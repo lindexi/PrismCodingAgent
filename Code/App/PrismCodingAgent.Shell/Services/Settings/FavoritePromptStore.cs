@@ -36,7 +36,7 @@ internal static class FavoritePromptStore
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or JsonException or System.Security.SecurityException)
         {
-            await logger.TryLogDiagnosticAsync("[FavoritePromptStore][Load]", "读取收藏提示词失败。", exception).ConfigureAwait(false);
+            logger.LogDiagnostic("[FavoritePromptStore][Load]", "读取收藏提示词失败。", exception);
             return [];
         }
     }
@@ -64,7 +64,7 @@ internal static class FavoritePromptStore
             }
             catch (Exception cleanupError) when (cleanupError is IOException or UnauthorizedAccessException)
             {
-                await logger.TryLogDiagnosticAsync("[FavoritePromptStore][Save]", "清理收藏提示词临时文件失败。", cleanupError).ConfigureAwait(false);
+                logger.LogDiagnostic("[FavoritePromptStore][Save]", "清理收藏提示词临时文件失败。", cleanupError);
             }
             throw;
         }

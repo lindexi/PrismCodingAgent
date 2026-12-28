@@ -590,7 +590,7 @@ public class CopilotChatManager : NotifyBase
                 }
 
                 currentChatCancellationToken.ThrowIfCancellationRequested();
-                await ChatLogger.LogMessageAsync(currentSession.SessionId, assistantChatMessage);
+                ChatLogger.LogMessage(currentSession.SessionId, assistantChatMessage);
                 return new SendMessageRunState(IsSuccess: true, WasCanceled: false);
             }
             catch (OperationCanceledException) when (currentChatCancellationToken.IsCancellationRequested)
@@ -601,7 +601,7 @@ public class CopilotChatManager : NotifyBase
             }
             catch (Exception exception)
             {
-                await ChatLogger.LogDiagnosticAsync(currentSession.SessionId, "运行", "发送失败", exception);
+                ChatLogger.LogDiagnostic(currentSession.SessionId, "运行", "发送失败", exception);
                 await currentSession.AddEntryAsync(new CopilotChatNotice(exception.Message, CopilotChatNoticeLevel.Error));
                 return new SendMessageRunState(IsSuccess: false, WasCanceled: false);
             }
@@ -899,7 +899,7 @@ public class CopilotChatManager : NotifyBase
         cancellationToken.ThrowIfCancellationRequested();
 
         await session.AddMessageAsync(chatMessage);
-        await ChatLogger.LogMessageAsync(session.SessionId, chatMessage);
+        ChatLogger.LogMessage(session.SessionId, chatMessage);
     }
 
     private static async Task<AgentSession> GetOrCreateAgentSessionAsync

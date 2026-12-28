@@ -9,6 +9,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Integrations.WindowsSandbox;
 using PrismCodingAgent.CodingShell.Services.Applications;
@@ -435,22 +436,34 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
                     : CopilotInstructionsPath.Trim(),
             };
 
-            await _application.SaveSettingsAsync(modelConfiguration, shellSettings);
+            bool synchronized = true;
+            try { await _application.SaveSettingsAsync(modelConfiguration, shellSettings); }
+            catch (WorkTaskSyncException error)
+            {
+                synchronized = false;
+                _application.ProcessLogger.LogDiagnostic("[SettingsViewModel][SyncWorkTasks]",
+                    $"FilePath={_application.Paths.WorkTasksFile.FullName}", error);
+            }
             SetField(ref _deepSeekApiKey, shellSettings.DeepSeekApiKey, nameof(DeepSeekApiKey));
             Lang.SwitchLanguage(LanguageTag);
-            SetStatus(Lang.Current.Settings.Saved, isError: false);
+            SetStatus(synchronized ? Lang.Current.Settings.Saved : Lang.Current.Failure.SettingsSync, isError: !synchronized);
         }
         catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or JsonException)
         {
             SetStatus(exception.Message, isError: true);
         }
-        catch (IOException exception)
+        catch (ShellSettingsWriteException error)
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.SaveFailed, exception.Message), isError: true);
+            SetStatus(Lang.Current.Failure.SettingsWrite, isError: true);
+            _application.ProcessLogger.LogDiagnostic("[SettingsViewModel][SaveShell]",
+                $"FilePath={_application.Paths.ShellSettingsFile.FullName}", error);
         }
-        catch (UnauthorizedAccessException exception)
+        catch (Exception error) when (error is IOException or UnauthorizedAccessException)
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.SaveDenied, exception.Message), isError: true);
+            var message = error is IOException ? Lang.Current.Settings.SaveFailed : Lang.Current.Settings.SaveDenied;
+            SetStatus(Lang.Format(message, error.Message), isError: true);
+            _application.ProcessLogger.LogDiagnostic("[SettingsViewModel][SaveModels]",
+                $"FilePath={_application.Paths.ConfigurationFile.FullName}", error);
         }
         finally
         {
@@ -557,7 +570,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
 
     private void HandleCommandException(Exception exception)
     {
-        _ = ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SettingsViewModel]", "设置操作失败。", exception);
+        ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[SettingsViewModel]", "设置操作失败。", exception);
         SetStatus(Localizations.Lang.Format(Lang.Current.Settings.OperationFailed, exception.Message), isError: true);
     }
 

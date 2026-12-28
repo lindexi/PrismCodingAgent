@@ -1,29 +1,22 @@
+using AgentLib.Model;
+
 namespace AgentLib.Logging;
 
-/// <summary>Records diagnostics without replacing the outcome of the operation being reported.</summary>
+/// <summary>日志写入失败不改变调用方的执行结果。</summary>
 public static class DiagnosticLoggingExtensions
 {
-    /// <summary>Attempts to write a diagnostic, returning false if logging is unavailable or the write fails.</summary>
-    public static async Task<bool> TryLogDiagnosticAsync(this ISessionCopilotChatLogger? logger,
+    /// <summary>记录诊断信息。</summary>
+    public static void LogDiagnostic(this ISessionCopilotChatLogger? logger,
         string category, string message, Exception? exception = null)
     {
-        if (logger is null)
-        {
-            return false;
-        }
+        try { logger?.WriteDiagnostic(category, message, exception); }
+        catch { }
+    }
 
-        try
-        {
-            await logger.LogDiagnosticAsync(category, message, exception).ConfigureAwait(false);
-            return true;
-        }
-        catch (IOException)
-        {
-            return false;
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return false;
-        }
+    /// <summary>记录会话消息。</summary>
+    public static void LogMessage(this ISessionCopilotChatLogger logger, CopilotChatMessage message)
+    {
+        try { logger.WriteMessage(message); }
+        catch { }
     }
 }

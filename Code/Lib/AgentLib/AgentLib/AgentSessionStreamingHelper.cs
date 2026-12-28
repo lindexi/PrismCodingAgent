@@ -188,8 +188,8 @@ public static class AgentSessionStreamingHelper
             }
             catch (Exception exception)
             {
-                await logger.LogDiagnosticAsync("AgentSessionStreamingHelper",
-                    "[AgentSessionStreamingHelper][MoveNext] 流式响应读取失败。", exception).ConfigureAwait(false);
+                logger.LogDiagnostic("AgentSessionStreamingHelper",
+                    "[AgentSessionStreamingHelper][MoveNext] 流式响应读取失败。", exception);
                 return new MoveNextResult(false, exception);
             }
         }

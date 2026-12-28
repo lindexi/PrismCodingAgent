@@ -128,7 +128,7 @@ internal sealed class CodingChatRoomRoleExecutor : IChatRoomRoleExecutor
         try
         {
             await session.AddMessageAsync(userMessage).ConfigureAwait(false);
-            await chatManager.ChatLogger.LogMessageAsync(session.SessionId, userMessage).ConfigureAwait(false);
+            chatManager.ChatLogger.LogMessage(session.SessionId, userMessage);
             await session.AddMessageAsync(assistantMessage).ConfigureAwait(false);
             string? content = await completionTask.ConfigureAwait(false);
             return new ChatRoomRoleExecutionCompletion(content, WasCanceled: false);

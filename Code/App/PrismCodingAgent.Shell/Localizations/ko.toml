@@ -88,6 +88,13 @@ OrganizeFailed = "정리에 실패했습니다. 로그를 확인하세요."
 LoadFailed = "세션 기록을 불러오지 못했습니다. 다시 시도하세요. 이미 읽어 온 세션은 계속 사용할 수 있습니다."
 OperationFailed = "세션 작업에 실패했습니다. 다시 시도하세요."
 
+
+[Failure]
+SessionSave = "세션을 저장하지 못했습니다. 저장 폴더를 확인하세요."
+SettingsSync = "설정을 저장했지만 일부 작업을 업데이트하지 못했습니다."
+SettingsWrite = "모델 구성은 저장했지만 앱 설정은 저장하지 못했습니다."
+Activation = "작업이 있지만 전환하지 못했습니다."
+
 [Workspace]
 Directory = "작업 디렉터리"
 Placeholder = "작업 디렉터리 경로 입력"

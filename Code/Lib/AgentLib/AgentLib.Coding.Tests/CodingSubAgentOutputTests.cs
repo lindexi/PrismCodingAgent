@@ -518,6 +518,7 @@ public sealed class CodingSubAgentOutputTests
         await (await next.StartAsync(reopened, session: loaded, childName: child)).CompletionTask;
 
         Assert.AreNotEqual("submitted", next.ParentResult);
+        await logger.FlushAsync();
         var files = root.GetFiles($"*_{id:N}.log", SearchOption.AllDirectories);
         Assert.HasCount(1, files, $"Tool result: {next.ParentResult}");
         var log = await File.ReadAllTextAsync(files.Single().FullName);

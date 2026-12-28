@@ -14,19 +14,16 @@ internal sealed class CodingAgentChatRunner : ICodingChatRunner
 {
     private readonly CopilotChatManager _chatManager;
     private readonly CodingAgent _codingAgent;
-    private readonly ISessionCopilotChatLogger? _processLogger;
     private ICodingAgentRunResult? _activeRun;
 
     internal CopilotChatMessage? FailedAssistantMessage { get; private set; }
 
-    public CodingAgentChatRunner(CopilotChatManager chatManager, CodingAgent codingAgent,
-        ISessionCopilotChatLogger? processLogger = null)
+    public CodingAgentChatRunner(CopilotChatManager chatManager, CodingAgent codingAgent)
     {
         ArgumentNullException.ThrowIfNull(chatManager);
         ArgumentNullException.ThrowIfNull(codingAgent);
         _chatManager = chatManager;
         _codingAgent = codingAgent;
-        _processLogger = processLogger;
     }
 
     public async Task<ICodingAgentRunResult> RunAsync
@@ -39,7 +36,6 @@ internal sealed class CodingAgentChatRunner : ICodingChatRunner
         ArgumentNullException.ThrowIfNull(contents);
         ArgumentNullException.ThrowIfNull(toolContext);
         FailedAssistantMessage = null;
-        CopilotChatSession session = toolContext.Session;
         AIContent[] runContents = System.Linq.Enumerable.ToArray(contents);
         var client = await _chatManager.AgentApiEndpointManager.PrimaryModel.GetChatClientAsync()
             .ConfigureAwait(false);
@@ -47,24 +43,7 @@ internal sealed class CodingAgentChatRunner : ICodingChatRunner
         var assistantMessage = CopilotChatMessage.CreateAssistant(
             CopilotChatMessage.PlaceholderContent, isPresetInfo: false);
         var context = CreateRunContext(client, assistantMessage, toolContext);
-        IDisposable chatting = _chatManager.StartChatting();
-        try
-        {
-            ICodingAgentRunResult run = await _codingAgent.RunAsync(
-                context, runContents, cancellationToken).ConfigureAwait(false);
-            cancellationToken.ThrowIfCancellationRequested();
-            await session.AddMessageAsync(userMessage).ConfigureAwait(false);
-            await _chatManager.ChatLogger.LogMessageAsync(session.SessionId, userMessage).ConfigureAwait(false);
-            await session.AddMessageAsync(assistantMessage).ConfigureAwait(false);
-            _activeRun = run;
-            return new CompletedCodingAgentRunResult(run.AssistantChatMessage,
-                CompleteAndClearActiveRunAsync(run, session.SessionId, chatting));
-        }
-        catch
-        {
-            chatting.Dispose();
-            throw;
-        }
+        return await StartAsync(context, runContents, userMessage, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>在原会话和原助手消息上继续已结束的运行，不新增时间线消息。</summary>
@@ -83,19 +62,55 @@ internal sealed class CodingAgentChatRunner : ICodingChatRunner
         var client = await _chatManager.AgentApiEndpointManager.PrimaryModel.GetChatClientAsync()
             .ConfigureAwait(false);
         var context = CreateRunContext(client, assistantMessage, toolContext);
-        IDisposable chatting = _chatManager.StartChatting();
+        return await StartAsync(context, [], null, cancellationToken).ConfigureAwait(false);
+    }
+
+    private async Task<ICodingAgentRunResult> StartAsync(CodingRunContext context, IReadOnlyList<AIContent> contents,
+        CopilotChatMessage? userMessage, CancellationToken cancellationToken)
+    {
+        var chatting = _chatManager.StartChatting();
+        var cancellation = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        var session = context.Session;
+        ICodingAgentRunResult? run = null;
         try
         {
-            ICodingAgentRunResult run = await _codingAgent.RunAsync(
-                context, [], cancellationToken).ConfigureAwait(false);
+            run = await _codingAgent.RunAsync(context, contents, cancellation.Token).ConfigureAwait(false);
             _activeRun = run;
+            if (userMessage is not null)
+            {
+                await session.AddMessageAsync(userMessage).ConfigureAwait(false);
+                session.Logger.LogMessage(userMessage);
+                await session.AddMessageAsync(run.AssistantChatMessage).ConfigureAwait(false);
+            }
             return new CompletedCodingAgentRunResult(run.AssistantChatMessage,
-                CompleteAndClearActiveRunAsync(run, session.SessionId, chatting));
+                CompleteAndClearActiveRunAsync(run, session, chatting, cancellation));
         }
         catch
         {
+            if (run is not null)
+            {
+                _activeRun = null;
+                await CancelAndWaitAsync(run, cancellation, session).ConfigureAwait(false);
+            }
+            cancellation.Dispose();
             chatting.Dispose();
             throw;
+        }
+    }
+
+    private static async Task CancelAndWaitAsync(ICodingAgentRunResult run, CancellationTokenSource cancellation,
+        CopilotChatSession session)
+    {
+        try { await cancellation.CancelAsync().ConfigureAwait(false); }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[CodingAgentChatRunner][Cancel]", $"SessionId={session.SessionId}", error);
+        }
+        try { await run.CompletionTask.ConfigureAwait(false); }
+        catch (OperationCanceledException) { return; }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[CodingAgentChatRunner][Wait]", $"SessionId={session.SessionId}", error);
         }
     }
 
@@ -127,43 +142,21 @@ internal sealed class CodingAgentChatRunner : ICodingChatRunner
             _chatManager.MainThreadDispatcher, cancellationToken);
     }
 
-    private async Task<string?> CompleteAndClearActiveRunAsync(ICodingAgentRunResult run, Guid sessionId,
-        IDisposable chatting)
+    private async Task<string?> CompleteAndClearActiveRunAsync(ICodingAgentRunResult run, CopilotChatSession session,
+        IDisposable chatting, CancellationTokenSource cancellation)
     {
-        try
+        using var chatScope = chatting;
+        using var runCancellation = cancellation;
+        try { return await run.CompletionTask.ConfigureAwait(false); }
+        catch (Exception error) when (error is not OperationCanceledException)
         {
-            try
-            {
-                FailedAssistantMessage = null;
-                return await run.CompletionTask.ConfigureAwait(false);
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                FailedAssistantMessage = run.AssistantChatMessage;
-                throw;
-            }
-            finally
-            {
-                try
-                {
-                    await _chatManager.ChatLogger
-                        .LogMessageAsync(sessionId, run.AssistantChatMessage)
-                        .ConfigureAwait(false);
-                }
-                catch (Exception logException) when (FailedAssistantMessage is not null)
-                {
-                    await _processLogger.TryLogDiagnosticAsync("[CodingAgentChatRunner]",
-                        $"记录助手消息失败。SessionId={sessionId}", logException).ConfigureAwait(false);
-                }
-            }
+            FailedAssistantMessage = run.AssistantChatMessage;
+            throw;
         }
         finally
         {
-            chatting.Dispose();
-            if (ReferenceEquals(_activeRun, run))
-            {
-                _activeRun = null;
-            }
+            _activeRun = null;
+            session.Logger.LogMessage(run.AssistantChatMessage);
         }
     }
 }

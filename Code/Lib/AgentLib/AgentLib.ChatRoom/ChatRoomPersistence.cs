@@ -156,7 +156,8 @@ public sealed class ChatRoomPersistence
             IsPresetInfo = message.IsPresetInfo,
         };
 
-        await _publicLogger.LogMessageAsync(sessionId, copilotMessage).ConfigureAwait(false);
+        _publicLogger.LogMessage(sessionId, copilotMessage);
+        await _publicLogger.FlushAsync().ConfigureAwait(false);
     }
 
     /// <summary>

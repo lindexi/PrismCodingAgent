@@ -1,46 +1,40 @@
 using AgentLib.Core;
 using AgentLib.Model;
-
-using System;
-using System.Collections.Generic;
-using System.Globalization;
-using System.IO;
 using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Threading.Channels;
 
 namespace AgentLib.Logging;
 
-/// <summary>
-/// 将聊天消息追加到文件系统中的人类可读文本日志。
-/// </summary>
+/// <summary>按入队顺序将聊天消息和诊断信息写入会话文件。</summary>
 public sealed class FileCopilotChatLogger : ICopilotChatLogger
 {
-    private readonly SemaphoreSlim _writeLock = new(1, 1);
-    private readonly Dictionary<string, string> _logFilePaths = new(StringComparer.OrdinalIgnoreCase);
-
     /// <summary>
-    /// 使用默认日志目录创建日志记录器。
+    /// 初始化 <see cref="FileCopilotChatLogger"/> 的新实例。
     /// </summary>
     public FileCopilotChatLogger()
-        : this(Path.Join(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AgentLib", "CopilotChatLogs"))
+        : this
+        (
+            Path.Join
+            (
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AgentLib", "CopilotChatLogs"
+            )
+        )
     {
     }
 
     /// <summary>
-    /// 使用指定的日志目录创建日志记录器。
+    /// 使用指定的日志目录初始化 <see cref="FileCopilotChatLogger"/> 的新实例。
     /// </summary>
-    /// <param name="chatLogFolder">聊天日志文件夹路径。</param>
+    /// <param name="chatLogFolder">日志根目录。</param>
     public FileCopilotChatLogger(string chatLogFolder)
     {
         ArgumentHelper.ThrowIfNullOrWhiteSpace(chatLogFolder);
-        ChatLogFolder = chatLogFolder;
+        ChatLogFolder = new DirectoryInfo(chatLogFolder);
+        _ = WriteLogsAsync();
     }
 
-    /// <summary>
-    /// 聊天日志文件夹路径。
-    /// </summary>
-    public string ChatLogFolder { get; }
+    /// <summary>获取聊天日志根目录。</summary>
+    public DirectoryInfo ChatLogFolder { get; }
 
     /// <inheritdoc/>
     public ISessionCopilotChatLogger CreateSessionLogger(string logName)
@@ -49,105 +43,124 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
         return new SessionLogger(this, logName);
     }
 
+    private readonly Channel<LogEntry> _queue = Channel.CreateUnbounded<LogEntry>(new() { SingleReader = true });
+
     private sealed class SessionLogger(FileCopilotChatLogger logger, string logName)
         : ISessionCopilotChatLogger, ILogFilePathProvider
     {
-        public async Task<string?> GetLogFilePathAsync(CancellationToken cancellationToken = default)
-        {
-            await logger._writeLock.WaitAsync(cancellationToken).ConfigureAwait(false);
-            try
-            {
-                return logger._logFilePaths.TryGetValue(logName, out string? path) ? path : null;
-            }
-            finally
-            {
-                logger._writeLock.Release();
-            }
-        }
+        public Task<string?> GetLogFilePathAsync(CancellationToken cancellationToken = default) =>
+            logger.FlushAsync(logName).WaitAsync(cancellationToken);
 
-        public Task LogMessageAsync(CopilotChatMessage chatMessage) => logger.WriteMessageAsync(logName, chatMessage);
+        public void WriteMessage(CopilotChatMessage message) => logger.WriteMessage(logName, message);
 
-        public Task LogDiagnosticAsync(string category, string message, Exception? exception = null) =>
-            logger.WriteDiagnosticAsync(logName, category, message, exception);
+        public void WriteDiagnostic(string category, string message, Exception? exception = null) =>
+            logger.WriteDiagnostic(logName, category, message, exception);
     }
 
     /// <inheritdoc/>
-    public Task LogMessageAsync(Guid sessionId, CopilotChatMessage chatMessage)
-        => WriteMessageAsync(sessionId.ToString("N"), chatMessage);
+    public void LogMessage(Guid sessionId, CopilotChatMessage chatMessage) => WriteMessage
+        (sessionId.ToString("N"), chatMessage);
 
-    private Task WriteMessageAsync(string logName, CopilotChatMessage chatMessage)
+    private void WriteMessage(string logName, CopilotChatMessage message)
     {
-        ArgumentNullException.ThrowIfNull(chatMessage);
-        return AppendAsync(logName, chatMessage.CreatedTime, builder =>
-        {
-            builder.Append(chatMessage.Author).AppendLine(":");
-            builder.AppendLine(chatMessage.FullContent);
-
-            if (chatMessage.TotalUsageDetails is { } usageDetails)
-            {
-                builder.AppendLine("用量:");
-                AppendUsageLine(builder, "总计", usageDetails.TotalTokenCount);
-                AppendUsageLine(builder, "输入", usageDetails.InputTokenCount);
-                AppendUsageLine(builder, "输出", usageDetails.OutputTokenCount);
-                AppendUsageLine(builder, "思考", usageDetails.ReasoningTokenCount);
-                AppendUsageLine(builder, "缓存", usageDetails.CachedInputTokenCount);
-            }
-        });
-    }
-
-    /// <inheritdoc/>
-    public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null)
-        => WriteDiagnosticAsync(sessionId.ToString("N"), category, message, exception);
-
-    private Task WriteDiagnosticAsync(string logName, string category, string message, Exception? exception)
-    {
-        ArgumentHelper.ThrowIfNullOrWhiteSpace(category);
-        ArgumentHelper.ThrowIfNullOrWhiteSpace(message);
-        return AppendAsync(logName, DateTimeOffset.Now, builder =>
-        {
-            builder.Append("诊断/").Append(category).AppendLine(":");
-            builder.AppendLine(message);
-            if (exception is not null)
-            {
-                builder.AppendLine("异常:");
-                builder.AppendLine(exception.ToString());
-            }
-        });
-    }
-
-    private async Task AppendAsync(string logName, DateTimeOffset createdTime, Action<StringBuilder> appendContent)
-    {
-        await _writeLock.WaitAsync().ConfigureAwait(false);
+        // 消息对象会继续变化，入队前固定本次要记录的内容。
         try
         {
-            string logFilePath = GetLogFilePath(logName, createdTime);
             var builder = new StringBuilder();
-            builder.Append('[')
-                .Append(createdTime.ToString("yyyy-MM-dd HH:mm:ss.fff zzz"))
-                .AppendLine("]");
-            appendContent(builder);
-            builder.AppendLine();
-            await File.AppendAllTextAsync(logFilePath, builder.ToString(), Encoding.UTF8).ConfigureAwait(false);
+            builder.Append(message.Author).AppendLine(":");
+            builder.AppendLine(message.FullContent);
+            if (message.TotalUsageDetails is { } usage)
+            {
+                builder.AppendLine("用量:");
+                AppendUsageLine(builder, "总计", usage.TotalTokenCount);
+                AppendUsageLine(builder, "输入", usage.InputTokenCount);
+                AppendUsageLine(builder, "输出", usage.OutputTokenCount);
+                AppendUsageLine(builder, "思考", usage.ReasoningTokenCount);
+                AppendUsageLine(builder, "缓存", usage.CachedInputTokenCount);
+            }
+
+            _queue.Writer.TryWrite(new(logName, message.CreatedTime, builder.ToString()));
         }
-        finally
+        catch
         {
-            _writeLock.Release();
+            // 忽略
         }
     }
 
-    private string GetLogFilePath(string logName, DateTimeOffset createdTime)
+    /// <inheritdoc/>
+    public void LogDiagnostic(Guid sessionId, string category, string message, Exception? exception = null) =>
+        WriteDiagnostic(sessionId.ToString("N"), category, message, exception);
+
+    private void WriteDiagnostic(string logName, string category, string message, Exception? exception)
+        => _queue.Writer.TryWrite(new(logName, DateTimeOffset.Now, message, category, exception));
+
+    /// <summary>等待此前提交的日志写入结束。</summary>
+    public Task FlushAsync() => FlushAsync(string.Empty);
+
+    private Task<string?> FlushAsync(string logName)
     {
-        if (_logFilePaths.TryGetValue(logName, out string? logFilePath))
+        // 避免 SetResult 同步执行调用方的后续代码，阻塞日志队列消费。
+        var completion = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
+        _queue.Writer.TryWrite(new(logName, default, string.Empty, Flush: completion));
+        return completion.Task;
+    }
+
+    private async Task WriteLogsAsync()
+    {
+        var logFilePaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var builder = new StringBuilder();
+        await foreach (var entry in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
         {
-            return logFilePath;
+            if (entry.Flush is { } completion)
+            {
+                completion.SetResult(logFilePaths.GetValueOrDefault(entry.Name));
+                continue;
+            }
+
+            try
+            {
+                builder.Clear();
+                builder.Append('[')
+                    .Append(entry.Time.ToString("yyyy-MM-dd HH:mm:ss.fff zzz"))
+                    .AppendLine("]");
+
+                if (entry.Category is not null)
+                {
+                    builder.Append("诊断/")
+                        .Append(entry.Category)
+                        .AppendLine(":");
+                    builder.AppendLine(entry.Text);
+                    if (entry.Error is not null)
+                    {
+                        builder.AppendLine("异常:");
+                        builder.AppendLine(entry.Error.ToString());
+                    }
+                }
+                else
+                {
+                    builder.Append(entry.Text);
+                }
+
+                builder.AppendLine();
+                Append(entry.Name, entry.Time, builder.ToString());
+            }
+            catch
+            {
+                // 忽略
+            }
         }
 
-        string dayFolderPath = Path.Join(ChatLogFolder, createdTime.ToString("yyyyMMdd"));
-        Directory.CreateDirectory(dayFolderPath);
+        void Append(string logName, DateTimeOffset time, string text)
+        {
+            if (!logFilePaths.TryGetValue(logName, out var path))
+            {
+                var directory = ChatLogFolder.CreateSubdirectory(time.ToString("yyyyMMdd"));
+                path = Path.Join(directory.FullName, $"{time:yyyyMMdd_HHmmss}_{logName}.log");
+                logFilePaths[logName] = path;
+            }
 
-        logFilePath = Path.Join(dayFolderPath, $"{createdTime:yyyyMMdd_HHmmss}_{logName}.log");
-        _logFilePaths[logName] = logFilePath;
-        return logFilePath;
+            File.AppendAllText(path, text, Encoding.UTF8);
+        }
     }
 
     private static void AppendUsageLine(StringBuilder builder, string label, long? value)
@@ -162,4 +175,14 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
             .Append(": ")
             .AppendLine(value.Value.ToString("N0"));
     }
+
+    private readonly record struct LogEntry
+    (
+        string Name,
+        DateTimeOffset Time,
+        string Text,
+        string? Category = null,
+        Exception? Error = null,
+        TaskCompletionSource<string?>? Flush = null
+    );
 }

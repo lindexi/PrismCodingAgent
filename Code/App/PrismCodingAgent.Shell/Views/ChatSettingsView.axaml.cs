@@ -88,7 +88,7 @@ public partial class ChatSettingsView : UserControl
             catch (Exception exception)
             {
                 ShowFeedback(Lang.Current.Chat.Diagnostics.PathOpenFailed);
-                _ = processLogger.TryLogDiagnosticAsync("[ChatSettingsView][RefreshDiagnostics]", "读取进程日志路径失败。", exception);
+                processLogger.LogDiagnostic("[ChatSettingsView][RefreshDiagnostics]", "读取进程日志路径失败。", exception);
             }
         }
     }

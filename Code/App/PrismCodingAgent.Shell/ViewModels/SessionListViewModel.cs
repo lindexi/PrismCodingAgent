@@ -40,8 +40,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
     {
         _createNewSessionCommand = new SimpleAsyncCommand
         (
-            () => RunOperationAsync
-            (async () =>
+            () => RunOperationAsync("Create", null, async () =>
                 {
                     if (_workTaskController is null) return;
                     await _workTaskController.CreateNewSessionAsync();
@@ -50,8 +49,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         );
         _deleteSessionCommand = new SimpleAsyncCommand<SessionItemViewModel>
         (
-            item => RunOperationAsync
-            (async () =>
+            item => RunOperationAsync("Delete", item?.SessionId, async () =>
                 {
                     if (_workTaskController is not null && item is not null)
                         await _workTaskController.DeleteSessionAsync(item.SessionId);
@@ -60,8 +58,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         );
         _saveTitleCommand = new SimpleAsyncCommand<SessionItemViewModel>
         (
-            item => RunOperationAsync
-            (async () =>
+            item => RunOperationAsync("Rename", item?.SessionId, async () =>
                 {
                     if (_workTaskController is not null && item is not null &&
                         !string.IsNullOrWhiteSpace(item.EditedTitle))
@@ -200,11 +197,10 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         {
             _hasLoaded = false;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                              or InvalidOperationException or ArgumentException
-                                              or System.Text.Json.JsonException or System.Xml.XmlException)
+        catch (Exception exception)
         {
-            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SessionListViewModel][Load]", "加载历史会话失败。", exception);
+            (_workTaskController.WorkTask?.Application.ProcessLogger).LogDiagnostic("[SessionListViewModel][Load]",
+                $"WorkTaskId={_workTaskController.WorkTask?.Id}; SessionId={_workTaskController.SelectedSessionId}", exception);
             ErrorMessage = Lang.Current.History.LoadFailed;
         }
         finally
@@ -213,21 +209,21 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         }
     }
 
-    private async Task RunOperationAsync(Func<Task> operation)
+    private async Task RunOperationAsync(string name, Guid? sessionId, Func<Task> operation)
     {
         _isOperating = true;
-        ErrorMessage = null;
-        UpdateState();
         try
         {
+            ErrorMessage = null;
+            UpdateState();
             await operation();
             Refresh();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                              or InvalidOperationException or ArgumentException
-                                              or System.Text.Json.JsonException or System.Xml.XmlException)
+        catch (OperationCanceledException) { return; }
+        catch (Exception exception)
         {
-            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[SessionListViewModel][Operation]", "历史会话操作失败。", exception);
+            (_workTaskController?.WorkTask?.Application.ProcessLogger).LogDiagnostic("[SessionListViewModel][Operation]",
+                $"Operation={name}; WorkTaskId={_workTaskController?.WorkTask?.Id}; SessionId={sessionId}", exception);
             ErrorMessage = Lang.Current.History.OperationFailed;
         }
         finally
@@ -245,8 +241,7 @@ public sealed class SessionListViewModel : ViewModelBase, IDisposable
         }
 
         bool opened = false;
-        await RunOperationAsync
-        (async () =>
+        await RunOperationAsync("Open", item.SessionId, async () =>
             {
                 await _workTaskController.OpenSessionAsync(item.SessionId);
                 opened = true;

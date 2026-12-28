@@ -53,20 +53,20 @@ internal static class CommandProcess
         }
         catch (OperationCanceledException exception) when (timeout.IsCancellationRequested)
         {
-            if (started) await StopAsync().ConfigureAwait(false);
+            if (started) Stop();
             cancellationToken.ThrowIfCancellationRequested();
-            await LogFailureAsync("Timeout", exception).ConfigureAwait(false);
+            LogFailure("Timeout", exception);
             return CommandResult.Format("超时", commandName, detail: $"超过 {TimeoutSeconds} 秒，未完成输出采集。");
         }
         catch (Exception exception) when (exception is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
-            if (started) await StopAsync().ConfigureAwait(false);
+            if (started) Stop();
             cancellationToken.ThrowIfCancellationRequested();
-            await LogFailureAsync(started ? "CaptureFailed" : "StartFailed", exception).ConfigureAwait(false);
+            LogFailure(started ? "CaptureFailed" : "StartFailed", exception);
             return CommandResult.Format(started ? "执行失败" : "启动失败", commandName, detail: exception.Message);
         }
 
-        async Task StopAsync()
+        void Stop()
         {
             try
             {
@@ -74,12 +74,12 @@ internal static class CommandProcess
             }
             catch (Exception exception) when (exception is Win32Exception or InvalidOperationException or AggregateException)
             {
-                await LogFailureAsync("StopFailed", exception).ConfigureAwait(false);
+                LogFailure("StopFailed", exception);
             }
         }
 
-        Task LogFailureAsync(string failureKind, Exception exception) =>
-            logger.TryLogDiagnosticAsync("[ExecuteCommand][Run]",
+        void LogFailure(string failureKind, Exception exception) =>
+            logger.LogDiagnostic("[ExecuteCommand][Run]",
                 $"CommandName={commandName}, FailureKind={failureKind}, Executable={startInfo.FileName}, WorkingDirectory={startInfo.WorkingDirectory}", exception);
     }
 

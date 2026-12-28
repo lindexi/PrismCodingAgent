@@ -45,15 +45,15 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
         }
         catch (ClientResultException exception)
         {
-            return await FailureAsync(Lang.Current.ModelCatalog.ResponseError, exception).ConfigureAwait(false);
+            return Failure(Lang.Current.ModelCatalog.ResponseError, exception);
         }
         catch (JsonException exception)
         {
-            return await FailureAsync(Lang.Current.ModelCatalog.JsonInvalid, exception).ConfigureAwait(false);
+            return Failure(Lang.Current.ModelCatalog.JsonInvalid, exception);
         }
         catch (HttpRequestException exception)
         {
-            return await FailureAsync(Lang.Current.ModelCatalog.ConnectionFailed, exception).ConfigureAwait(false);
+            return Failure(Lang.Current.ModelCatalog.ConnectionFailed, exception);
         }
         catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
@@ -61,11 +61,11 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
         }
         catch (IOException exception)
         {
-            return await FailureAsync(Lang.Current.ModelCatalog.ReadFailed, exception).ConfigureAwait(false);
+            return Failure(Lang.Current.ModelCatalog.ReadFailed, exception);
         }
         catch (InvalidOperationException exception)
         {
-            return await FailureAsync(Lang.Current.ModelCatalog.ProtocolInvalid, exception).ConfigureAwait(false);
+            return Failure(Lang.Current.ModelCatalog.ProtocolInvalid, exception);
         }
 
         var modelIds = new List<string>(result.Value.Count);
@@ -89,9 +89,9 @@ internal sealed class OpenAIModelCatalogClient : IOpenAIModelCatalogClient
         return OpenAIModelCatalogResult.Success(modelIds);
     }
 
-    private static async Task<OpenAIModelCatalogResult> FailureAsync(string message, Exception exception)
+    private static OpenAIModelCatalogResult Failure(string message, Exception exception)
     {
-        await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[OpenAIModelCatalogClient]", "获取 OpenAI 模型列表失败。", exception).ConfigureAwait(false);
+        ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[OpenAIModelCatalogClient]", "获取 OpenAI 模型列表失败。", exception);
         return OpenAIModelCatalogResult.Failure(message);
     }
 }

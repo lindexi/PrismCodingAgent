@@ -30,14 +30,13 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
     /// </summary>
     /// <param name="parent"></param>
     /// <param name="chatClient">用于创建仅用于序列化的 <see cref="ChatClientAgent"/> 对象</param>
-    /// <returns></returns>
-    internal static async Task PrepareAsync(CopilotChatSession parent, IChatClient chatClient)
+    internal static void Prepare(CopilotChatSession parent, IChatClient chatClient)
     {
-        await PrepareIndexAsync(parent, chatClient, SessionsKey).ConfigureAwait(false);
-        await PrepareIndexAsync(parent, chatClient, ThinkingSessionsKey).ConfigureAwait(false);
+        PrepareIndex(parent, chatClient, SessionsKey);
+        PrepareIndex(parent, chatClient, ThinkingSessionsKey);
     }
 
-    private static async Task PrepareIndexAsync(CopilotChatSession parent, IChatClient chatClient, string indexKey)
+    private static void PrepareIndex(CopilotChatSession parent, IChatClient chatClient, string indexKey)
     {
         parent.AdditionalInfo.TryGetValue(indexKey, out ISessionAdditionalInfo? value);
         if (value is CodingSubAgentSessions) return;
@@ -53,9 +52,8 @@ internal sealed class CodingSubAgentSessions : ISessionAdditionalInfo
                 }
                 else
                 {
-                    await parent.Logger.TryLogDiagnosticAsync("[CodingSubAgentSessions][Restore]",
-                        $"忽略非字符串的子代理会话路径。SessionId={parent.SessionId:N}, IndexKey={indexKey}, EntryName={item.Name}, JsonValueKind={item.Value.ValueKind}")
-                        .ConfigureAwait(false);
+                    parent.Logger.LogDiagnostic("[CodingSubAgentSessions][Restore]",
+                        $"忽略非字符串的子代理会话路径。SessionId={parent.SessionId:N}, IndexKey={indexKey}, EntryName={item.Name}, JsonValueKind={item.Value.ValueKind}");
                 }
             }
         }

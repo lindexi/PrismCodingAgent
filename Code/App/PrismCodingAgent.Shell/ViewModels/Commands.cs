@@ -112,28 +112,28 @@ public sealed class SimpleAsyncCommand : ICommand
 
     /// <inheritdoc />
     public bool CanExecute(object? parameter)
-        => (_allowConcurrentExecutions || !_isExecuting) && (_canExecute?.Invoke() ?? true);
+    {
+        try { return (_allowConcurrentExecutions || !_isExecuting) && (_canExecute?.Invoke() ?? true); }
+        catch (Exception error)
+        {
+            AsyncCommandErrors.Report(_execute, _exceptionHandler, error);
+            return false;
+        }
+    }
 
     /// <inheritdoc />
     public async void Execute(object? parameter) => await ExecuteAsync(parameter).ConfigureAwait(true);
 
     internal async Task ExecuteAsync(object? parameter = null)
     {
-        if (!CanExecute(parameter))
-        {
-            return;
-        }
-
+        if (!CanExecute(parameter)) return;
         _isExecuting = true;
-        RaiseCanExecuteChanged();
         try
         {
-            await _execute().ConfigureAwait(true);
+            RaiseCanExecuteChanged();
+            await _execute();
         }
-        catch (Exception exception)
-        {
-            await AsyncCommandErrors.ReportAsync(_exceptionHandler, exception);
-        }
+        catch (Exception error) { AsyncCommandErrors.Report(_execute, _exceptionHandler, error); }
         finally
         {
             _isExecuting = false;
@@ -144,8 +144,7 @@ public sealed class SimpleAsyncCommand : ICommand
     /// <summary>
     /// 通知绑定目标重新计算命令状态。
     /// </summary>
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-
+    public void RaiseCanExecuteChanged() => AsyncCommandErrors.Notify(this, CanExecuteChanged, _execute, _exceptionHandler);
 }
 
 /// <summary>
@@ -179,28 +178,28 @@ public sealed class SimpleAsyncCommand<T> : ICommand
 
     /// <inheritdoc />
     public bool CanExecute(object? parameter)
-        => parameter is T or null && !_isExecuting && (_canExecute?.Invoke((T?)parameter) ?? true);
+    {
+        try { return parameter is T or null && !_isExecuting && (_canExecute?.Invoke((T?)parameter) ?? true); }
+        catch (Exception error)
+        {
+            AsyncCommandErrors.Report(_execute, _exceptionHandler, error);
+            return false;
+        }
+    }
 
     /// <inheritdoc />
     public async void Execute(object? parameter) => await ExecuteAsync(parameter).ConfigureAwait(true);
 
     internal async Task ExecuteAsync(object? parameter = null)
     {
-        if (!CanExecute(parameter))
-        {
-            return;
-        }
-
+        if (!CanExecute(parameter)) return;
         _isExecuting = true;
-        RaiseCanExecuteChanged();
         try
         {
-            await _execute((T?)parameter).ConfigureAwait(true);
+            RaiseCanExecuteChanged();
+            await _execute((T?)parameter);
         }
-        catch (Exception exception)
-        {
-            await AsyncCommandErrors.ReportAsync(_exceptionHandler, exception);
-        }
+        catch (Exception error) { AsyncCommandErrors.Report(_execute, _exceptionHandler, error); }
         finally
         {
             _isExecuting = false;
@@ -211,13 +210,18 @@ public sealed class SimpleAsyncCommand<T> : ICommand
     /// <summary>
     /// 通知绑定目标重新计算命令状态。
     /// </summary>
-    public void RaiseCanExecuteChanged() => CanExecuteChanged?.Invoke(this, EventArgs.Empty);
-
+    public void RaiseCanExecuteChanged() => AsyncCommandErrors.Notify(this, CanExecuteChanged, _execute, _exceptionHandler);
 }
 
 internal static class AsyncCommandErrors
 {
-    internal static async Task ReportAsync(Action<Exception>? handler, Exception exception)
+    internal static void Notify(ICommand command, EventHandler? changed, Delegate execute, Action<Exception>? handler)
+    {
+        try { changed?.Invoke(command, EventArgs.Empty); }
+        catch (Exception error) { Report(execute, handler, error); }
+    }
+
+    internal static void Report(Delegate execute, Action<Exception>? handler, Exception exception)
     {
         var logger = (DesktopApplication.Current as App)?.ProcessLogger;
         if (handler is not null)
@@ -229,10 +233,10 @@ internal static class AsyncCommandErrors
             }
             catch (Exception handlerException)
             {
-                await logger.TryLogDiagnosticAsync("[AsyncCommand]", "异步命令错误处理失败。", handlerException);
+                logger.LogDiagnostic("[AsyncCommand][Report]", $"Operation={execute.Method}; Handler={handler.Method}", handlerException);
             }
         }
 
-        await logger.TryLogDiagnosticAsync("[AsyncCommand]", "异步命令执行失败。", exception);
+        logger.LogDiagnostic("[AsyncCommand][Execute]", $"Operation={execute.Method}", exception);
     }
 }

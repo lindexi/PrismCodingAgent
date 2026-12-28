@@ -88,6 +88,13 @@ OrganizeFailed = "Organization failed. See the log."
 LoadFailed = "Unable to load session history. You can retry; sessions already read remain available."
 OperationFailed = "Unable to complete the session operation. Please try again."
 
+
+[Failure]
+SessionSave = "Unable to save the session. Check the storage folder."
+SettingsSync = "Settings saved, but some tasks could not be updated."
+SettingsWrite = "Model configuration written, but application settings could not be saved."
+Activation = "The task exists but could not be activated."
+
 [Workspace]
 Directory = "Working directory"
 Placeholder = "Enter a working directory"

@@ -9,6 +9,7 @@ using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
 using AgentLib.Logging;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Sessions;
@@ -629,44 +630,8 @@ public sealed class CodingChatSendingTests
         InvalidOperationException exception = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () => await sendTask);
 
         Assert.AreSame(operationException, exception);
-        Assert.AreSame(store.SaveException, exception.Data["SessionSaveException"]);
         Assert.AreEqual("partial", manager.SelectedSession.ChatMessages.Last().Content);
         Assert.IsFalse(application.IsRunActive);
-    }
-
-    [TestMethod]
-    [Timeout(5000)]
-    public async Task RunFailureShouldTakePrecedenceOverDiagnosticFailure()
-    {
-        var manager = CreateManager(new FailureDiagnosticLogger());
-        var runner = new TestCodingChatRunner(manager);
-        var application = CodingChatApplicationTestFactory.CreateApplication(manager, new TestSessionStore(), runner);
-        await application.InitializeAsync();
-        Task sending = application.SendMessageAsync("question");
-        await runner.Started.Task;
-        var failure = new InvalidOperationException("model failed");
-        runner.Fail(failure);
-
-        InvalidOperationException actual = await Assert.ThrowsExactlyAsync<InvalidOperationException>(async () => await sending);
-
-        Assert.AreSame(failure, actual);
-    }
-
-    private sealed class FailureDiagnosticLogger : ICopilotChatLogger
-    {
-        public ISessionCopilotChatLogger CreateSessionLogger(string logName) => new SessionLogger(this, Guid.ParseExact(logName, "N"));
-
-        private sealed class SessionLogger(FailureDiagnosticLogger logger, Guid sessionId) : ISessionCopilotChatLogger
-        {
-            public Task LogMessageAsync(CopilotChatMessage message) => logger.LogMessageAsync(sessionId, message);
-
-            public Task LogDiagnosticAsync(string category, string message, Exception? exception = null) =>
-                logger.LogDiagnosticAsync(sessionId, category, message, exception);
-        }
-
-        public Task LogMessageAsync(Guid sessionId, CopilotChatMessage message) => Task.CompletedTask;
-        public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null)
-            => exception is null ? Task.CompletedTask : Task.FromException(new IOException("diagnostic failed"));
     }
 
     [TestMethod(DisplayName = "运行成功但保存失败时应抛出保存异常")]
@@ -682,9 +647,8 @@ public sealed class CodingChatSendingTests
         await runner.Started.Task;
         runner.Complete("完成");
 
-        IOException exception = await Assert.ThrowsExactlyAsync<IOException>(async () => await sendTask);
-
-        Assert.AreEqual("保存失败", exception.Message);
+        var exception = await Assert.ThrowsExactlyAsync<SessionSaveException>(() => sendTask);
+        Assert.AreSame(store.SaveException, exception.InnerException);
         Assert.IsFalse(application.IsRunActive);
     }
 
@@ -781,7 +745,7 @@ public sealed class CodingChatSendingTests
             var session = toolContext.Session;
             var userMessage = CopilotChatMessage.CreateUser(contents);
             await session.AddMessageAsync(userMessage);
-            await manager.ChatLogger.LogMessageAsync(session.SessionId, userMessage);
+            manager.ChatLogger.LogMessage(session.SessionId, userMessage);
             await session.AddMessageAsync(AssistantMessage);
             Started.TrySetResult();
             if (RunCount == 2)

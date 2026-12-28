@@ -14,6 +14,7 @@ using AgentLib.Model;
 using FileChange = AgentLib.Tools.WorkspaceFileChangeRecorder.FileChange;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Abilities;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Chat;
@@ -93,9 +94,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         _workTaskController = Runtime.Controller;
         _workspaceController = Runtime.WorkspaceController;
         _abilityCatalog = abilityCatalog;
-        SendCommand = new SimpleAsyncCommand(SendAsync, () => CanSend, allowConcurrentExecutions: true);
+        SendCommand = new SimpleAsyncCommand(SendAsync, () => CanSend, allowConcurrentExecutions: true, exceptionHandler: HandleChatCommandFailure);
         CompressConversationCommand = new SimpleAsyncCommand(CompressConversationAsync, () => CanCompressConversation);
-        StopCommand = new SimpleAsyncCommand(_workTaskController.StopActiveRunByUserAsync, () => IsRunning);
+        StopCommand = new SimpleAsyncCommand(_workTaskController.StopActiveRunByUserAsync, () => IsRunning, exceptionHandler: HandleChatCommandFailure);
         StopLanguageServerCommand = new SimpleAsyncCommand(StopLanguageServerAsync, () => CanStopLanguageServer);
         ApplyWorkspaceCommand = new SimpleAsyncCommand(ApplyWorkspaceAsync, () => CanApplyWorkspace);
         _chatManager.PropertyChanged += OnChatManagerPropertyChanged;
@@ -410,7 +411,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         try { await selection; }
         catch (Exception error)
         {
-            await (_task?.Application.ProcessLogger).TryLogDiagnosticAsync("[ChatViewModel][Selection]",
+            (_task?.Application.ProcessLogger).LogDiagnostic("[ChatViewModel][Selection]",
                 $"WorkTaskId={_task?.Id}", error);
             SelectionFailed?.Invoke(this, error);
         }
@@ -532,12 +533,12 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         catch (OperationCanceledException)
         {
             string message = Lang.Current.Workspace.Cancelled;
-            await (session?.Logger).TryLogDiagnosticAsync("[ChatViewModel][ChangeWorkspace]", message);
+            (session?.Logger).LogDiagnostic("[ChatViewModel][ChangeWorkspace]", message);
             await AddSystemMessageAsync(session, message).ConfigureAwait(true);
         }
         catch (Exception exception)
         {
-            await (session?.Logger).TryLogDiagnosticAsync("[ChatViewModel][ChangeWorkspace]", "工作路径切换失败。", exception);
+            (session?.Logger).LogDiagnostic("[ChatViewModel][ChangeWorkspace]", "工作路径切换失败。", exception);
             await AddSystemMessageAsync
                 (session, Localizations.Lang.Format(Lang.Current.Workspace.Failed, exception.Message)).ConfigureAwait
                 (true);
@@ -669,12 +670,24 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
         catch (Exception exception)
         {
-            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message);
+            _runStatusText = exception is SessionSaveException ? Lang.Current.Failure.SessionSave
+                : Lang.Format(Lang.Current.Chat.Compression.Failed, exception.Message);
         }
         finally
         {
             OnPropertyChanged(nameof(StatusText));
         }
+    }
+
+    private static string FormatRunFailure(Exception error) => error is SessionSaveException
+        ? Lang.Current.Failure.SessionSave : Lang.Format(Lang.Current.Chat.RunFailed, error.Message);
+
+    private void HandleChatCommandFailure(Exception error)
+    {
+        _runStatusText = Lang.Format(Lang.Current.Common.OperationFailed, error.Message);
+        OnPropertyChanged(nameof(StatusText));
+        (_subscribedSession?.Logger).LogDiagnostic("[ChatViewModel][Command]",
+            $"WorkTaskId={_task?.Id}; SessionId={CurrentSessionId}", error);
     }
 
     private async Task SendAsync()
@@ -747,7 +760,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         catch (Exception exception)
         {
             if (!isInterruption) IsAppendPending = false;
-            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message);
+            _runStatusText = FormatRunFailure(exception);
             return;
         }
         finally
@@ -805,13 +818,14 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
 
     private void OnAbilityCatalogChanged(object? sender, EventArgs e)
     {
-        if (UiThreadDispatcher.CheckAccess())
+        if (UiThreadDispatcher.CheckAccess()) RefreshMenu();
+        else UiThreadDispatcher.Post(RefreshMenu);
+
+        void RefreshMenu()
         {
-            RebuildAbilities();
-        }
-        else
-        {
-            UiThreadDispatcher.Post(RebuildAbilities);
+            if (_isDisposed) return;
+            try { RebuildAbilities(); }
+            catch (Exception error) { HandleChatCommandFailure(error); }
         }
     }
 
@@ -908,7 +922,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         () => _chatManager is not null && _subscribedSession is not null && _workTaskController is not null,
         exceptionHandler: exception =>
         {
-            _ = (_subscribedSession?.Logger).TryLogDiagnosticAsync("[ChatViewModel][GenerateSessionTitle]", "生成会话标题失败。", exception);
+            (_subscribedSession?.Logger).LogDiagnostic("[ChatViewModel][GenerateSessionTitle]", "生成会话标题失败。", exception);
             _runStatusText = Localizations.Lang.Format(Lang.Current.Session.TitleGenerationFailed, exception.Message);
             OnPropertyChanged(nameof(StatusText));
         }
@@ -945,7 +959,17 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             return;
         }
 
-        await _workTaskController.RenameSessionAsync(CurrentSessionId, EditedSessionTitle).ConfigureAwait(true);
+        var session = _subscribedSession;
+        if (session is null) return;
+        try { await _workTaskController.RenameSessionAsync(session, EditedSessionTitle); }
+        catch (Exception error)
+        {
+            session.Logger.LogDiagnostic("[ChatViewModel][RenameSession]",
+                $"WorkTaskId={_task?.Id}; SessionId={session.SessionId}", error);
+            if (session != _subscribedSession) return;
+            _runStatusText = Lang.Current.History.OperationFailed;
+            OnPropertyChanged(nameof(StatusText));
+        }
     }
 
     private void OnChatManagerPropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -1077,18 +1101,9 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             }
             catch (Exception exception)
             {
-                await sourceSession.Logger.TryLogDiagnosticAsync("[ChatViewModel][CreateSessionFromSnapshot]",
-                    $"从快照创建会话失败。SnapshotId={item.Message.SessionSnapshotId}", exception);
-                try
-                {
-                    await AddSystemMessageAsync(sourceSession, Lang.Current.History.OperationFailed, CopilotChatNoticeLevel.Error);
-                }
-                catch (Exception noticeException)
-                {
-                    await sourceSession.Logger.TryLogDiagnosticAsync("[ChatViewModel][CreateSessionFromSnapshotNotice]", "添加会话通知失败。", noticeException);
-                    _runStatusText = Lang.Current.History.OperationFailed;
-                    OnPropertyChanged(nameof(StatusText));
-                }
+                sourceSession.Logger.LogDiagnostic("[ChatViewModel][CreateSessionFromSnapshot]",
+                    $"SessionId={sourceSession.SessionId}; SnapshotId={item.Message.SessionSnapshotId}", exception);
+                await AddSystemMessageAsync(sourceSession, Lang.Current.History.OperationFailed, CopilotChatNoticeLevel.Error);
             }
         }
 
@@ -1116,6 +1131,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
             }
             catch (Exception exception)
             {
+                (sourceSession?.Logger).LogDiagnostic("[ChatViewModel][SpeakPlainly]", $"SessionId={sourceSession?.SessionId}", exception);
                 if (ReferenceEquals(sourceSession, _subscribedSession))
                 {
                     var notice = new CopilotChatNotice(Lang.Format(Lang.Current.Chat.SpeakPlainly.Failed, exception.Message),
@@ -1143,7 +1159,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         }
         catch (Exception exception)
         {
-            _runStatusText = Localizations.Lang.Format(Lang.Current.Chat.RunFailed, exception.Message);
+            _runStatusText = FormatRunFailure(exception);
         }
         finally
         {
@@ -1159,14 +1175,17 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
     {
         if (session is null) return;
         var notice = new CopilotChatNotice(content, level);
-        if (_workTaskController is not null)
+        try
         {
-            await _workTaskController.AddNoticeAsync(session, notice);
+            if (_workTaskController is null) await session.AddEntryAsync(notice);
+            else await _workTaskController.AddNoticeAsync(session, notice);
         }
-        else
+        catch (Exception error)
         {
-            // 兜底处理：如果工作任务控制器尚未初始化，则直接将系统消息添加到会话中。
-            await session.AddEntryAsync(notice);
+            session.Logger.LogDiagnostic("[ChatViewModel][AddNotice]", $"SessionId={session.SessionId}", error);
+            if (session != _subscribedSession) return;
+            _runStatusText = Lang.Current.History.OperationFailed;
+            OnPropertyChanged(nameof(StatusText));
         }
     }
 }

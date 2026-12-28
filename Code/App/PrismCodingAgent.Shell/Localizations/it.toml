@@ -88,6 +88,13 @@ OrganizeFailed = "Riordino non riuscito. Consulta il log."
 LoadFailed = "Caricamento della cronologia delle sessioni non riuscito. Riprova; le sessioni già caricate rimangono disponibili."
 OperationFailed = "Operazione sulla sessione non riuscita. Riprova."
 
+
+[Failure]
+SessionSave = "Impossibile salvare la sessione. Verifica la cartella di archiviazione."
+SettingsSync = "Impostazioni salvate, ma alcune attività non sono state aggiornate."
+SettingsWrite = "Configurazione del modello salvata, ma non le impostazioni dell’applicazione."
+Activation = "L’attività esiste ma non è stato possibile attivarla."
+
 [Workspace]
 Directory = "Cartella di lavoro"
 Placeholder = "Inserisci il percorso della cartella di lavoro"

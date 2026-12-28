@@ -285,17 +285,6 @@ public class CopilotChatSessionTests
     }
 
     [TestMethod]
-    public async Task Logger_WhenNotProvided_CompletesDiagnosticWithoutConfiguration()
-    {
-        var session = new CopilotChatSession(CreateStorage());
-
-        Task logging = session.Logger.LogDiagnosticAsync("Run", "[Run] Failed.", new InvalidOperationException("Failed"));
-        await logging;
-
-        Assert.IsTrue(logging.IsCompletedSuccessfully);
-    }
-
-    [TestMethod]
     public void CreateSubSession_WhenParentHasLogger_InheritsLogger()
     {
         var parent = new CopilotChatSession(CreateStorage(), Guid.NewGuid(), DateTimeOffset.Now, new RecordingChatLogger());
@@ -342,10 +331,9 @@ public class CopilotChatSessionTests
             return SessionLogger;
         }
 
-        public Task LogMessageAsync(Guid sessionId, CopilotChatMessage chatMessage) => Task.CompletedTask;
+        public void LogMessage(Guid sessionId, CopilotChatMessage chatMessage) { }
 
-        public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null) =>
-            Task.CompletedTask;
+        public void LogDiagnostic(Guid sessionId, string category, string message, Exception? exception = null) { }
     }
 
     private sealed class RecordingMainThreadDispatcher : IMainThreadDispatcher

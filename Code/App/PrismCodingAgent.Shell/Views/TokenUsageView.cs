@@ -126,7 +126,7 @@ internal partial class TokenUsageView
                     Status.Text = Lang.Current.TokenUsage.Failed;
                     SetVisible(Results, false);
                 }
-                await logger.TryLogDiagnosticAsync("[TokenUsage][Load]", $"SessionDirectory={directory}", error);
+                logger.LogDiagnostic("[TokenUsage][Load]", $"SessionDirectory={directory}", error);
                 return;
             }
             finally

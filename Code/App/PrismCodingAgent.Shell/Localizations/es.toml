@@ -88,6 +88,13 @@ OrganizeFailed = "No se ha podido organizar el historial. Consulta los registros
 LoadFailed = "No se ha podido cargar el historial de sesiones. Reinténtalo; las sesiones ya leídas siguen disponibles."
 OperationFailed = "La operación de sesión ha fallado. Vuelve a intentarlo."
 
+
+[Failure]
+SessionSave = "No se pudo guardar la sesión. Comprueba la carpeta de almacenamiento."
+SettingsSync = "Se guardaron los ajustes, pero no se actualizaron algunas tareas."
+SettingsWrite = "Se guardó la configuración del modelo, pero no los ajustes de la aplicación."
+Activation = "La tarea existe, pero no se pudo activar."
+
 [Workspace]
 Directory = "Directorio de trabajo"
 Placeholder = "Introduce la ruta del directorio de trabajo"

@@ -66,8 +66,11 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
     internal Task RestorePendingSessionAsync()
     {
         if (_pendingSessionId is not Guid id) return Task.CompletedTask;
-        return _restoring ??= ResumeAsync(id);
+        if (_restoring is not { IsCompleted: false }) _restoring = ResumeAsync(id);
+        return _restoring;
     }
+
+    internal void ClearPendingSession() => _pendingSessionId = null;
 
     private async Task ResumeAsync(Guid id)
     {
@@ -87,17 +90,9 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
 
     public string ModelDisplayName => SelectedModelName ?? string.Empty;
 
-    internal bool SelectModel(string? name)
-    {
-        if (name is not null && name == SelectedModelName) return true;
-        if (!TrySelectModel(name)) return false;
-        NotifyModelsChanged();
-        return true;
-    }
-
     internal void NotifyModelsChanged() => ModelsChanged?.Invoke(this);
 
-    private bool TrySelectModel(string? name)
+    internal bool TrySelectModel(string? name)
     {
         var model = EndpointManager.GetSupportedModels().FirstOrDefault(item => GetModelName(item) == name);
         if (model is null) return false;
@@ -109,7 +104,7 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
     {
         if (!validatePath || !string.IsNullOrWhiteSpace(record.WorkspacePath))
             await WorkspaceController.ChangeWorkspaceAsync(record.WorkspacePath, validatePath: validatePath);
-        SelectModel(record.ModelReference);
+        TrySelectModel(record.ModelReference);
         RunOptions.ReasoningEffort = record.ReasoningEffort;
     }
 
@@ -139,15 +134,15 @@ internal sealed partial class CodingWorkTaskRuntime : IAsyncDisposable
     /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
-        try
-        {
-            if (_restoring is { IsCompleted: false }) await _restoring;
-            await Controller.StopAndWaitAsync();
-        }
-        finally
-        {
-            try { await CodingAgent.DisposeAsync().ConfigureAwait(false); }
-            finally { EndpointManager.HttpClient?.Dispose(); }
-        }
+        var failures = new List<Exception>();
+        try { if (_restoring is { IsCompleted: false }) await _restoring; }
+        catch (Exception error) { failures.Add(error); }
+        try { await Controller.StopAndWaitAsync(); }
+        catch (Exception error) { failures.Add(error); }
+        try { await CodingAgent.DisposeAsync().ConfigureAwait(false); }
+        catch (Exception error) { failures.Add(error); }
+        try { EndpointManager.HttpClient?.Dispose(); }
+        catch (Exception error) { failures.Add(error); }
+        if (failures.Count != 0) throw new AggregateException("Failed to release work task resources.", failures);
     }
 }

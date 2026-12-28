@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,6 +9,7 @@ using AgentLib.Coding.Applications;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
 using AgentLib.Logging;
 using AgentLib.Logging.Sessions;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Settings;
@@ -90,37 +90,49 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             DisplayName = displayName?.Trim() ?? $"{Lang.Current.WorkTask.Title} {WorkTasks.Count(item => !item.Info.IsArchived) + 1}",
         });
         await task.OpenAsync();
-        _tasks.Insert(0, task);
-        await SaveWorkTasksAsync(task.Id);
+        try { _tasks.Insert(0, task); }
+        finally { await SaveWorkTasksAsync(task.Id); }
         return task;
     }
 
     internal async Task MoveToTopAsync(CodingAgentWorkTask task)
     {
         if (task.Info.IsArchived) throw new InvalidOperationException($"Cannot move work task {task.Id} to top: the task is archived.");
-        int index = _tasks.IndexOf(task);
+        int index = RequireIndex(task, "pin");
         if (index == 0) return;
-        _tasks.Move(index, 0);
-        await SaveWorkTasksAsync(task.Id);
+        try { _tasks.Move(index, 0); }
+        finally { await SaveWorkTasksAsync(task.Id); }
     }
 
-    internal void MoveAfterArchiveChange(CodingAgentWorkTask task)
+    private int RequireIndex(CodingAgentWorkTask task, string operation)
     {
-        _tasks.Move(_tasks.IndexOf(task), task.Info.IsArchived ? _tasks.Count - 1 : 0);
+        int index = _tasks.IndexOf(task);
+        if (index < 0) throw new InvalidOperationException($"Cannot {operation} missing work task {task.Id}.");
+        return index;
+    }
+
+    internal async Task MoveAfterArchiveChangeAsync(CodingAgentWorkTask task)
+    {
+        string operation = task.Info.IsArchived ? "archive" : "restore";
+        int index = RequireIndex(task, operation);
+        try
+        {
+            _tasks.Move(index, task.Info.IsArchived ? _tasks.Count - 1 : 0);
+            task.NotifyInfoChanged();
+        }
+        finally { await SaveWorkTasksAsync(task.Id, operation); }
     }
 
     internal async Task DeleteAsync(CodingAgentWorkTask task)
     {
         task.EnsureRemovable("delete");
         var runtime = task.DetachRuntime();
-        try
-        {
-            _tasks.Remove(task);
-            await SaveWorkTasksAsync(task.Id);
-        }
+        try { _tasks.Remove(task); }
         finally
         {
+            var save = SaveWorkTasksAsync(task.Id);
             if (runtime is not null) await task.ReleaseRuntimeAsync(runtime);
+            await save;
         }
     }
 
@@ -129,9 +141,9 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
         try { await _store.SaveAsync(WorkTasks.Select(task => task.EffectiveInfo).ToArray()); }
         catch (Exception error)
         {
-            await ProcessLogger.TryLogDiagnosticAsync("[CodingAgentApplication][SaveWorkTasks]",
+            ProcessLogger.LogDiagnostic("[CodingAgentApplication][SaveWorkTasks]",
                 $"Operation={operation}; WorkTaskId={workTaskId}; FilePath={Paths.WorkTasksFile.FullName}", error);
-            throw new IOException(Lang.Format(Lang.Current.WorkTask.SaveFailed, error.Message), error);
+            throw;
         }
     }
 
@@ -156,13 +168,15 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             }
         }
         try { await SaveWorkTasksAsync(); }
-        catch (IOException error) { failures.Add(error); }
+        catch (Exception error) { failures.Add(error); }
         foreach (var task in applied)
         {
-            task.NotifyInfoChanged();
-            task.Runtime?.NotifyModelsChanged();
+            try { task.NotifyInfoChanged(); }
+            catch (Exception error) { failures.Add(new InvalidOperationException($"Cannot refresh work task {task.Id}.", error)); }
+            try { task.Runtime?.NotifyModelsChanged(); }
+            catch (Exception error) { failures.Add(new InvalidOperationException($"Cannot refresh models for work task {task.Id}.", error)); }
         }
-        if (failures.Count > 0) throw new AggregateException("Settings saved, but some work task updates failed.", failures);
+        if (failures.Count != 0) throw new WorkTaskSyncException(failures);
     }
 
     internal Task<T> InvokeAsync<T>(Func<Task<T>> action, CancellationToken cancellationToken)
@@ -189,15 +203,16 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
                 try { runtime.Controller.StopActiveRun(); }
                 catch (Exception error)
                 {
-                    await ProcessLogger.TryLogDiagnosticAsync("[CodingAgentApplication][Stop]", $"WorkTaskId={task.Id}", error);
+                    ProcessLogger.LogDiagnostic("[CodingAgentApplication][Stop]", $"WorkTaskId={task.Id}", error);
                 }
                 task.RememberLastSession();
             }
             await SaveWorkTasksAsync();
         }
-        catch (IOException error)
+        catch (Exception error)
         {
-            System.Diagnostics.Trace.TraceError("[CodingAgentApplication][Shutdown] FilePath={0}; {1}", Paths.WorkTasksFile.FullName, error);
+            ProcessLogger.LogDiagnostic("[CodingAgentApplication][Shutdown]",
+                $"退出时未保存最近会话。FilePath={Paths.WorkTasksFile.FullName}", error);
         }
         finally { await ReleaseRuntimesAsync(); }
     }

@@ -21,24 +21,30 @@ internal static class ShellStartup
         MainViewModel? model = null;
         try
         {
-            await processLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}");
+            processLogger.LogDiagnostic("[App][Startup]", $"Main ProcessId={Environment.ProcessId}");
             Lang.SwitchLanguage(ShellLanguage.Normalize(application.Settings.AppliedShellSettings.LanguageTag));
             await DefaultAbilityInstaller.InstallOnceAsync(paths.AbilitiesDirectory);
             var abilities = new AbilityCatalog(paths.AbilitiesDirectory, processLogger);
             await abilities.RefreshAsync();
-            await application.WorkTasks[0].RequireRuntime().RestorePendingSessionAsync();
-            model = MainViewModel.Create(application, abilities, FormatWorkTaskRecoveryMessage(application.RecoveryInfo));
+            var message = FormatWorkTaskRecoveryMessage(application.RecoveryInfo);
+            var first = application.WorkTasks[0];
+            try { await first.RequireRuntime().RestorePendingSessionAsync(); }
+            catch (Exception error)
+            {
+                processLogger.LogDiagnostic("[ShellStartup][RestoreSession]",
+                    $"WorkTaskId={first.Id}; SessionId={first.Info.LastSessionId}", error);
+                message = Lang.Current.History.LoadFailed;
+            }
+            model = MainViewModel.Create(application, abilities, message);
             await model.InitializeSettingsAsync();
             return model;
         }
-        catch (Exception startupError)
+        catch
         {
-            try
-            {
-                try { if (model is not null) await model.DisposeAsync(); }
-                finally { await application.DisposeAsync(); }
-            }
-            catch (Exception cleanupError) { throw new AggregateException(startupError, cleanupError); }
+            try { if (model is not null) await model.DisposeAsync(); }
+            catch (Exception error) { processLogger.LogDiagnostic("[ShellStartup][Cleanup]", "释放界面失败。", error); }
+            try { await application.DisposeAsync(); }
+            catch (Exception error) { processLogger.LogDiagnostic("[ShellStartup][Cleanup]", "释放工作项失败。", error); }
             throw;
         }
     }
@@ -59,14 +65,14 @@ internal static class ShellStartup
         }
         catch (Exception exception)
         {
-            await logger.TryLogDiagnosticAsync("[ShellMcp][Startup]", "MCP 服务启动失败。", exception);
+            logger.LogDiagnostic("[ShellMcp][Startup]", "MCP 服务启动失败。", exception);
             try
             {
                 await host.StopAsync();
             }
             catch (Exception cleanupError)
             {
-                await logger.TryLogDiagnosticAsync("[ShellMcp][Startup]", "MCP 启动失败后释放资源失败。", cleanupError);
+                logger.LogDiagnostic("[ShellMcp][Startup]", "MCP 启动失败后释放资源失败。", cleanupError);
             }
             return null;
         }

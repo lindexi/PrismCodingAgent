@@ -38,10 +38,10 @@ internal sealed class ResponsesCodingChatRunner(CopilotChatManager chatManager, 
         var context = await chatManager.CreateManualSendMessageContextAsync(session, cancellationToken).ConfigureAwait(false);
         var run = await agent.RunAsync(context, toolContext, contents, cancellationToken).ConfigureAwait(false);
         _activeRun = run;
-        return new CompletedCodingAgentRunResult(run.AssistantChatMessage, CompleteAsync(run, session.SessionId));
+        return new CompletedCodingAgentRunResult(run.AssistantChatMessage, CompleteAsync(run, session));
     }
 
-    private async Task<string?> CompleteAsync(ICodingAgentRunResult run, Guid sessionId)
+    private async Task<string?> CompleteAsync(ICodingAgentRunResult run, CopilotChatSession session)
     {
         try
         {
@@ -49,14 +49,8 @@ internal sealed class ResponsesCodingChatRunner(CopilotChatManager chatManager, 
         }
         finally
         {
-            try
-            {
-                await chatManager.ChatLogger.LogMessageAsync(sessionId, run.AssistantChatMessage).ConfigureAwait(false);
-            }
-            finally
-            {
-                _activeRun = null;
-            }
+            _activeRun = null;
+            session.Logger.LogMessage(run.AssistantChatMessage);
         }
     }
 }

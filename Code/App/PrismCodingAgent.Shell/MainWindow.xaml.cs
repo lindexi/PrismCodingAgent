@@ -74,7 +74,7 @@ public partial class MainWindow : Window
         }
         catch (Exception exception)
         {
-            await app.ProcessLogger.TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
+            app.ProcessLogger.LogDiagnostic("[MainWindow][Close]", "关闭窗口失败。", exception);
             ExitError.Visibility = Visibility.Visible;
         }
         finally

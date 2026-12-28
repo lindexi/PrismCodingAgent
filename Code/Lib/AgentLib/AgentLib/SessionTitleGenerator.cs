@@ -1,5 +1,6 @@
 using AgentLib.Core;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
+using AgentLib.Logging;
 using AgentLib.Model;
 
 using Microsoft.Extensions.AI;
@@ -42,7 +43,7 @@ public class SessionTitleGenerator
         {
             // 标题变更会通知绑定到会话的界面，沿用调用方的上下文。
             string? title = await GenerateTitlePreviewAsync(session, systemPrompt, cancellationToken);
-            if (!string.IsNullOrWhiteSpace(title))
+            if (!string.IsNullOrWhiteSpace(title) && session.TitleSourceValue != TitleSource.UserSet)
             {
                 session.SetTitle(title, TitleSource.Generated);
             }
@@ -52,6 +53,7 @@ public class SessionTitleGenerator
         }
         catch (Exception ex) when (ex is HttpRequestException or TimeoutException)
         {
+            session.Logger.LogDiagnostic("[SessionTitleGenerator][Generate]", $"SessionId={session.SessionId}", ex);
         }
     }
 

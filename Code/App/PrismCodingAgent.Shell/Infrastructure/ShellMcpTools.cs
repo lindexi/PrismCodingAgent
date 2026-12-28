@@ -11,6 +11,7 @@ using AgentLib.Model;
 using DotNetCampus.ModelContextProtocol.CompilerServices;
 using DotNetCampus.ModelContextProtocol.Exceptions;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.WorkTasks;
 using PrismCodingAgent.CodingShell.Services.Applications;
@@ -45,6 +46,8 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
     public Task<McpWorkTask> CreateWorkTaskAsync(CancellationToken cancellationToken, string? displayName = null) =>
         OnUiAsync(null, async () =>
         {
+            if (displayName is not null && string.IsNullOrWhiteSpace(displayName))
+                throw new McpToolUsageException("displayName cannot be blank.");
             return Snapshot(await agentApplication.CreateWorkTaskAsync(displayName));
         }, cancellationToken);
 
@@ -53,6 +56,7 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
     public Task<string> RenameWorkTaskAsync(Guid taskId, string displayName, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
+            if (string.IsNullOrWhiteSpace(displayName)) throw new McpToolUsageException("displayName cannot be blank.");
             await FindTask(taskId).RenameAsync(displayName);
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
@@ -62,7 +66,7 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
     public Task<string> ArchiveWorkTaskAsync(Guid taskId, CancellationToken cancellationToken) =>
         OnUiAsync<string>(taskId, async () =>
         {
-            await FindTask(taskId).ArchiveAsync();
+            await RequireActiveTask(taskId).ArchiveAsync();
             return Lang.Current.Mcp.OperationCompleted;
         }, cancellationToken);
 
@@ -167,6 +171,7 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
 
             contents.Add(image);
         }
+        if (contents.Count == 0) throw new McpToolUsageException("Provide text or imagePaths.");
         await RequireActiveTask(taskId).SubmitAsync(contents, cancellationToken);
         return Lang.Current.Mcp.OperationCompleted;
     }, cancellationToken);
@@ -202,14 +207,11 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
         {
             return await agentApplication.InvokeAsync(action, cancellationToken);
         }
-        catch (Exception exception) when (exception is not McpToolException &&
-                                          !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
+        catch (Exception exception) when (exception is not (McpToolException or OperationCanceledException))
         {
-            await logger.TryLogDiagnosticAsync("[ShellMcp][Tool]", $"Operation={operation}; TaskId={taskId}", exception);
-            if (exception is IOException)
-                throw new McpToolException(exception.Message, exception);
-            if (exception is ArgumentException or InvalidOperationException)
-                throw new McpToolUsageException(exception.Message, exception);
+            logger.LogDiagnostic("[ShellMcp][Tool]", $"Operation={operation}; WorkTaskId={taskId}", exception);
+            if (exception is WorkTaskStateException) throw new McpToolUsageException(exception.Message, exception);
+            if (exception is SessionSaveException) throw new McpToolException(Lang.Current.Failure.SessionSave, exception);
             throw new McpToolException(Lang.Format(Lang.Current.Common.OperationFailed, operation), exception);
         }
     }

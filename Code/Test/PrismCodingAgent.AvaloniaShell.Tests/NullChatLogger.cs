@@ -6,12 +6,8 @@ namespace PrismCodingAgent.AvaloniaShell.Tests;
 internal sealed class NullChatLogger : ICopilotChatLogger, ISessionCopilotChatLogger
 {
     public ISessionCopilotChatLogger CreateSessionLogger(string logName) => this;
-
-    public Task LogMessageAsync(Guid sessionId, CopilotChatMessage chatMessage) => Task.CompletedTask;
-
-    public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null) => Task.CompletedTask;
-
-    public Task LogMessageAsync(CopilotChatMessage chatMessage) => Task.CompletedTask;
-
-    public Task LogDiagnosticAsync(string category, string message, Exception? exception = null) => Task.CompletedTask;
+    public void LogMessage(Guid sessionId, CopilotChatMessage chatMessage) { }
+    public void LogDiagnostic(Guid sessionId, string category, string message, Exception? exception = null) { }
+    public void WriteMessage(CopilotChatMessage chatMessage) { }
+    public void WriteDiagnostic(string category, string message, Exception? exception = null) { }
 }

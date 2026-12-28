@@ -29,7 +29,8 @@ public sealed class ChatSettingsSingleColumnTests
         session.Window.Height = height;
         var model = session.Model.ChatViewModel;
         var runtime = session.Model.ActiveWorkTask.Runtime!;
-        await runtime.ChatLogger.LogDiagnosticAsync(model.CurrentSessionId, "Preview", "设置截图验收");
+        runtime.ChatLogger.LogDiagnostic(model.CurrentSessionId, "Preview", "设置截图验收");
+        await runtime.ChatLogger.FlushAsync();
         model.WorkspaceInput = @"C:\Code\Workspace\PrismCodingAgent";
         model.InputText = "关闭设置后保留的草稿";
         model.LoopOptions.MaximumIterations = 10;

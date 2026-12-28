@@ -51,7 +51,7 @@ internal sealed class AbilityDirectoryReader
             catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or XmlException
                                                   or InvalidDataException or CultureNotFoundException)
             {
-                await _logger.TryLogDiagnosticAsync("[AbilityDirectoryReader]", $"能力目录无效。DirectoryPath={directory.FullName}", exception).ConfigureAwait(false);
+                _logger.LogDiagnostic("[AbilityDirectoryReader]", $"能力目录无效。DirectoryPath={directory.FullName}", exception);
             }
         }
 
@@ -62,7 +62,7 @@ internal sealed class AbilityDirectoryReader
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
         foreach (string duplicateId in duplicateIds)
         {
-            await _logger.TryLogDiagnosticAsync("[AbilityDirectoryReader]", $"能力 ID 冲突，相关能力均已忽略。AbilityId={duplicateId}").ConfigureAwait(false);
+            _logger.LogDiagnostic("[AbilityDirectoryReader]", $"能力 ID 冲突，相关能力均已忽略。AbilityId={duplicateId}");
         }
 
         AbilityDefinition? compression = candidates.SingleOrDefault

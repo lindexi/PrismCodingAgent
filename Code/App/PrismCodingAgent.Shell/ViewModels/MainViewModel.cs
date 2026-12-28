@@ -4,11 +4,9 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
-using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using DotNetCampus.Localizations;
@@ -393,7 +391,8 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         (SaveWorkTaskNameCommand as SimpleAsyncCommand<WorkTaskItemViewModel>)?.RaiseCanExecuteChanged();
     }
 
-    private void OnSelectionFailed(object? sender, Exception error) => ReportError(error.Message, error);
+    private void OnSelectionFailed(object? sender, Exception error) =>
+        ReportError(Lang.Format(Lang.Current.WorkTask.SaveFailed, error.Message), error);
 
     private void OnSearchCriteriaChanged(object? sender, EventArgs e)
     {
@@ -465,7 +464,16 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     {
         ErrorMessage = null;
         var task = await Application.CreateWorkTaskAsync();
-        await ActivateAsync(FindActiveWorkTask(task.Id));
+        await ActivateSavedTaskAsync(task);
+    }
+
+    private Task ActivateSavedTaskAsync(CodingAgentWorkTask task)
+    {
+        if (_isDisposed) return Task.CompletedTask;
+        var view = FindActiveWorkTask(task.Id);
+        if (view is not null) return ActivateAsync(view);
+        ReportError(Lang.Current.Failure.Activation, new InvalidOperationException($"No active view for work task {task.Id}."));
+        return Task.CompletedTask;
     }
 
     private Task SaveWorkTaskAgentAsync(WorkTaskItemViewModel? task) =>
@@ -488,7 +496,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         ErrorMessage = null;
         var task = Application.Find(item.Id) ?? throw new InvalidOperationException($"Cannot restore missing work task {item.Id}.");
         await task.RestoreAsync();
-        await ActivateAsync(FindActiveWorkTask(task.Id));
+        await ActivateSavedTaskAsync(task);
     }
 
     private void AddArchivedTask(CodingAgentWorkTask task)
@@ -505,11 +513,46 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         if (!string.IsNullOrWhiteSpace(WorkTaskSearchText)) RefreshWorkTaskFilter();
     }
 
-    private void OnDirectoryChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs args)
+    private void OnDirectoryChanged(object? sender, NotifyCollectionChangedEventArgs args)
     {
         var task = (CodingAgentWorkTask)(args.NewItems ?? args.OldItems)![0]!;
-        bool removed = args.Action == System.Collections.Specialized.NotifyCollectionChangedAction.Remove;
+        try { UpdateDirectory(task, args.Action == NotifyCollectionChangedAction.Remove, args.NewStartingIndex); }
+        catch (Exception error)
+        {
+            ReportError(Lang.Format(Lang.Current.WorkTask.UpdateFailed, task.Info.DisplayName),
+                new InvalidOperationException($"Cannot display {args.Action} for work task {task.Id}.", error));
+            try { ReconcileDirectory(); }
+            catch (Exception refreshError)
+            {
+                Application.ProcessLogger.LogDiagnostic("[MainViewModel][ReconcileDirectory]",
+                    $"WorkTaskId={task.Id}; Action={args.Action}", refreshError);
+            }
+        }
+    }
 
+    private void ReconcileDirectory()
+    {
+        var tasks = Application.WorkTasks;
+        foreach (var view in _workTasks.ToArray())
+        {
+            if (tasks.Contains(view.WorkTask) && view.WorkTask.Runtime == view.Runtime) continue;
+            _workTasks.Remove(view);
+            DisposeTaskView(view);
+        }
+        _archivedWorkTasks.Clear();
+        for (int index = 0; index < tasks.Count; index++)
+        {
+            var task = tasks[index];
+            task.InfoChanged -= OnArchivedTaskChanged;
+            if (task.Info.IsArchived) AddArchivedTask(task);
+            else UpdateActiveTask(task, index);
+        }
+        if (!_workTasks.Contains(ActiveWorkTask)) SelectReplacement(_workTasks[0]);
+        RefreshDirectoryCommands();
+    }
+
+    private void UpdateDirectory(CodingAgentWorkTask task, bool removed, int index)
+    {
         var active = FindActiveWorkTask(task.Id);
         var archived = ArchivedWorkTasks.FirstOrDefault(item => item.Id == task.Id);
         if (archived is not null)
@@ -521,19 +564,31 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         {
             if (active is not null)
             {
-                _workTasks.Remove(active);
-                DisposeTaskView(active);
+                try { _workTasks.Remove(active); }
+                finally { DisposeTaskView(active); }
                 if (active == ActiveWorkTask) SelectReplacement(_workTasks[0]);
             }
             if (!removed) AddArchivedTask(task);
         }
-        else if (active is not null) _workTasks.Move(_workTasks.IndexOf(active), args.NewStartingIndex);
-        else
+        else UpdateActiveTask(task, index);
+        RefreshDirectoryCommands();
+    }
+
+    private void UpdateActiveTask(CodingAgentWorkTask task, int index)
+    {
+        if (FindActiveWorkTask(task.Id) is { } active)
         {
-            var view = new WorkTaskItemViewModel(task, _abilityCatalog);
-            AttachTask(view);
-            _workTasks.Insert(args.NewStartingIndex, view);
+            int current = _workTasks.IndexOf(active);
+            if (current != index) _workTasks.Move(current, index);
+            return;
         }
+        var view = new WorkTaskItemViewModel(task, _abilityCatalog);
+        AttachTask(view);
+        _workTasks.Insert(index, view);
+    }
+
+    private void RefreshDirectoryCommands()
+    {
         OnPropertyChanged(nameof(IsArchiveEmpty));
         RefreshWorkTaskFilter();
         RaiseTaskCommandCanExecuteChanged();
@@ -607,15 +662,11 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             HistoryOrganizationResult = Localizations.Lang.Format
                 (Lang.Current.History.Organized, result.Upgraded, result.Compressed);
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
+        catch (Exception exception)
         {
             HistoryOrganizationResult = Lang.Current.History.OrganizeFailed;
-            await runtime.ChatLogger.LogDiagnosticAsync
-            (
-                runtime.ChatManager.SelectedSession.SessionId,
-                "History", "[History][Organize] Failed.", exception
-            ).ConfigureAwait(true);
-            throw;
+            Application.ProcessLogger.LogDiagnostic("[History][Organize]",
+                $"SessionDirectory={runtime.Paths.SessionDirectory.FullName}", exception);
         }
     }
 
@@ -644,7 +695,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             );
             ErrorMessage = null;
         }
-        catch (Exception exception) when (IsExpectedOperationException(exception))
+        catch (Exception exception)
         {
             ReportError(Localizations.Lang.Format(Lang.Current.Session.LogOpenFailed, exception.Message), exception);
         }
@@ -685,16 +736,13 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private void ReportError(string message, Exception exception)
     {
-        _ = ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainViewModel]", message, exception);
+        (_application?.ProcessLogger).LogDiagnostic("[MainViewModel]", message, exception);
         ErrorMessage = message;
     }
 
     private void HandleCommandException(Exception exception)
-        => ReportError(Localizations.Lang.Format(Lang.Current.Common.OperationFailed, exception.Message), exception);
-
-    private static bool IsExpectedOperationException(Exception exception)
-        => exception is IOException or UnauthorizedAccessException or InvalidOperationException or ArgumentException
-            or Win32Exception or JsonException;
+        => ReportError(Lang.Format(exception is IOException or UnauthorizedAccessException
+            ? Lang.Current.WorkTask.SaveFailed : Lang.Current.Common.OperationFailed, exception.Message), exception);
 
     /// <inheritdoc />
     public async ValueTask DisposeAsync()

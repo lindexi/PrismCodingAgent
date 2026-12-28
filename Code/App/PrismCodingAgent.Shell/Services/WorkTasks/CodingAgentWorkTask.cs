@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using AgentLib.Logging.Sessions;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
+using PrismCodingAgent.CodingShell.Exceptions;
 using PrismCodingAgent.CodingShell.Localizations;
 using PrismCodingAgent.CodingShell.Services.Chat;
 using PrismCodingAgent.CodingShell.Services.Applications;
@@ -43,11 +44,11 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     internal void NotifyInfoChanged() => InfoChanged?.Invoke(this, Info);
 
-    private Task SaveInfoAsync(WorkTaskInfo info, [System.Runtime.CompilerServices.CallerMemberName] string operation = "")
+    private async Task SaveInfoAsync(WorkTaskInfo info, [System.Runtime.CompilerServices.CallerMemberName] string operation = "")
     {
         _info = info;
-        NotifyInfoChanged();
-        return Application.SaveWorkTasksAsync(Id, operation);
+        try { NotifyInfoChanged(); }
+        finally { await Application.SaveWorkTasksAsync(Id, operation); }
     }
 
     internal void AcceptRuntime(WorkTaskInfo info, CodingWorkTaskRuntime runtime)
@@ -82,8 +83,9 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     {
         var runtime = RequireRuntime();
         if (runtime.SelectedModelName == name) return true;
-        if (!runtime.SelectModel(name)) return false;
-        await SaveInfoAsync(EffectiveInfo);
+        if (!runtime.TrySelectModel(name)) return false;
+        try { runtime.NotifyModelsChanged(); }
+        finally { await SaveInfoAsync(EffectiveInfo); }
         return true;
     }
 
@@ -91,8 +93,8 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     {
         var options = RequireRuntime().RunOptions;
         if (options.ReasoningEffort == effort) return;
-        options.ReasoningEffort = effort;
-        await SaveInfoAsync(EffectiveInfo);
+        try { options.ReasoningEffort = effort; }
+        finally { await SaveInfoAsync(EffectiveInfo); }
     }
 
     internal Task RenameAsync(string name)
@@ -130,20 +132,18 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     internal async Task RestoreAsync()
     {
-        if (!Info.IsArchived || _restoring) throw new InvalidOperationException($"Work task {Id} is active or being restored.");
+        if (!Info.IsArchived || _restoring) throw new WorkTaskStateException($"Work task {Id} is active or being restored.");
         _restoring = true;
         try { await OpenAsync(); }
         finally { _restoring = false; }
-        Application.MoveAfterArchiveChange(this);
-        NotifyInfoChanged();
-        await Application.SaveWorkTasksAsync(Id);
+        await Application.MoveAfterArchiveChangeAsync(this);
     }
 
     internal void EnsureRemovable(string operation)
     {
-        if (_restoring || Runtime?.IsWorking == true) throw new InvalidOperationException($"Work task {Id} is busy.");
+        if (_restoring || Runtime?.IsWorking == true) throw new WorkTaskStateException($"Work task {Id} is busy.");
         if (!Application.CanRemove(this))
-            throw new InvalidOperationException($"Cannot {operation} work task {Id}: it is the last active task.");
+            throw new WorkTaskStateException($"Cannot {operation} work task {Id}: it is the last active task.");
     }
 
     internal async Task ArchiveAsync()
@@ -152,12 +152,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         var runtime = RequireRuntime();
         _info = WithConfiguration(runtime) with { IsArchived = true, LastSessionId = runtime.LastSessionId };
         Runtime = null;
-        try
-        {
-            Application.MoveAfterArchiveChange(this);
-            NotifyInfoChanged();
-            await Application.SaveWorkTasksAsync(Id);
-        }
+        try { await Application.MoveAfterArchiveChangeAsync(this); }
         finally { await ReleaseRuntimeAsync(runtime); }
     }
 
@@ -168,7 +163,7 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         try { await runtime.DisposeAsync(); }
         catch (Exception error)
         {
-            await Application.ProcessLogger.TryLogDiagnosticAsync("[CodingAgentWorkTask][Release]", $"WorkTaskId={Id}", error);
+            Application.ProcessLogger.LogDiagnostic("[CodingAgentWorkTask][Release]", $"WorkTaskId={Id}", error);
         }
     }
 
@@ -186,7 +181,8 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     {
         var runtime = await PrepareChatAsync();
         cancellationToken.ThrowIfCancellationRequested();
-        if (!allowInterruption && runtime.IsWorking) throw new InvalidOperationException($"Work task {Id} is busy.");
+        if ((!allowInterruption && runtime.IsWorking) || !runtime.Controller.CanSend)
+            throw new WorkTaskStateException($"Work task {Id} is busy.");
         // 只有新轮次返回用于生成标题的会话，插话由控制器交给正在运行的执行器。
         var session = runtime.Controller.IsRunActive ? null : runtime.ChatManager.SelectedSession;
         if (session is not null) runtime.RunOptions.LanguageTag = Lang.Current.IetfLanguageTag;

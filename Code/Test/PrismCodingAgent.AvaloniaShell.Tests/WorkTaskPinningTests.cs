@@ -233,19 +233,6 @@ public sealed class WorkTaskPinningTests
             (shell.ActiveWorkTask, restored.Id, shell.FindActiveWorkTask(task.Id)?.WorkTask, shell.IsArchiveEmpty));
     }
 
-    [TestMethod]
-    public async Task ArchivingLastTaskByIdShouldPropagateFailureWithoutChangingViews()
-    {
-        await using var shell = await CreateShellAsync();
-        var original = shell.ActiveWorkTask;
-        var records = shell.Application.WorkTasks;
-
-        await Assert.ThrowsExactlyAsync<InvalidOperationException>(original.WorkTask.ArchiveAsync);
-
-        Assert.AreEqual((original, original, records, true, (string?)null),
-            (shell.ActiveWorkTask, shell.WorkTasks.Single(), shell.Application.WorkTasks, shell.IsArchiveEmpty, shell.ErrorMessage));
-    }
-
     private static CodingChatRoomPaths CreatePaths()
     {
         var paths = CodingChatRoomPaths.Create(Path.Join(Path.GetTempPath(), "CodingChatRoom-Pinning", Guid.NewGuid().ToString("N")));

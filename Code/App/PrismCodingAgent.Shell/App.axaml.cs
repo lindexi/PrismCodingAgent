@@ -25,7 +25,7 @@ public partial class App : Application
 
     private async Task InitializeMainWindowAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
-        CodingChatRoomPaths paths = CodingChatRoomPaths.CreateForCurrentUser();
+        CodingChatRoomPaths? paths = null;
         try
         {
             paths = CodingChatStartupOptions.FromArguments(desktop.Args).Paths;
@@ -39,7 +39,7 @@ public partial class App : Application
             await ReportStartupFailureAsync(paths, exception);
             var window = new StartupFailureWindow
             {
-                DataContext = new StartupFailureViewModel(paths.ConfigurationFile.FullName, exception,
+                DataContext = new StartupFailureViewModel(paths?.ConfigurationFile.FullName ?? "AgentConfiguration.json", exception,
                     () => desktop.TryShutdown(1)),
             };
             desktop.MainWindow = window;

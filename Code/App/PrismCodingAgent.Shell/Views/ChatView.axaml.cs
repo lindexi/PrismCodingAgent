@@ -183,7 +183,7 @@ public partial class ChatView : UserControl
             }
             catch (Exception exception)
             {
-                await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[ChatView][CopyContent]", "复制消息内容失败。", exception);
+                ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[ChatView][CopyContent]", "复制消息内容失败。", exception);
             }
         }
     }
@@ -198,12 +198,12 @@ public partial class ChatView : UserControl
             }
             catch (Exception exception)
             {
-                await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[ChatView][CopyFullMessage]", "复制完整消息失败。", exception);
+                ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[ChatView][CopyFullMessage]", "复制完整消息失败。", exception);
             }
         }
     }
 
-    private async void ImageButton_OnClick(object? sender, RoutedEventArgs e)
+    private void ImageButton_OnClick(object? sender, RoutedEventArgs e)
     {
         if (sender is not Button { CommandParameter: CopilotChatImageItem imageItem })
         {
@@ -219,7 +219,7 @@ public partial class ChatView : UserControl
                                           or InvalidOperationException
                                           or System.ComponentModel.Win32Exception)
         {
-            await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[ChatView][OpenImage]", "无法使用系统图片查看器打开聊天图片。", exception);
+            ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[ChatView][OpenImage]", "无法使用系统图片查看器打开聊天图片。", exception);
         }
     }
 
@@ -262,7 +262,7 @@ public partial class ChatView : UserControl
         }
         catch (Exception exception)
         {
-            await (session?.Logger).TryLogDiagnosticAsync("[ChatView][OpenImagePicker]", "打开图片选择器失败。", exception);
+            (session?.Logger).LogDiagnostic("[ChatView][OpenImagePicker]", "打开图片选择器失败。", exception);
             await viewModel.AddSystemNoticeAsync(session, Localizations.Lang.Format(Lang.Current.Chat.Image.PickerFailed, exception.Message));
             return;
         }
@@ -290,12 +290,9 @@ public partial class ChatView : UserControl
                 level = CopilotChatNoticeLevel.Warning;
             }
         }
-        catch (Exception exception) when (exception is IOException
-                                          or UnauthorizedAccessException
-                                          or InvalidOperationException
-                                          or ArgumentException)
+        catch (Exception exception)
         {
-            notice = Localizations.Lang.Format(Lang.Current.Chat.Image.AttachFailed, file.Name, exception.Message);
+            notice = Lang.Format(Lang.Current.Chat.Image.AttachFailed, file.Name, exception.Message);
         }
 
         if (notice is not null)
@@ -335,7 +332,7 @@ public partial class ChatView : UserControl
             }
             catch (Exception exception)
             {
-                await ((DesktopApplication.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[ChatView][Paste]", "粘贴剪贴板内容失败。", exception);
+                ((DesktopApplication.Current as App)?.ProcessLogger).LogDiagnostic("[ChatView][Paste]", "粘贴剪贴板内容失败。", exception);
             }
 
             return;

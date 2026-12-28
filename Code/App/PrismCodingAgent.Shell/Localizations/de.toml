@@ -88,6 +88,13 @@ OrganizeFailed = "Bereinigung fehlgeschlagen. Weitere Informationen finden Sie i
 LoadFailed = "Der Sitzungsverlauf konnte nicht geladen werden. Versuchen Sie es erneut; bereits geladene Sitzungen bleiben verfügbar."
 OperationFailed = "Sitzungsvorgang fehlgeschlagen. Versuchen Sie es erneut."
 
+
+[Failure]
+SessionSave = "Sitzung konnte nicht gespeichert werden. Prüfen Sie den Speicherordner."
+SettingsSync = "Einstellungen gespeichert, aber einige Aufgaben wurden nicht aktualisiert."
+SettingsWrite = "Modellkonfiguration gespeichert, aber die Anwendungseinstellungen konnten nicht gespeichert werden."
+Activation = "Die Aufgabe existiert, konnte aber nicht aktiviert werden."
+
 [Workspace]
 Directory = "Arbeitsverzeichnis"
 Placeholder = "Pfad zum Arbeitsverzeichnis eingeben"

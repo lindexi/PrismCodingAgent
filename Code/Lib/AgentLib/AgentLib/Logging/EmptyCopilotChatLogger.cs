@@ -8,18 +8,12 @@ class EmptyCopilotChatLogger : ICopilotChatLogger
 
     private sealed class SessionLogger : ISessionCopilotChatLogger
     {
-        public Task LogMessageAsync(CopilotChatMessage chatMessage) => Task.CompletedTask;
+        public void WriteMessage(CopilotChatMessage chatMessage) { }
 
-        public Task LogDiagnosticAsync(string category, string message, Exception? exception = null) => Task.CompletedTask;
+        public void WriteDiagnostic(string category, string message, Exception? exception = null) { }
     }
 
-    public Task LogMessageAsync(Guid sessionId, CopilotChatMessage chatMessage)
-    {
-        return Task.CompletedTask;
-    }
+    public void LogMessage(Guid sessionId, CopilotChatMessage chatMessage) { }
 
-    public Task LogDiagnosticAsync(Guid sessionId, string category, string message, Exception? exception = null)
-    {
-        return Task.CompletedTask;
-    }
+    public void LogDiagnostic(Guid sessionId, string category, string message, Exception? exception = null) { }
 }

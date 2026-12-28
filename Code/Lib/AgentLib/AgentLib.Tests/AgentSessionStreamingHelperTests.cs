@@ -407,13 +407,9 @@ public class AgentSessionStreamingHelperTests
     {
         public List<Exception?> Exceptions { get; } = [];
 
-        public Task LogMessageAsync(AgentLib.Model.CopilotChatMessage chatMessage) => Task.CompletedTask;
+        public void WriteMessage(AgentLib.Model.CopilotChatMessage chatMessage) { }
 
-        public Task LogDiagnosticAsync(string category, string message, Exception? exception = null)
-        {
-            Exceptions.Add(exception);
-            return Task.CompletedTask;
-        }
+        public void WriteDiagnostic(string category, string message, Exception? exception = null) => Exceptions.Add(exception);
     }
 
     private static Exception CreateException(string exceptionType)

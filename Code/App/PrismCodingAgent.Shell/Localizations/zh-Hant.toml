@@ -88,6 +88,13 @@ OrganizeFailed = "整理失敗，請查看記錄。"
 LoadFailed = "歷史工作階段載入失敗，請重試；已讀取的工作階段仍可使用。"
 OperationFailed = "工作階段操作失敗，請重試。"
 
+
+[Failure]
+SessionSave = "無法儲存工作階段，請檢查儲存目錄。"
+SettingsSync = "設定已儲存，但部分工作任務未能同步。"
+SettingsWrite = "模型設定已寫入，但無法儲存應用程式設定。"
+Activation = "工作任務已存在，但無法切換至該任務。"
+
 [Workspace]
 Directory = "工作目錄"
 Placeholder = "輸入工作目錄路徑"

@@ -45,7 +45,7 @@ internal sealed partial class CodingWorkTaskRuntime
             });
             var workspace = new CodingWorkspaceController(mainThreadDispatcher);
             var sessions = new FileCodingChatSessionStore(store, chat, mainThreadDispatcher);
-            var runner = new CodingAgentChatRunner(chat, agent, processLogger);
+            var runner = new CodingAgentChatRunner(chat, agent);
             return new CodingWorkTaskRuntime(application.Paths, settings, logger, chat, agent, workspace, sessions, runner,
                 () => new ResponsesCodingChatRunner(chat, new ResponsesCodingAgent(agent, instructions)), processLogger);
         }

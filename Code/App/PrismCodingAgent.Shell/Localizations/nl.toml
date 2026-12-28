@@ -88,6 +88,13 @@ OrganizeFailed = "Opschonen mislukt. Raadpleeg het logboek."
 LoadFailed = "De sessiegeschiedenis kon niet worden geladen. Probeer het opnieuw; reeds ingelezen sessies blijven beschikbaar."
 OperationFailed = "De sessiebewerking is mislukt. Probeer het opnieuw."
 
+
+[Failure]
+SessionSave = "Kan de sessie niet opslaan. Controleer de opslagmap."
+SettingsSync = "Instellingen opgeslagen, maar sommige taken konden niet worden bijgewerkt."
+SettingsWrite = "Modelconfiguratie opgeslagen, maar de app-instellingen konden niet worden opgeslagen."
+Activation = "De taak bestaat, maar kon niet worden geactiveerd."
+
 [Workspace]
 Directory = "Werkmap"
 Placeholder = "Voer het pad naar de werkmap in"
