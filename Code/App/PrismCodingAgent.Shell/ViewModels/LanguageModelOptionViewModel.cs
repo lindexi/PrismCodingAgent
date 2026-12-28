@@ -1,4 +1,5 @@
 using System;
+using PrismCodingAgent.CodingShell.Services.WorkTasks;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
 
 namespace PrismCodingAgent.CodingShell.ViewModels;
@@ -12,7 +13,7 @@ public sealed class LanguageModelOptionViewModel
     {
         ArgumentNullException.ThrowIfNull(model);
         Model = model;
-        DisplayName = Services.WorkTasks.CodingWorkTaskRuntime.GetModelName(model);
+        DisplayName = CodingWorkTaskRuntime.GetModelName(model);
     }
 
     /// <summary>

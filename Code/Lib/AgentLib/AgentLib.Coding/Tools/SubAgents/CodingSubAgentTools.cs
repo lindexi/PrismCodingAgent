@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using AgentLib.Coding.SubAgents;
 using AgentLib.Core;
+using AgentLib.Logging;
 using AgentLib.Model;
 using AgentLib.Tools;
 using Microsoft.Extensions.AI;
@@ -85,6 +86,26 @@ internal sealed class CodingSubAgentTools
     }
 
     private async Task<string> InvokeSubAgentAsync(string modelPurpose, IReadOnlyList<string> systemPrompts,
+        string? name, string prompt, string[]? imageFilePaths, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await RunSubAgentAsync(modelPurpose, systemPrompts, name, prompt, imageFilePaths, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        catch (Exception error) when (error is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        {
+            // 工具框架会将异常转换为模型可见的通用失败结果。
+            var session = parentContext.Session;
+            var call = FunctionInvokingChatClient.CurrentContext?.CallContent;
+            await session.Logger.TryLogDiagnosticAsync("[CodingSubAgentTools][Invoke]",
+                $"SessionId={session.SessionId:N}; ToolName={call?.Name}; CallId={call?.CallId}; AgentName={name}; ModelPurpose={modelPurpose}", error)
+                .ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task<string> RunSubAgentAsync(string modelPurpose, IReadOnlyList<string> systemPrompts,
         string? name, string prompt, string[]? imageFilePaths, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();

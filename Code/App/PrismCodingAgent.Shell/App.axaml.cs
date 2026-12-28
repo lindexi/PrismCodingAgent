@@ -1,8 +1,5 @@
 using System;
 using System.Collections.Generic;
-using AgentLib.Logging;
-using System.IO;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -28,23 +25,21 @@ public partial class App : Application
 
     private async Task InitializeMainWindowAsync(IClassicDesktopStyleApplicationLifetime desktop)
     {
+        MainViewModel? model = null;
         CodingChatRoomPaths paths = CodingChatRoomPaths.CreateForCurrentUser();
         try
         {
             paths = CodingChatStartupOptions.FromArguments(desktop.Args).Paths;
-            var logger = InitializeLogging(paths);
-            var dispatcher = new AvaloniaMainThreadDispatcher();
-            MainViewModel model = await ShellStartup.InitializeAsync(paths, dispatcher, logger, ProcessLogger);
-            var window = new MainWindow(ProcessLogger) { DataContext = model };
-            window.McpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
+            model = await ShellStartup.InitializeAsync(paths, new AvaloniaMainThreadDispatcher());
+            ProcessLogger = model.Application.ProcessLogger;
+            var window = new MainWindow { DataContext = model };
+            _mcpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
             desktop.MainWindow = window;
             window.Show();
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                              or InvalidOperationException or ArgumentException or JsonException)
+        catch (Exception exception)
         {
-            if (ProcessLogger is null) InitializeLogging(paths);
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}；应用初始化失败。", exception);
+            await ReportStartupFailureAsync(paths, model, exception);
             var window = new StartupFailureWindow
             {
                 DataContext = new StartupFailureViewModel(paths.ConfigurationFile.FullName, exception,

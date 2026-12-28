@@ -1,29 +1,21 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Input;
-using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.ViewModels;
 using PrismCodingAgent.CodingShell.Views;
 
 namespace PrismCodingAgent.CodingShell;
 
-/// <summary>承载真实运行时，并在用户确认后异步停止及释放所有任务。</summary>
+/// <summary>主窗口及退出确认交互。</summary>
 public partial class MainWindow : Window
 {
-    internal ShellMcpHost? McpHost { get; set; }
     private bool _isCleaningUp;
     private bool _allowClose;
     private bool _shutdownRequested;
     private IInputElement? _previousFocus;
-    private readonly ISessionCopilotChatLogger? _processLogger;
 
-    public MainWindow() : this(null)
+    public MainWindow()
     {
-    }
-
-    internal MainWindow(ISessionCopilotChatLogger? processLogger)
-    {
-        _processLogger = processLogger;
         InitializeComponent();
         MainContent.RegisterWindowNames(this);
         Resources.MergedDictionaries.Add(MainContent.Resources);
@@ -76,15 +68,14 @@ public partial class MainWindow : Window
         ExitProgress.Visibility = Visibility.Visible;
         try
         {
-            if (McpHost is not null) await McpHost.StopAsync();
-            if (DataContext is MainViewModel model) await model.DisposeAsync();
+            await App.PrepareExitAsync(DataContext as MainViewModel);
             _allowClose = true;
             Close();
         }
         catch (Exception exception)
         {
             // Event boundary: preserve the window so failed cleanup can be retried.
-            await _processLogger.TryLogDiagnosticAsync("[MainWindow][Shutdown]", "应用退出清理失败。", exception);
+            await ((App.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
             ExitError.Visibility = Visibility.Visible;
         }
         finally

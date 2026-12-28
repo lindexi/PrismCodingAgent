@@ -66,7 +66,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             _settingsViewModel = new SettingsViewModel(application, CloseNavigationPages);
             application.CollectionChanged += OnDirectoryChanged;
             application.ConfigurationSaveFailed += OnConfigurationSaveFailed;
-            application.ObserverFailed += HandleCommandException;
+            application.ObserverFailed += OnObserverFailed;
         }
         WorkTasks = new(_workTasks);
         ArchivedWorkTasks = new(_archivedWorkTasks);
@@ -405,7 +405,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private void OnConfigurationSaveFailed(Exception exception) =>
+    private void OnObserverFailed(object? sender, Exception exception) => HandleCommandException(exception);
+
+    private void OnConfigurationSaveFailed(object? sender, Exception exception) =>
         ReportError(Lang.Format(Lang.Current.WorkTask.SaveFailed, exception.Message), exception);
 
     private async Task ActivateAsync(WorkTaskItemViewModel task)
@@ -512,8 +514,20 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private Task CreateAndSelectWorkTaskAsync() => RunTaskCommandAsync(() => RunTaskOperationAsync(async () =>
     {
         var task = await Application.CreateWorkTaskAsync();
-        if (!_isDisposed) await ActivateAsync(WorkTasks.First(view => view.WorkTask == task));
+        await ActivateCommittedTaskAsync(task);
     }), Lang.Current.WorkTask.CreateFailed);
+
+    private async Task ActivateCommittedTaskAsync(CodingAgentWorkTask task)
+    {
+        if (_isDisposed) return;
+        try
+        {
+            var view = FindActiveWorkTask(task.Id) ?? throw new InvalidOperationException(
+                $"Cannot activate saved work task {task.Id}: its view is missing.");
+            await ActivateAsync(view);
+        }
+        catch (Exception error) { HandleCommandException(error); }
+    }
 
     private Task SaveWorkTaskAgentAsync(WorkTaskItemViewModel? task) =>
         task?.WorkTask.SaveAgentAsync(task.EditedWorkTaskAgent) ?? Task.CompletedTask;
@@ -531,9 +545,9 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private Task RestoreAndSelectWorkTaskAsync(WorkTaskInfo? item) => RunTaskCommandAsync(() => RunTaskOperationAsync(async () =>
     {
         if (item is null) return;
-        var task = Application.WorkTasks.First(candidate => candidate.Id == item.Id);
+        var task = Application.Find(item.Id) ?? throw new InvalidOperationException($"Cannot restore missing work task {item.Id}.");
         await task.RestoreAsync();
-        if (!_isDisposed) await ActivateAsync(WorkTasks.First(view => view.WorkTask == task));
+        await ActivateCommittedTaskAsync(task);
     }), Lang.Current.WorkTask.RestoreFailed);
 
     private void OnWorkTaskChanged(object? sender, PropertyChangedEventArgs args)
@@ -582,9 +596,12 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
 
     private async void SelectReplacement(WorkTaskItemViewModel task)
     {
-        SelectTask(task);
-        try { await task.RestorePendingSessionAsync(); }
-        catch (Exception error) when (IsExpectedOperationException(error)) { HandleCommandException(error); }
+        try
+        {
+            SelectTask(task);
+            await task.RestorePendingSessionAsync();
+        }
+        catch (Exception error) { HandleCommandException(error); }
     }
 
     private void RefreshWorkTaskFilter()
@@ -748,37 +765,33 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
     private async Task DisposeCoreAsync()
     {
         _isDisposed = true;
-        // The operation caller handles failures; shutdown still waits before disposing owned runtimes.
+        // 命令负责报告操作失败，退出只需等待操作结束。
         await _taskOperation.ConfigureAwait(ConfigureAwaitOptions.ContinueOnCapturedContext | ConfigureAwaitOptions.SuppressThrowing);
-        try
+        var failures = new List<Exception>();
+        if (_application is not null)
         {
-            if (_application is not null) await _application.DisposeAsync();
+            try { await _application.DisposeAsync(); }
+            catch (Exception error) { failures.Add(error); }
+            _application.CollectionChanged -= OnDirectoryChanged;
+            _application.ConfigurationSaveFailed -= OnConfigurationSaveFailed;
+            _application.ObserverFailed -= OnObserverFailed;
+            foreach (var task in _application.WorkTasks) task.PropertyChanged -= OnWorkTaskChanged;
         }
-        finally
+        foreach (var task in _workTasks.ToArray())
         {
-            if (_application is not null)
+            try
             {
-                _application.CollectionChanged -= OnDirectoryChanged;
-                _application.ConfigurationSaveFailed -= OnConfigurationSaveFailed;
-                _application.ObserverFailed -= HandleCommandException;
-                foreach (var task in _application.WorkTasks) task.PropertyChanged -= OnWorkTaskChanged;
+                DisposeTaskView(task);
+                _workTasks.Remove(task);
             }
-            var failures = new List<Exception>();
-            foreach (var task in _workTasks.ToArray())
-            {
-                try
-                {
-                    DisposeTaskView(task);
-                    _workTasks.Remove(task);
-                }
-                catch (Exception exception)
-                {
-                    failures.Add(exception);
-                }
-            }
-            if (failures.Count != 0) throw new AggregateException(failures);
-            if (_settingsViewModel is not null) await _settingsViewModel.DisposeAsync();
+            catch (Exception error) { failures.Add(error); }
         }
+        if (_settingsViewModel is not null)
+        {
+            try { await _settingsViewModel.DisposeAsync(); }
+            catch (Exception error) { failures.Add(error); }
+        }
+        if (failures.Count != 0) throw new AggregateException("Shell shutdown failed.", failures);
     }
 
     private void DisposeTaskView(WorkTaskItemViewModel task)

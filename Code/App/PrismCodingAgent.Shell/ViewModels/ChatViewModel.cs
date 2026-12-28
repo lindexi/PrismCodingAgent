@@ -430,9 +430,10 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         {
             await save;
         }
-        catch (Exception error) when (error is System.IO.IOException or UnauthorizedAccessException or InvalidOperationException
-            or ArgumentException or System.Text.Json.JsonException or NotSupportedException)
+        catch (Exception error)
         {
+            await task.Application.ProcessLogger.TryLogDiagnosticAsync("[ChatViewModel][SaveSelection]",
+                $"WorkTaskId={task.Id}; FilePath={task.Application.Paths.WorkTasksFile.FullName}", error);
             task.Application.ReportSaveFailure(error);
         }
     }
@@ -451,7 +452,7 @@ public sealed class ChatViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(StatusText));
     }
 
-    private void OnRunOptionsChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void OnRunOptionsChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(CodingChatRunOptions.ReasoningEffort)) OnPropertyChanged(nameof(SelectedReasoningEffort));
     }

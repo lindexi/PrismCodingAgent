@@ -9,21 +9,13 @@ namespace PrismCodingAgent.CodingShell;
 
 public partial class MainWindow : Window
 {
-    internal Infrastructure.ShellMcpHost? McpHost { get; set; }
     private bool _isCleaningUp;
     private bool _allowClose;
     private bool _shutdownRequested;
     private IInputElement? _previousFocus;
 
-    private readonly ISessionCopilotChatLogger? _processLogger;
-
-    public MainWindow() : this(null)
+    public MainWindow()
     {
-    }
-
-    internal MainWindow(ISessionCopilotChatLogger? processLogger)
-    {
-        _processLogger = processLogger;
         InitializeComponent();
         Closing += OnClosing;
         AddHandler(KeyDownEvent, OnExitKeyDown, RoutingStrategies.Tunnel);
@@ -75,18 +67,14 @@ public partial class MainWindow : Window
         ExitProgress.IsVisible = true;
         try
         {
-            if (McpHost is not null) await McpHost.StopAsync();
-            if (DataContext is MainViewModel viewModel)
-            {
-                await viewModel.DisposeAsync().ConfigureAwait(true);
-            }
+            await App.PrepareExitAsync(DataContext as MainViewModel);
             _allowClose = true;
             Close();
         }
         catch (Exception exception)
         {
             // Event boundary: keep the window alive and report cleanup failures.
-            await _processLogger.TryLogDiagnosticAsync("[MainWindow][Shutdown]", "应用退出清理失败。", exception);
+            await ((App.Current as App)?.ProcessLogger).TryLogDiagnosticAsync("[MainWindow][Close]", "关闭窗口失败。", exception);
             ExitError.IsVisible = true;
         }
         finally

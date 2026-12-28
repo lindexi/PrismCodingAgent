@@ -334,9 +334,9 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
         _isLoading = false;
         RefreshDeepSeekApiKey();
 
-        if (!string.IsNullOrWhiteSpace(snapshot.ModelConfigurationError))
+        if (snapshot.ModelConfigurationError is { } error)
         {
-            SetStatus(Localizations.Lang.Format(Lang.Current.Settings.Models.ReadFailed, snapshot.ModelConfigurationError), isError: true);
+            SetStatus(Lang.Format(Lang.Current.Settings.Models.ReadFailed, error.Message), isError: true);
         }
         else
         {
@@ -441,15 +441,7 @@ public sealed partial class SettingsViewModel : ViewModelBase, IDisposable, IAsy
             Lang.SwitchLanguage(LanguageTag);
             SetStatus(Lang.Current.Settings.Saved, isError: false);
         }
-        catch (ArgumentException exception)
-        {
-            SetStatus(exception.Message, isError: true);
-        }
-        catch (InvalidOperationException exception)
-        {
-            SetStatus(exception.Message, isError: true);
-        }
-        catch (JsonException exception)
+        catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or JsonException)
         {
             SetStatus(exception.Message, isError: true);
         }

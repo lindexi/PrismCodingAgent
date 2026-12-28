@@ -1,6 +1,3 @@
-using AgentLib.Logging;
-using System.IO;
-using System.Text.Json;
 using System.Windows;
 using PrismCodingAgent.CodingShell.Infrastructure;
 using PrismCodingAgent.CodingShell.ViewModels;
@@ -37,27 +34,25 @@ public partial class App : Application
     {
         Dispatcher.VerifyAccess();
         CodingChatRoomPaths? paths = null;
+        MainViewModel? model = null;
         try
         {
             paths = CodingChatStartupOptions.FromArguments(arguments).Paths;
-            var logger = InitializeLogging(paths);
-            var dispatcher = new WpfMainThreadDispatcher();
-            var model = await ShellStartup.InitializeAsync(paths, dispatcher, logger, ProcessLogger);
-            var window = new MainWindow(ProcessLogger) { DataContext = model };
-            window.McpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
+            model = await ShellStartup.InitializeAsync(paths, new WpfMainThreadDispatcher());
+            ProcessLogger = model.Application.ProcessLogger;
+            var window = new MainWindow { DataContext = model };
+            _mcpHost = await ShellStartup.StartMcpAsync(model, ProcessLogger);
             window.Show();
             return window;
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException
-                                              or InvalidOperationException or ArgumentException or JsonException)
+        catch (Exception exception)
         {
             paths ??= CodingChatRoomPaths.CreateForCurrentUser();
-            if (ProcessLogger is null) InitializeLogging(paths);
-            await ProcessLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}；应用初始化失败。", exception);
+            await ReportStartupFailureAsync(paths, model, exception);
             var window = new StartupFailureWindow
             {
                 DataContext = new StartupFailureViewModel(
-                    (paths ?? CodingChatRoomPaths.CreateForCurrentUser()).ConfigurationFile.FullName,
+                    paths.ConfigurationFile.FullName,
                     exception, () => Shutdown(1)),
             };
             window.Show();
