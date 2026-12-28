@@ -202,11 +202,13 @@ internal sealed class ShellMcpTools(CodingAgentApplication agentApplication, ISe
         {
             return await agentApplication.InvokeAsync(action, cancellationToken);
         }
-        catch (Exception exception) when (exception is not McpToolUsageException &&
+        catch (Exception exception) when (exception is not McpToolException &&
                                           !(exception is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             await logger.TryLogDiagnosticAsync("[ShellMcp][Tool]", $"Operation={operation}; TaskId={taskId}", exception);
-            throw;
+            if (exception is ArgumentException or InvalidOperationException)
+                throw new McpToolUsageException(exception.Message, exception);
+            throw new McpToolException(Lang.Format(Lang.Current.Common.OperationFailed, operation), exception);
         }
     }
 }

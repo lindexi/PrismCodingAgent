@@ -14,14 +14,14 @@ namespace PrismCodingAgent.CodingShell.Infrastructure;
 
 internal static class ShellStartup
 {
-    internal static async Task<MainViewModel> InitializeAsync(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher,
-        FileCopilotChatLogger? fileLogger = null, ISessionCopilotChatLogger? processLogger = null)
+    internal static async Task<MainViewModel> InitializeAsync(CodingChatRoomPaths paths, IMainThreadDispatcher dispatcher)
     {
-        await processLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}");
-        var application = await CodingAgentApplication.OpenAsync(paths, dispatcher, fileLogger, processLogger);
+        var application = await CodingAgentApplication.OpenAsync(paths, dispatcher);
+        var processLogger = application.ProcessLogger;
         MainViewModel? model = null;
         try
         {
+            await processLogger.TryLogDiagnosticAsync("[App][Startup]", $"Main ProcessId={Environment.ProcessId}");
             Lang.SwitchLanguage(ShellLanguage.Normalize(application.Settings.AppliedShellSettings.LanguageTag));
             await DefaultAbilityInstaller.InstallOnceAsync(paths.AbilitiesDirectory);
             var abilities = new AbilityCatalog(paths.AbilitiesDirectory, processLogger);
@@ -31,10 +31,14 @@ internal static class ShellStartup
             await model.InitializeSettingsAsync();
             return model;
         }
-        catch
+        catch (Exception startupError)
         {
-            if (model is null) await application.DisposeAsync();
-            else await model.DisposeAsync();
+            try
+            {
+                if (model is null) await application.DisposeAsync();
+                else await model.DisposeAsync();
+            }
+            catch (Exception cleanupError) { throw new AggregateException(startupError, cleanupError); }
             throw;
         }
     }
