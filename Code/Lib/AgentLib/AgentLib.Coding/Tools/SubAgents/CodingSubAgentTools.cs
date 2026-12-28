@@ -93,7 +93,7 @@ internal sealed class CodingSubAgentTools
             return await RunSubAgentAsync(modelPurpose, systemPrompts, name, prompt, imageFilePaths, cancellationToken)
                 .ConfigureAwait(false);
         }
-        catch (Exception error) when (error is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+        catch (Exception error) when (error is not OperationCanceledException)
         {
             // 工具框架会将异常转换为模型可见的通用失败结果。
             var session = parentContext.Session;
