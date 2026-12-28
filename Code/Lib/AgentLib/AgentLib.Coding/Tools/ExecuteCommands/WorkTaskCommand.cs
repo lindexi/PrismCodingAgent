@@ -12,7 +12,7 @@ internal sealed class WorkTaskCommand(ICodingAgentApplication application, ISess
     string ICommandHandler.Summary => "查看工作任务智能体，向其发送消息。";
     string ICommandHandler.Usage => """
         worktask agent list：列出工作任务智能体的名称和描述。
-        worktask agent send <名称> -- <消息>：向空闲的工作任务智能体发送消息，不等待回复。多行正文请作为一个参数传入，多个参数以空格连接。
+        worktask agent send <名称> -- <消息>：向工作任务智能体发送消息，运行中可插话，不等待回复。多行正文请作为一个参数传入，多个参数以空格连接。
         """;
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) =>
@@ -56,9 +56,6 @@ internal sealed class WorkTaskCommand(ICodingAgentApplication application, ISess
         }
         if (target is null) return $"未找到名为「{name}」的工作任务智能体。";
         if (target.Info.IsArchived) return $"「{name}」所属的工作任务已归档。";
-
-        var state = await target.GetStateAsync(cancellationToken).ConfigureAwait(false);
-        if (state?.Operation != CodingWorkTaskOperationState.Idle) return $"「{name}」当前无法接收消息。";
 
         cancellationToken.ThrowIfCancellationRequested();
         // 接收方独立运行，发送方结束或取消不应停止目标任务。

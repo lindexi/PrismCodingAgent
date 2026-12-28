@@ -577,7 +577,10 @@ public sealed class ChatViewModelTests
         Task sending = ((SimpleAsyncCommand)viewModel.SendCommand).ExecuteAsync();
         await runner.Started.Task;
         viewModel.IsResponsesApiEnabled = true;
-        await Assert.ThrowsExactlyAsync<WorkTaskStateException>(() => host.WorkTasks.Single().SendMessageAsync([new TextContent("busy")]));
+        ICodingAgentWorkTask target = host.WorkTasks.Single();
+        await target.SendMessageAsync([new TextContent("continue reviewing")]);
+        Assert.AreEqual("continue reviewing", runner.InjectedText);
+        Assert.IsFalse(sending.IsCompleted);
         viewModel.InputText = "改为优先修复测试";
         viewModel.IsAppendPending = true;
 
