@@ -136,6 +136,10 @@ public sealed class DeferredExpanderTests
             window.Show();
             WeakReference reference = ExpandAndCollapse(control, window);
             Drain(window);
+            Assert.IsNull(control.Presenter!.Child);
+            // 提交折叠后的场景，让渲染器释放展开帧持有的详情节点。
+            AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+            Drain(window);
             FullCollection();
             Assert.IsFalse(reference.IsAlive);
             GC.KeepAlive(control);
@@ -293,6 +297,9 @@ public sealed class DeferredExpanderTests
     {
         control.IsExpanded = true;
         Drain(window);
+        AvaloniaHeadlessPlatform.ForceRenderTimerTick();
+        Assert.IsNotNull(control.Content);
+        Assert.AreSame(control.Content, control.Presenter!.Child);
         var reference = new WeakReference(control.Content);
         control.IsExpanded = false;
         return reference;

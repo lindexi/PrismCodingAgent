@@ -56,7 +56,6 @@ public sealed class WpfBatchReplaceWorkflowTests
         };
         manager.AgentApiEndpointManager.RegisterLanguageModelProvider(new FakeLanguageModelProvider([model]));
         manager.AgentApiEndpointManager.PrimaryModel = model;
-        typeof(ChatViewModel).GetMethod("RefreshAvailableModels", nonPublicInstance)!.Invoke(chat, [null]);
         chat.RunOptions.EnableAutomaticCompression = false;
         chat.WorkspaceInput = workspace;
         chat.ApplyWorkspaceCommand.Execute(null);

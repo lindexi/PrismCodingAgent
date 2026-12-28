@@ -242,8 +242,10 @@ public sealed class WpfInfrastructureTests
             await WpfInput.WaitAsync(() => window.IsLoaded && text.ActualWidth > 0, "Layout unavailable.");
             await WpfInput.ClickAsync(text);
             await WpfInput.WaitAsync(() => text.IsKeyboardFocused, "Mouse did not focus text box.");
+            text.TextChanged += (_, _) => TestContext.WriteLine($"Text={text.Text}; Caret={text.CaretIndex}");
             WpfInput.Text("Input 42");
-            await WpfInput.WaitAsync(() => text.Text == "Input 42", "Unicode keyboard input missing.");
+            await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            await WpfInput.WaitAsync(() => text.Text == "Input 42", $"Unicode keyboard input missing. Text={text.Text}; Focus={text.IsKeyboardFocused}; Active={window.IsActive}; Modifiers={System.Windows.Input.Keyboard.Modifiers}");
             WpfInput.Key(0x08);
             await WpfInput.WaitAsync(() => text.Text == "Input 4", "Backspace did not reach text box.");
             VerifyPng(await screenshots.CaptureAsync("typed-content"));

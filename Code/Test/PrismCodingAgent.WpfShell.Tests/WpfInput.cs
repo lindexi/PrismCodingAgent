@@ -63,16 +63,9 @@ internal static class WpfInput
         await WaitAsync(() => target.IsVisible && target.ActualWidth > 0 && target.ActualHeight > 0,
             "Input target was not laid out.");
         Point point = target.PointToScreen(position ?? new Point(target.ActualWidth / 2, target.ActualHeight / 2));
-        if (!SetCursorPos((int)point.X, (int)point.Y))
-        {
-            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        }
-        await target.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        var hit = window?.InputHitTest(window.PointFromScreen(point)) as FrameworkElement;
-        await WaitAsync(() => target.IsMouseOver,
-            $"Cursor did not reach target {target.Name}; screen={point}; hit={hit?.GetType().Name}/{hit?.Name}; target size={target.ActualWidth}x{target.ActualHeight}.");
-        Send(new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0002 } } },
-            new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0004 } } });
+        await MoveAsync(target, point);
+        Send(MouseMove(point), MouseButton(0x0002), MouseButton(0x0004));
+        await System.Windows.Threading.Dispatcher.Yield(System.Windows.Threading.DispatcherPriority.ApplicationIdle);
     }
 
     internal static async Task RightClickAsync(FrameworkElement target, Point? position = null)
@@ -88,28 +81,33 @@ internal static class WpfInput
         await target.Dispatcher.InvokeAsync(target.UpdateLayout,
             System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         Point point = target.PointToScreen(position ?? new Point(target.ActualWidth / 2, target.ActualHeight / 2));
-        if (!SetCursorPos((int)point.X, (int)point.Y))
-        {
-            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        }
-        await target.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        await WaitAsync(() => target.IsMouseOver, $"Cursor did not reach right-click target {target.Name}.");
-        Send(new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0008 } } },
-            new Input { Type = 0, Data = new InputUnion { Mouse = new MouseInput { Flags = 0x0010 } } });
+        await MoveAsync(target, point);
+        Send(MouseMove(point), MouseButton(0x0008), MouseButton(0x0010));
     }
 
     internal static async Task HoverAsync(FrameworkElement target)
     {
         Point point = target.PointToScreen(new Point(target.ActualWidth / 2, target.ActualHeight / 2));
-        if (!SetCursorPos((int)point.X, (int)point.Y))
-        {
-            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
-        }
-        await target.Dispatcher.InvokeAsync(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
-        var window = Window.GetWindow(target);
-        var hit = window?.InputHitTest(window.PointFromScreen(point)) as FrameworkElement;
+        await MoveAsync(target, point);
+    }
+
+    private static async Task MoveAsync(FrameworkElement target, Point point)
+    {
+        Send(MouseMove(point));
+        await target.Dispatcher.InvokeAsync(Mouse.Synchronize, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         await WaitAsync(() => target.IsMouseOver,
-            $"Cursor did not reach hover target {target.Name}; screen={point}; hit={hit?.GetType().Name}/{hit?.Name}; target size={target.ActualWidth}x{target.ActualHeight}; hitTest={target.IsHitTestVisible}; enabled={target.IsEnabled}.");
+            $"Cursor did not reach {target.Name}; Screen={point}; RelativePosition={Mouse.GetPosition(target)}; Foreground={Window.GetWindow(target)?.IsActive}; MouseOver={Mouse.DirectlyOver}.");
+    }
+
+    private static Input MouseButton(uint flags) => new() { Data = new InputUnion { Mouse = new MouseInput { Flags = flags } } };
+
+    private static Input MouseMove(Point point)
+    {
+        // PointToScreen 与虚拟桌面指标均为物理像素。SendInput 的绝对坐标覆盖 [0, 65535]。
+        var input = MouseButton(0x8000 | 0x4000 | 0x0001);
+        input.Data.Mouse.X = (int)((Math.Floor(point.X) - GetSystemMetrics(76) + 0.5) * 65536 / GetSystemMetrics(78));
+        input.Data.Mouse.Y = (int)((Math.Floor(point.Y) - GetSystemMetrics(77) + 0.5) * 65536 / GetSystemMetrics(79));
+        return input;
     }
 
     internal static async Task WheelAsync(FrameworkElement target, int delta)
@@ -126,9 +124,11 @@ internal static class WpfInput
 
     internal static void Text(string text)
     {
+        InputMethod.Current.ImeState = InputMethodState.Off;
         foreach (char character in text)
         {
             Send(Keyboard(0, character, 4), Keyboard(0, character, 6));
+            Application.Current.Dispatcher.Invoke(static () => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
     }
 
@@ -157,9 +157,8 @@ internal static class WpfInput
     private struct KeyboardInput { internal ushort Key, Scan; internal uint Flags, Time; internal nuint Extra; }
     [DllImport("user32.dll", SetLastError = true)]
     private static extern uint SendInput(uint count, Input[] inputs, int size);
-    [DllImport("user32.dll", SetLastError = true)]
-    [return: MarshalAs(UnmanagedType.Bool)]
-    private static extern bool SetCursorPos(int x, int y);
+    [DllImport("user32.dll")]
+    private static extern int GetSystemMetrics(int index);
     [DllImport("user32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SetForegroundWindow(nint window);
