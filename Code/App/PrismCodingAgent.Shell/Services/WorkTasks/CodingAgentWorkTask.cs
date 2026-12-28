@@ -176,12 +176,11 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
         return runtime;
     }
 
-    internal async Task<CopilotChatSession?> SubmitAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken,
-        bool allowInterruption = true)
+    internal async Task<CopilotChatSession?> SubmitAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken)
     {
         var runtime = await PrepareChatAsync();
         cancellationToken.ThrowIfCancellationRequested();
-        if ((!allowInterruption && runtime.IsWorking) || !runtime.Controller.CanSend)
+        if (!runtime.Controller.CanSend)
             throw new WorkTaskStateException($"Work task {Id} is busy.");
         // 只有新轮次返回用于生成标题的会话，插话由控制器交给正在运行的执行器。
         var session = runtime.Controller.IsRunActive ? null : runtime.ChatManager.SelectedSession;
@@ -264,9 +263,5 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     /// <inheritdoc />
     public Task SendMessageAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken = default) =>
-        Application.InvokeAsync(async () =>
-        {
-            await SubmitAsync(contents, cancellationToken, allowInterruption: false);
-            return true;
-        }, cancellationToken);
+        Application.InvokeAsync(() => SubmitAsync(contents, cancellationToken), cancellationToken);
 }

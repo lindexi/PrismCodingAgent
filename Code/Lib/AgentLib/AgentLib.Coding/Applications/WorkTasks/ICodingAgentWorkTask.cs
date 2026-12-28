@@ -18,6 +18,6 @@ public interface ICodingAgentWorkTask
     /// <summary>读取指定会话的消息，不切换当前会话。</summary>
     Task<IReadOnlyList<CopilotChatMessage>> GetMessagesAsync(Guid sessionId, CancellationToken cancellationToken = default);
 
-    /// <summary>向空闲任务的当前会话发送消息并等待本轮结束。</summary>
+    /// <summary>向当前会话发送消息。空闲时等待新一轮执行结束，运行中仅等待插话提交。</summary>
     Task SendMessageAsync(IReadOnlyList<AIContent> contents, CancellationToken cancellationToken = default);
 }
