@@ -32,7 +32,9 @@ public sealed class CodingSubAgentOutputTests
         var run = await scenario.StartAsync(agent, childName: "reviewer");
         await run.CompletionTask;
 
-        Assert.AreEqual("[\"reviewer\"]", scenario.ParentResult);
+        using var result = System.Text.Json.JsonDocument.Parse(scenario.ParentResult!);
+        Assert.AreEqual("reviewer", result.RootElement.GetProperty("SessionAgents").EnumerateArray().Single().GetString());
+        Assert.AreEqual(0, result.RootElement.GetProperty("WorkTaskAgents").GetArrayLength());
     }
 
     [TestMethod]
