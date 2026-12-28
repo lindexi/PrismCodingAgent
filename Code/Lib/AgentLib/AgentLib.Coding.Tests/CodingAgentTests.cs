@@ -31,7 +31,7 @@ public sealed class CodingAgentTests
         var run = await agent.RunAsync(context, [new TextContent("test")]);
         Assert.AreEqual("continued", await run.CompletionTask);
 
-        await logger.FlushAsync();
+        await logger.DisposeAsync();
         var file = directory.GetFiles($"*_{session.SessionId:N}.log", SearchOption.AllDirectories).Single();
         var log = await File.ReadAllTextAsync(file.FullName);
         StringAssert.Contains(log, "ToolName=FailTool");

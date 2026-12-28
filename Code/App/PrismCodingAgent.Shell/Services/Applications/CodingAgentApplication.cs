@@ -55,13 +55,13 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
     {
         paths.EnsureDirectories();
         var app = new CodingAgentApplication(paths, dispatcher);
-        var initial = await app.Settings.LoadAsync();
-        if (initial.ModelConfigurationError is { } error)
-            System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
-        app.Settings.ApplyShellSettings(initial.ModelConfiguration ?? new(), initial.ShellSettings);
-        var records = await app._store.LoadAsync();
         try
         {
+            var initial = await app.Settings.LoadAsync();
+            if (initial.ModelConfigurationError is { } error)
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(error);
+            app.Settings.ApplyShellSettings(initial.ModelConfiguration ?? new(), initial.ShellSettings);
+            var records = await app._store.LoadAsync();
             foreach (var info in records.OrderBy(info => info.IsArchived))
             {
                 var task = new CodingAgentWorkTask(app, info);
@@ -73,7 +73,7 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
         }
         catch
         {
-            await app.ReleaseRuntimesAsync();
+            await app.ReleaseResourcesAsync();
             throw;
         }
     }
@@ -214,8 +214,12 @@ internal sealed class CodingAgentApplication : ICodingAgentApplication, IAsyncDi
             ProcessLogger.LogDiagnostic("[CodingAgentApplication][Shutdown]",
                 $"退出时未保存最近会话。FilePath={Paths.WorkTasksFile.FullName}", error);
         }
-        finally { await ReleaseRuntimesAsync(); }
+        finally { await ReleaseResourcesAsync(); }
     }
 
-    private Task ReleaseRuntimesAsync() => Task.WhenAll(WorkTasks.Select(task => task.ReleaseAsync()));
+    private async Task ReleaseResourcesAsync()
+    {
+        try { await Task.WhenAll(WorkTasks.Select(task => task.ReleaseAsync())); }
+        finally { await FileLogger.DisposeAsync(); }
+    }
 }

@@ -521,8 +521,18 @@ public sealed class ChatRoomRole : NotifyBase, IAsyncDisposable
             }
 
             _isDisposed = true;
-            _disposeTask = _executor.DisposeAsync().AsTask();
+            _disposeTask = DisposeCoreAsync();
             return new ValueTask(_disposeTask);
+        }
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        try { await _executor.DisposeAsync().ConfigureAwait(false); }
+        finally
+        {
+            if (_chatManager?.ChatLogger is FileCopilotChatLogger logger)
+                await logger.DisposeAsync().ConfigureAwait(false);
         }
     }
 

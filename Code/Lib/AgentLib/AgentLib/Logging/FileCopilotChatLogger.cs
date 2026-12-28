@@ -6,8 +6,11 @@ using System.Threading.Channels;
 namespace AgentLib.Logging;
 
 /// <summary>按入队顺序将聊天消息和诊断信息写入会话文件。</summary>
-public sealed class FileCopilotChatLogger : ICopilotChatLogger
+public sealed class FileCopilotChatLogger : ICopilotChatLogger, IAsyncDisposable
 {
+    private readonly Channel<LogEntry> _queue = Channel.CreateUnbounded<LogEntry>(new() { SingleReader = true });
+    private readonly Task _writerTask;
+
     /// <summary>
     /// 初始化 <see cref="FileCopilotChatLogger"/> 的新实例。
     /// </summary>
@@ -25,12 +28,12 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
     /// <summary>
     /// 使用指定的日志目录初始化 <see cref="FileCopilotChatLogger"/> 的新实例。
     /// </summary>
-    /// <param name="chatLogFolder">日志根目录。</param>
+    /// <param name="chatLogFolder">日志根目录，日志文件按日期分目录存放。</param>
     public FileCopilotChatLogger(string chatLogFolder)
     {
         ArgumentHelper.ThrowIfNullOrWhiteSpace(chatLogFolder);
         ChatLogFolder = new DirectoryInfo(chatLogFolder);
-        _ = WriteLogsAsync();
+        _writerTask = WriteLogsAsync();
     }
 
     /// <summary>获取聊天日志根目录。</summary>
@@ -42,8 +45,6 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
         ArgumentHelper.ThrowIfNullOrWhiteSpace(logName);
         return new SessionLogger(this, logName);
     }
-
-    private readonly Channel<LogEntry> _queue = Channel.CreateUnbounded<LogEntry>(new() { SingleReader = true });
 
     private sealed class SessionLogger(FileCopilotChatLogger logger, string logName)
         : ISessionCopilotChatLogger, ILogFilePathProvider
@@ -66,24 +67,19 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
         // 消息对象会继续变化，入队前固定本次要记录的内容。
         try
         {
-            var builder = new StringBuilder();
-            builder.Append(message.Author).AppendLine(":");
-            builder.AppendLine(message.FullContent);
-            if (message.TotalUsageDetails is { } usage)
-            {
-                builder.AppendLine("用量:");
-                AppendUsageLine(builder, "总计", usage.TotalTokenCount);
-                AppendUsageLine(builder, "输入", usage.InputTokenCount);
-                AppendUsageLine(builder, "输出", usage.OutputTokenCount);
-                AppendUsageLine(builder, "思考", usage.ReasoningTokenCount);
-                AppendUsageLine(builder, "缓存", usage.CachedInputTokenCount);
-            }
-
-            _queue.Writer.TryWrite(new(logName, message.CreatedTime, builder.ToString()));
+            TokenUsage? usage = message.TotalUsageDetails is { } tokens
+                ? new TokenUsage
+                (
+                    tokens.TotalTokenCount, tokens.InputTokenCount, tokens.OutputTokenCount,
+                    tokens.ReasoningTokenCount, tokens.CachedInputTokenCount
+                )
+                : null;
+            _queue.Writer.TryWrite
+                (new(logName, message.CreatedTime, message.FullContent, Author: message.Author, Usage: usage));
         }
         catch
         {
-            // 忽略
+            // 日志失败不影响聊天。
         }
     }
 
@@ -94,55 +90,83 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
     private void WriteDiagnostic(string logName, string category, string message, Exception? exception)
         => _queue.Writer.TryWrite(new(logName, DateTimeOffset.Now, message, category, exception));
 
-    /// <summary>等待此前提交的日志写入结束。</summary>
+    /// <summary>将此前提交的日志刷新到文件，保持文件打开。</summary>
     public Task FlushAsync() => FlushAsync(string.Empty);
 
     private Task<string?> FlushAsync(string logName)
     {
         // 避免 SetResult 同步执行调用方的后续代码，阻塞日志队列消费。
         var completion = new TaskCompletionSource<string?>(TaskCreationOptions.RunContinuationsAsynchronously);
-        _queue.Writer.TryWrite(new(logName, default, string.Empty, Flush: completion));
-        return completion.Task;
+        return _queue.Writer.TryWrite(new(logName, default, string.Empty, Flush: completion))
+            ? completion.Task
+            : Task.FromResult<string?>(null);
+    }
+
+    /// <summary>写完已提交的日志并关闭所有日志文件。</summary>
+    public ValueTask DisposeAsync()
+    {
+        _queue.Writer.TryComplete();
+        return new ValueTask(_writerTask);
     }
 
     private async Task WriteLogsAsync()
     {
-        var logFilePaths = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        var builder = new StringBuilder();
+        var writers = new Dictionary<string, (string Path, StreamWriter Writer)>(StringComparer.OrdinalIgnoreCase);
         await foreach (var entry in _queue.Reader.ReadAllAsync().ConfigureAwait(false))
         {
             if (entry.Flush is { } completion)
             {
-                completion.SetResult(logFilePaths.GetValueOrDefault(entry.Name));
+                string? path = null;
+                if (entry.Name.Length == 0)
+                {
+                    foreach (var file in writers.Values)
+                    {
+                        await FlushWriterAsync(file.Writer).ConfigureAwait(false);
+                    }
+                }
+                else if (writers.TryGetValue(entry.Name, out var target))
+                {
+                    await FlushWriterAsync(target.Writer).ConfigureAwait(false);
+                    path = target.Path;
+                }
+
+                completion.SetResult(path);
                 continue;
             }
 
             try
             {
-                builder.Clear();
-                builder.Append('[')
-                    .Append(entry.Time.ToString("yyyy-MM-dd HH:mm:ss.fff zzz"))
-                    .AppendLine("]");
-
-                if (entry.Category is not null)
+                if (!writers.TryGetValue(entry.Name, out var file))
                 {
-                    builder.Append("诊断/")
-                        .Append(entry.Category)
-                        .AppendLine(":");
-                    builder.AppendLine(entry.Text);
-                    if (entry.Error is not null)
-                    {
-                        builder.AppendLine("异常:");
-                        builder.AppendLine(entry.Error.ToString());
-                    }
-                }
-                else
-                {
-                    builder.Append(entry.Text);
+                    var directory = ChatLogFolder.CreateSubdirectory(entry.Time.ToString("yyyyMMdd"));
+                    var path = Path.Join(directory.FullName, $"{entry.Time:yyyyMMdd_HHmmss}_{entry.Name}.log");
+                    var writer = new StreamWriter
+                    (
+                        path, Encoding.UTF8, new FileStreamOptions
+                        {
+                            Mode = FileMode.Append,
+                            Access = FileAccess.Write,
+                            Share = FileShare.Read,
+                            Options = FileOptions.Asynchronous,
+                        }
+                    );
+                    file = (path, writer);
+                    writers.Add(entry.Name, file);
                 }
 
-                builder.AppendLine();
-                Append(entry.Name, entry.Time, builder.ToString());
+                WriteEntry(file.Writer, entry);
+            }
+            catch
+            {
+                // 单条日志失败后继续消费队列。
+            }
+        }
+
+        foreach (var file in writers.Values)
+        {
+            try
+            {
+                await file.Writer.DisposeAsync().ConfigureAwait(false);
             }
             catch
             {
@@ -150,31 +174,65 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
             }
         }
 
-        void Append(string logName, DateTimeOffset time, string text)
+        static async Task FlushWriterAsync(StreamWriter writer)
         {
-            if (!logFilePaths.TryGetValue(logName, out var path))
+            try
             {
-                var directory = ChatLogFolder.CreateSubdirectory(time.ToString("yyyyMMdd"));
-                path = Path.Join(directory.FullName, $"{time:yyyyMMdd_HHmmss}_{logName}.log");
-                logFilePaths[logName] = path;
+                await writer.FlushAsync().ConfigureAwait(false);
             }
-
-            File.AppendAllText(path, text, Encoding.UTF8);
+            catch
+            {
+                // 忽略
+            }
         }
     }
 
-    private static void AppendUsageLine(StringBuilder builder, string label, long? value)
+    private static void WriteEntry(StreamWriter writer, LogEntry entry)
+    {
+        writer.Write('[');
+        writer.Write(entry.Time.ToString("yyyy-MM-dd HH:mm:ss.fff zzz"));
+        writer.WriteLine(']');
+        if (entry.Category is not null)
+        {
+            writer.Write("诊断/");
+        }
+
+        writer.Write(entry.Category ?? entry.Author);
+        writer.WriteLine(":");
+        writer.WriteLine(entry.Text);
+        if (entry.Error is not null)
+        {
+            writer.WriteLine("异常:");
+            writer.WriteLine(entry.Error);
+        }
+
+        if (entry.Usage is { } usage)
+        {
+            writer.WriteLine("用量:");
+            WriteUsageLine(writer, "总计", usage.Total);
+            WriteUsageLine(writer, "输入", usage.Input);
+            WriteUsageLine(writer, "输出", usage.Output);
+            WriteUsageLine(writer, "思考", usage.Reasoning);
+            WriteUsageLine(writer, "缓存", usage.Cached);
+        }
+
+        writer.WriteLine();
+    }
+
+    private static void WriteUsageLine(StreamWriter writer, string label, long? value)
     {
         if (value is null)
         {
             return;
         }
 
-        builder.Append("- ")
-            .Append(label)
-            .Append(": ")
-            .AppendLine(value.Value.ToString("N0"));
+        writer.Write("- ");
+        writer.Write(label);
+        writer.Write(": ");
+        writer.WriteLine(value.Value.ToString("N0"));
     }
+
+    private sealed record TokenUsage(long? Total, long? Input, long? Output, long? Reasoning, long? Cached);
 
     private readonly record struct LogEntry
     (
@@ -183,6 +241,8 @@ public sealed class FileCopilotChatLogger : ICopilotChatLogger
         string Text,
         string? Category = null,
         Exception? Error = null,
+        string? Author = null,
+        TokenUsage? Usage = null,
         TaskCompletionSource<string?>? Flush = null
     );
 }

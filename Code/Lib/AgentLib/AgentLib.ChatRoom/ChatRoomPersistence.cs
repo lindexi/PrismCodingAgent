@@ -23,7 +23,7 @@ namespace AgentLib.ChatRoom;
 /// - <c>public_logs/{sessionId}.txt</c>：公开聊天记录（复用 <see cref="FileCopilotChatLogger"/> 的文本日志格式）
 /// - <c>{sessionId}/{RoleId}/agent-session-state.json</c>：每个角色的 AgentSession 状态
 /// </summary>
-public sealed class ChatRoomPersistence
+public sealed class ChatRoomPersistence : IAsyncDisposable
 {
     private static readonly char[] InvalidStorageIdentifierCharacters = ['/', '\\', ':', '*', '?', '"', '<', '>', '|'];
     private readonly string _baseFolder;
@@ -43,6 +43,9 @@ public sealed class ChatRoomPersistence
         // 公开消息的日志记录器
         _publicLogger = new FileCopilotChatLogger(Path.Join(_baseFolder, "public_logs"));
     }
+
+    /// <inheritdoc />
+    public ValueTask DisposeAsync() => _publicLogger.DisposeAsync();
 
     /// <summary>
     /// 获取指定会话的存储文件夹路径。

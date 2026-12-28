@@ -151,7 +151,8 @@ public sealed class ChatRoomService : IAsyncDisposable
         catch
         {
             DetachEvents(manager);
-            await manager.CloseAsync().ConfigureAwait(false);
+            try { await manager.CloseAsync().ConfigureAwait(false); }
+            finally { await _persistence.DisposeAsync().ConfigureAwait(false); }
             throw;
         }
 
@@ -434,6 +435,7 @@ public sealed class ChatRoomService : IAsyncDisposable
         await manager.CloseAsync(cancellationToken).ConfigureAwait(true);
         DetachEvents(manager);
         _currentManager = null;
+        if (_persistence is not null) await _persistence.DisposeAsync().ConfigureAwait(true);
         _persistence = null;
         SessionChanged?.Invoke(this, null);
     }

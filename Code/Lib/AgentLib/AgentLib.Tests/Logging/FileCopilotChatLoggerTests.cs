@@ -36,7 +36,7 @@ public class FileCopilotChatLoggerTests
         });
 
         logger.LogMessage(sessionId, message);
-        await logger.FlushAsync();
+        await logger.DisposeAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);
@@ -61,7 +61,7 @@ public class FileCopilotChatLoggerTests
 
         logger.LogMessage(sessionId, firstMessage);
         logger.LogMessage(sessionId, secondMessage);
-        await logger.FlushAsync();
+        await logger.DisposeAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);
@@ -85,7 +85,7 @@ public class FileCopilotChatLoggerTests
 
         logger.LogMessage(sessionId, message);
         logger.LogDiagnostic(sessionId, "运行", "运行异常结束。", exception);
-        await logger.FlushAsync();
+        await logger.DisposeAsync();
 
         string logFile = GetSingleFile(logPath, "*.log");
         string logContent = await File.ReadAllTextAsync(logFile);

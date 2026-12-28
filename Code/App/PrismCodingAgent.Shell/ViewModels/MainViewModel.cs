@@ -104,7 +104,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
             OrganizeHistoryAsync, () => ActiveWorkTask.Runtime is not null,
             exceptionHandler: HandleCommandException
         );
-        OpenLogDirectoryCommand = new SimpleCommand(OpenLogDirectory, () => ActiveWorkTask.Runtime is not null);
+        OpenLogDirectoryCommand = new SimpleAsyncCommand(OpenLogDirectoryAsync, () => ActiveWorkTask.Runtime is not null);
         OpenArchiveCommand = new SimpleCommand(OpenArchive);
         CloseHistoryCommand = new SimpleCommand(CloseNavigationPages);
         OpenSessionCommand = new SimpleAsyncCommand<SessionItemViewModel>
@@ -426,7 +426,7 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         OnPropertyChanged(nameof(ChatViewModel));
         OnPropertyChanged(nameof(SessionListViewModel));
         (OpenSessionCommand as SimpleAsyncCommand<SessionItemViewModel>)?.RaiseCanExecuteChanged();
-        (OpenLogDirectoryCommand as SimpleCommand)?.RaiseCanExecuteChanged();
+        (OpenLogDirectoryCommand as SimpleAsyncCommand)?.RaiseCanExecuteChanged();
     }
 
     private async Task OpenSessionAsync(SessionItemViewModel? item)
@@ -670,21 +670,17 @@ public sealed class MainViewModel : ViewModelBase, IAsyncDisposable
         }
     }
 
-    private void OpenLogDirectory()
+    private async Task OpenLogDirectoryAsync()
     {
-        string? logDirectory = ActiveWorkTask.Runtime?.Paths.LogDirectory;
-        if (string.IsNullOrWhiteSpace(logDirectory)) return;
-
+        if (ActiveWorkTask.Runtime is not { } runtime) return;
+        var session = runtime.ChatManager.SelectedSession;
         try
         {
+            var logDirectory = runtime.Paths.LogDirectory;
             Directory.CreateDirectory(logDirectory);
-            Guid sessionId = ChatViewModel.CurrentSessionId;
-            string? sessionLogFile = sessionId == Guid.Empty
-                ? null
-                : Directory.EnumerateFiles
-                        (logDirectory, $"*{sessionId:N}*.log", SearchOption.AllDirectories)
-                    .OrderByDescending(File.GetLastWriteTimeUtc)
-                    .FirstOrDefault();
+            var sessionLogFile = session.Logger is ILogFilePathProvider provider
+                ? await provider.GetLogFilePathAsync() : null;
+            sessionLogFile ??= runtime.Paths.FindSessionLogFile(session.SessionId);
             using Process? process = Process.Start
             (
                 new ProcessStartInfo

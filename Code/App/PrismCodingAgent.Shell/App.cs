@@ -36,11 +36,10 @@ public partial class App
     private async Task ReportStartupFailureAsync(CodingChatRoomPaths? paths, Exception error)
     {
         if (paths is null) return;
-        var logger = _application?.Paths == paths ? _application.FileLogger : new FileCopilotChatLogger(paths.LogDirectory);
+        await using var logger = new FileCopilotChatLogger(paths.LogDirectory);
         ProcessLogger = logger.CreateSessionLogger($"Main_{Environment.ProcessId}");
         ProcessLogger.LogDiagnostic("[App][Startup]",
             $"Main ProcessId={Environment.ProcessId}；应用初始化失败。RootDirectory={paths.RootDirectory}", error);
-        await logger.FlushAsync();
     }
 
     internal async Task PrepareExitAsync()
@@ -71,6 +70,5 @@ public partial class App
         {
             ProcessLogger.LogDiagnostic("[App][Shutdown]", "释放工作项失败，继续退出。", error);
         }
-        if (_application is not null) await _application.FileLogger.FlushAsync();
     }
 }

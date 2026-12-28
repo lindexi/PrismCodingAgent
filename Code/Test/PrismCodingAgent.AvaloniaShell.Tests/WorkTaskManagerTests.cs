@@ -206,6 +206,7 @@ public sealed class CodingAgentApplicationTests
         await File.WriteAllTextAsync(_paths.RootDirectory, "Not a directory");
         await Assert.ThrowsAsync<IOException>(() => task.RenameAsync("Renamed"));
         Assert.AreEqual("Renamed", task.Info.DisplayName);
+        await app.FileLogger.FlushAsync();
         File.Delete(_paths.RootDirectory);
         Directory.Move(_paths.RootDirectory + "-saved", _paths.RootDirectory);
         await task.SetReasoningEffortAsync(ReasoningEffort.High);

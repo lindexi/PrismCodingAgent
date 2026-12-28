@@ -1,5 +1,6 @@
 using AgentLib.ChatRoom.Model;
 using AgentLib.Coding;
+using AgentLib.Coding.Tools;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
 

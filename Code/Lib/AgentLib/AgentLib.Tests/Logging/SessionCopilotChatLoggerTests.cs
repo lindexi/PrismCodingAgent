@@ -13,7 +13,7 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task LogMessage_WhenBoundToSession_WritesToThatSession()
     {
         string path = CreateLogPath();
-        var logger = new FileCopilotChatLogger(path);
+        await using var logger = new FileCopilotChatLogger(path);
         Guid sessionId = Guid.NewGuid();
         ISessionCopilotChatLogger sessionLogger = logger.CreateSessionLogger(sessionId.ToString("N"));
 
@@ -30,10 +30,9 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task NamedLogger_WritesToFileWithThatName(string logName)
     {
         string path = CreateLogPath();
-        var logger = new FileCopilotChatLogger(path).CreateSessionLogger(logName);
-
-        logger.LogDiagnostic("Startup", "Application starting");
-        await ((ILogFilePathProvider)logger).GetLogFilePathAsync();
+        var logger = new FileCopilotChatLogger(path);
+        logger.CreateSessionLogger(logName).LogDiagnostic("Startup", "Application starting");
+        await logger.DisposeAsync();
 
         string file = Directory.EnumerateFiles(path, "*.log", SearchOption.AllDirectories).Single();
         StringAssert.EndsWith(Path.GetFileName(file), $"_{logName}.log");
@@ -43,7 +42,8 @@ public sealed class SessionCopilotChatLoggerTests
     [TestMethod]
     public async Task NamedLogger_WhenNoPathHasBeenSelected_ReturnsNullAsync()
     {
-        var logger = new FileCopilotChatLogger(CreateLogPath()).CreateSessionLogger("Main_12345");
+        await using var files = new FileCopilotChatLogger(CreateLogPath());
+        var logger = files.CreateSessionLogger("Main_12345");
 
         Assert.IsNull(await ((ILogFilePathProvider)logger).GetLogFilePathAsync());
     }
@@ -52,7 +52,7 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task NamedLogger_WhenAnotherLoggerWithSameNameWrites_ExposesTheSameFileAsync()
     {
         string path = CreateLogPath();
-        var logger = new FileCopilotChatLogger(path);
+        await using var logger = new FileCopilotChatLogger(path);
         var reader = (ILogFilePathProvider)logger.CreateSessionLogger("Main_12345");
 
         logger.CreateSessionLogger("main_12345").LogDiagnostic("Startup", "Application starting");
@@ -67,7 +67,8 @@ public sealed class SessionCopilotChatLoggerTests
     {
         string path = CreateLogPath();
         Guid sessionId = Guid.NewGuid();
-        ISessionCopilotChatLogger logger = new FileCopilotChatLogger(path).CreateSessionLogger(sessionId.ToString("N"));
+        await using var files = new FileCopilotChatLogger(path);
+        ISessionCopilotChatLogger logger = files.CreateSessionLogger(sessionId.ToString("N"));
         var exception = new InvalidOperationException("Operation failed", new IOException("Read failed"));
 
         logger.LogDiagnostic("Streaming", "[Streaming][MoveNext] Failed.", exception);
@@ -82,7 +83,7 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task SessionAndDirectLogging_WhenUsedConcurrently_AppendToSameFile()
     {
         string path = CreateLogPath();
-        var logger = new FileCopilotChatLogger(path);
+        await using var logger = new FileCopilotChatLogger(path);
         Guid sessionId = Guid.NewGuid();
         ISessionCopilotChatLogger sessionLogger = logger.CreateSessionLogger(sessionId.ToString("N"));
 
@@ -100,7 +101,7 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task SessionLoggers_WhenBoundToDifferentSessions_KeepMessagesSeparate()
     {
         string path = CreateLogPath();
-        var logger = new FileCopilotChatLogger(path);
+        await using var logger = new FileCopilotChatLogger(path);
         Guid firstId = Guid.NewGuid();
         Guid secondId = Guid.NewGuid();
         ISessionCopilotChatLogger first = logger.CreateSessionLogger(firstId.ToString("N"));
@@ -120,7 +121,8 @@ public sealed class SessionCopilotChatLoggerTests
     {
         string path = CreateLogPath();
         Guid sessionId = Guid.NewGuid();
-        var session = new CopilotChatSession(new AgentLib.Logging.Sessions.FileSessionStorage(path), sessionId, DateTimeOffset.Now, new FileCopilotChatLogger(path));
+        await using var logger = new FileCopilotChatLogger(path);
+        var session = new CopilotChatSession(new AgentLib.Logging.Sessions.FileSessionStorage(path), sessionId, DateTimeOffset.Now, logger);
 
         session.Logger.LogDiagnostic("Run", "Root diagnostic");
         await ((ILogFilePathProvider)session.Logger).GetLogFilePathAsync();
@@ -133,7 +135,8 @@ public sealed class SessionCopilotChatLoggerTests
     public async Task ChildSessionLogger_WhenUsed_WritesToParentLog()
     {
         string path = CreateLogPath();
-        var parent = new CopilotChatSession(new AgentLib.Logging.Sessions.FileSessionStorage(path), Guid.NewGuid(), DateTimeOffset.Now, new FileCopilotChatLogger(path));
+        await using var logger = new FileCopilotChatLogger(path);
+        var parent = new CopilotChatSession(new AgentLib.Logging.Sessions.FileSessionStorage(path), Guid.NewGuid(), DateTimeOffset.Now, logger);
         CopilotChatSession child = parent.CreateSubSession();
 
         child.Logger.LogDiagnostic("Run", "Child diagnostic");
@@ -148,7 +151,8 @@ public sealed class SessionCopilotChatLoggerTests
     {
         string path = CreateLogPath();
         var store = new AgentLib.Logging.Sessions.FileCopilotChatSessionStore(path);
-        var manager = new CopilotChatManager(new FileCopilotChatLogger(path), store);
+        await using var logger = new FileCopilotChatLogger(path);
+        var manager = new CopilotChatManager(logger, store);
 
         manager.SelectedSession.Logger.LogDiagnostic("Run", "Manager diagnostic");
         await ((ILogFilePathProvider)manager.SelectedSession.Logger).GetLogFilePathAsync();
@@ -162,7 +166,8 @@ public sealed class SessionCopilotChatLoggerTests
     {
         string path = CreateLogPath();
         var store = new AgentLib.Logging.Sessions.FileCopilotChatSessionStore(path);
-        var manager = new CopilotChatManager(new FileCopilotChatLogger(path), store);
+        await using var logger = new FileCopilotChatLogger(path);
+        var manager = new CopilotChatManager(logger, store);
         var message = new CopilotChatMessage(ChatRole.User, "Branch point");
         await manager.SelectedSession.AddMessageAsync(message);
         manager.CreateSessionFromMessage(message);
@@ -181,6 +186,11 @@ public sealed class SessionCopilotChatLoggerTests
         return path;
     }
 
-    private static Task<string> ReadSessionLogAsync(string path, Guid sessionId) =>
-        File.ReadAllTextAsync(Directory.GetFiles(path, $"*_{sessionId:N}.log", SearchOption.AllDirectories).Single());
+    private static async Task<string> ReadSessionLogAsync(string path, Guid sessionId)
+    {
+        var file = Directory.GetFiles(path, $"*_{sessionId:N}.log", SearchOption.AllDirectories).Single();
+        using var stream = File.Open(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        using var reader = new StreamReader(stream);
+        return await reader.ReadToEndAsync();
+    }
 }

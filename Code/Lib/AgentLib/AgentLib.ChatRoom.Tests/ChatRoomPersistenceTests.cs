@@ -1,4 +1,4 @@
-﻿using AgentLib.ChatRoom.Model;
+using AgentLib.ChatRoom.Model;
 using AgentLib.Model;
 
 using Microsoft.Extensions.AI;
@@ -320,7 +320,7 @@ public sealed class ChatRoomPersistenceTests
     public async Task SavePublicMessageAsync_SystemMessage_CreatesLogFile()
     {
         // Arrange
-        var persistence = new ChatRoomPersistence(_tempBaseFolder);
+        await using var persistence = new ChatRoomPersistence(_tempBaseFolder);
         var sessionId = Guid.NewGuid();
         var message = ChatRoomMessage.CreateSystem("系统消息内容");
 
@@ -340,7 +340,7 @@ public sealed class ChatRoomPersistenceTests
     public async Task SavePublicMessageAsync_HumanMessage_CreatesLogFile()
     {
         // Arrange
-        var persistence = new ChatRoomPersistence(_tempBaseFolder);
+        await using var persistence = new ChatRoomPersistence(_tempBaseFolder);
         var sessionId = Guid.NewGuid();
         var message = ChatRoomMessage.CreateHuman("人类消息", "human1", "用户");
 
@@ -357,7 +357,7 @@ public sealed class ChatRoomPersistenceTests
     public async Task SavePublicMessageAsync_AssistantMessage_CreatesLogFile()
     {
         // Arrange
-        var persistence = new ChatRoomPersistence(_tempBaseFolder);
+        await using var persistence = new ChatRoomPersistence(_tempBaseFolder);
         var sessionId = Guid.NewGuid();
         var message = ChatRoomMessage.CreateAssistant("助手消息", "assistant1", "助手");
 
