@@ -20,7 +20,7 @@ public sealed class TotalUsageSummaryConverter : IMultiValueConverter
 #else
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
 #endif
-        => MessageItemViewModel.FormatTotalUsage(values[0] as UsageDetails);
+        => MessageItemViewModel.FormatTotalUsage(values[0] as UsageDetails, compact: parameter is not "Exact");
 
 #if USE_WPF
     /// <inheritdoc />

@@ -233,6 +233,20 @@ public sealed class ChatViewModelTests
         StringAssert.StartsWith(viewModel.UsageSummaryText, $"{Lang.Format(Lang.Current.Chat.Usage.Current, 40)} {Lang.Format(Lang.Current.Chat.Usage.Total, 140)}");
     }
 
+    [TestMethod(DisplayName = "消息摘要应缩写千和百万用量并在提示中保留精确值")]
+    [Timeout(5000)]
+    public void UsageSummaryShouldCompactCountsAndKeepExactToolTip()
+    {
+        var message = new CopilotChatMessage(ChatRole.Assistant, "回复");
+        using var viewModel = new MessageItemViewModel(message);
+        message.AppendUsageDetails(new UsageDetails { TotalTokenCount = 998_999 });
+        message.AppendUsageDetails(new UsageDetails { TotalTokenCount = 1_001 });
+
+        var labels = Lang.Current.Chat.Usage;
+        Assert.AreEqual($"{Lang.Format(labels.Current, "1K")} {Lang.Format(labels.Total, "1M")}", viewModel.UsageSummaryText);
+        Assert.AreEqual($"{Lang.Format(labels.Current, 1001)} {Lang.Format(labels.Total, 1000000)}", viewModel.UsageToolTip);
+    }
+
     [TestMethod(DisplayName = "复制正文和整条消息应使用不同内容")]
     [Timeout(5000)]
     public void CopyContentAndFullMessageShouldUseExpectedText()

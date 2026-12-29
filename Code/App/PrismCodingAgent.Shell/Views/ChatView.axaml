@@ -291,6 +291,12 @@
                                         <Border Classes="UsageSummaryBorder" HorizontalAlignment="Right"
                                                 IsVisible="{Binding #ToolUsageSummary.Text, Converter={x:Static avaloniaConverters:StringConverters.IsNotNullOrEmpty}}">
                                             <TextBlock x:Name="ToolUsageSummary" Classes="UsageSummaryText" TextWrapping="Wrap">
+                                                <ToolTip.Tip>
+                                                    <MultiBinding Converter="{StaticResource TotalUsageSummary}" ConverterParameter="Exact">
+                                                        <Binding Path="Details.TotalUsageDetails" />
+                                                        <Binding Path="IetfLanguageTag" Source="{x:Static localizations:Lang.Current}" />
+                                                    </MultiBinding>
+                                                </ToolTip.Tip>
                                                 <TextBlock.Text>
                                                     <MultiBinding Converter="{StaticResource TotalUsageSummary}">
                                                         <Binding Path="Details.TotalUsageDetails" />
@@ -498,6 +504,7 @@
                                             IsVisible="{Binding HasUsageDetails}">
                                         <TextBlock Classes="UsageSummaryText"
                                                    Text="{Binding UsageSummaryText}"
+                                                   ToolTip.Tip="{Binding UsageToolTip}"
                                                    TextAlignment="Right"
                                                    TextWrapping="Wrap" />
                                     </Border>

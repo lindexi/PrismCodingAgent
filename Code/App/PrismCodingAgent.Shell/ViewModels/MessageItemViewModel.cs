@@ -2,8 +2,10 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using AgentLib.Model;
+using DotNetCampus.Localizations;
 using Microsoft.Extensions.AI;
 using PrismCodingAgent.CodingShell.Localizations;
+using PrismCodingAgent.CodingShell.Services.Usage;
 
 namespace PrismCodingAgent.CodingShell.ViewModels;
 
@@ -98,24 +100,27 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
     /// <summary>
     /// 获取 Token 用量摘要。
     /// </summary>
-    public string UsageSummaryText
-    {
-        get
-        {
-            string totalUsageSummaryText = FormatTotalUsage(_message.TotalUsageDetails);
-            if (_message.CurrentUsageDetails?.TotalTokenCount is not { } currentTotalTokenCount)
-            {
-                return totalUsageSummaryText;
-            }
+    public string UsageSummaryText => FormatUsageSummary(compact: true);
 
-            string currentUsageSummaryText = Localizations.Lang.Format(Lang.Current.Chat.Usage.Current, currentTotalTokenCount);
-            return string.IsNullOrWhiteSpace(totalUsageSummaryText)
-                ? currentUsageSummaryText
-                : $"{currentUsageSummaryText} {totalUsageSummaryText}";
+    /// <summary>获取精确的 Token 用量。</summary>
+    public string UsageToolTip => FormatUsageSummary(compact: false);
+
+    private string FormatUsageSummary(bool compact)
+    {
+        string total = FormatTotalUsage(_message.TotalUsageDetails, compact);
+        if (_message.CurrentUsageDetails?.TotalTokenCount is not { } count)
+        {
+            return total;
         }
+
+        string current = Lang.Format(Lang.Current.Chat.Usage.Current, FormatCount(count, compact));
+        return string.IsNullOrWhiteSpace(total) ? current : $"{current} {total}";
     }
 
-    internal static string FormatTotalUsage(UsageDetails? usage)
+    private static string FormatCount(long count, bool compact) =>
+        compact ? TokenAmounts.Compact(count) : count.ToString();
+
+    internal static string FormatTotalUsage(UsageDetails? usage, bool compact)
     {
         if (usage is null)
         {
@@ -123,12 +128,21 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
         }
 
         var parts = new System.Collections.Generic.List<string>();
-        if (usage.TotalTokenCount is { } total) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Total, total));
-        if (usage.InputTokenCount is { } input) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Input, input));
-        if (usage.OutputTokenCount is { } output) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Output, output));
-        if (usage.ReasoningTokenCount is { } reasoning) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Reasoning, reasoning));
-        if (usage.CachedInputTokenCount is { } cached) parts.Add(Lang.Format(Lang.Current.Chat.Usage.Cached, cached));
+        var labels = Lang.Current.Chat.Usage;
+        Add(labels.Total, usage.TotalTokenCount);
+        Add(labels.Input, usage.InputTokenCount);
+        Add(labels.Output, usage.OutputTokenCount);
+        Add(labels.Reasoning, usage.ReasoningTokenCount);
+        Add(labels.Cached, usage.CachedInputTokenCount);
         return string.Join(" | ", parts);
+
+        void Add(LocalizedString<object> label, long? count)
+        {
+            if (count is { } value)
+            {
+                parts.Add(Lang.Format(label, FormatCount(value, compact)));
+            }
+        }
     }
 
     /// <inheritdoc />
@@ -148,7 +162,13 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
         ((SimpleCommand)SpeakPlainlyCommand).RaiseCanExecuteChanged();
     }
 
-    private void OnLanguageChanged() => OnPropertyChanged(nameof(UsageSummaryText));
+    private void OnLanguageChanged() => NotifyUsageChanged();
+
+    private void NotifyUsageChanged()
+    {
+        OnPropertyChanged(nameof(UsageSummaryText));
+        OnPropertyChanged(nameof(UsageToolTip));
+    }
 
     private void OnMessagePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
@@ -164,10 +184,8 @@ public sealed class MessageItemViewModel : ChatEntryViewModel
                 OnPropertyChanged(nameof(HasUsageDetails));
                 break;
             case nameof(CopilotChatMessage.CurrentUsageDetails):
-                OnPropertyChanged(nameof(UsageSummaryText));
-                break;
             case nameof(CopilotChatMessage.UsageSummaryText):
-                OnPropertyChanged(nameof(UsageSummaryText));
+                NotifyUsageChanged();
                 break;
         }
     }

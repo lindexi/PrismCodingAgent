@@ -205,6 +205,12 @@
                                         </Style.Triggers>
                                     </Style>
                                 </TextBlock.Style>
+                                <TextBlock.ToolTip>
+                                    <MultiBinding Converter="{StaticResource TotalUsageSummary}" ConverterParameter="Exact">
+                                        <Binding Path="Details.TotalUsageDetails" />
+                                        <Binding Path="IetfLanguageTag" Source="{x:Static l:Lang.Current}" />
+                                    </MultiBinding>
+                                </TextBlock.ToolTip>
                                 <TextBlock.Text>
                                     <MultiBinding Converter="{StaticResource TotalUsageSummary}">
                                         <Binding Path="Details.TotalUsageDetails" />
@@ -424,6 +430,7 @@
                     Background="{StaticResource SurfaceVariantBrush}" CornerRadius="6"
                     Visibility="{Binding HasUsageDetails, Converter={StaticResource BooleanVisibility}}">
                 <TextBlock FontFamily="Microsoft YaHei UI" FontSize="11" Text="{Binding UsageSummaryText}"
+                           ToolTip="{Binding UsageToolTip}"
                            TextAlignment="Right" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
             </Border>
         </StackPanel>
