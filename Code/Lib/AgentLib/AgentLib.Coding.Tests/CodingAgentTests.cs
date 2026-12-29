@@ -116,6 +116,51 @@ public sealed class CodingAgentTests
         Assert.AreEqual("image/png", image.MediaType);
     }
 
+    [TestMethod]
+    [Timeout(10000)]
+    public async Task WhenImageToolReturnsThenUserImageFollowsTextToolResult()
+    {
+        string workspace = CreateTestDirectory();
+        string path = Path.Join(workspace, "sample.png");
+        byte[] bytes = [1, 2, 3];
+        await File.WriteAllBytesAsync(path, bytes);
+        ChatMessage[] nextRequest = [];
+        var client = new FakeChatClient { OnGetStreamingResponseAsync = (messages, _, _) => ReplyAsync(messages) };
+        await using var agent = new CodingAgent();
+        var context = new CodingRunContext(new CodingToolContext
+        {
+            Session = new CopilotChatSession(CreateStorage()), WorkspacePath = workspace,
+        }, client, CopilotChatMessage.CreateAssistant(string.Empty, false));
+
+        var run = await agent.RunAsync(context, [new TextContent("test")]);
+        await run.CompletionTask;
+
+        Assert.AreEqual(ChatRole.Tool, nextRequest[^2].Role);
+        var result = nextRequest[^2].Contents.OfType<FunctionResultContent>().Single();
+        Assert.AreEqual("image-call", result.CallId);
+        Assert.AreEqual("图片已加载，将通过后续用户消息提供。", result.Result);
+        Assert.AreEqual(ChatRole.User, nextRequest[^1].Role);
+        Assert.AreEqual($"附图为 {path}", nextRequest[^1].Text);
+        var image = nextRequest[^1].Contents.OfType<DataContent>().Single();
+        Assert.AreEqual("image/png", image.MediaType);
+        CollectionAssert.AreEqual(bytes, image.Data.ToArray());
+
+        async IAsyncEnumerable<ChatResponseUpdate> ReplyAsync(IEnumerable<ChatMessage> messages)
+        {
+            await Task.Yield();
+            if (messages.Any(message => message.Role == ChatRole.Tool))
+            {
+                nextRequest = messages.ToArray();
+                yield return new ChatResponseUpdate(ChatRole.Assistant, "done");
+                yield break;
+            }
+
+            var call = new FunctionCallContent("image-call", "load_image",
+                new Dictionary<string, object?> { ["filePath"] = "sample.png" });
+            yield return new ChatResponseUpdate(ChatRole.Assistant, [call]) { FinishReason = ChatFinishReason.ToolCalls };
+        }
+    }
+
     [TestMethod(DisplayName = "运行期间注入消息应由实际运行的 Agent 继续处理")]
     [Timeout(10000)]
     public async Task InjectMessageAsyncShouldContinueTheActiveAgentRun()

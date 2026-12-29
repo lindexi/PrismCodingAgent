@@ -146,15 +146,38 @@ public sealed class CodingAgent : IAsyncDisposable
             ChatClientAgent chatClientAgent = context.ChatClient.AsAIAgent(options);
             var functionInvoker = chatClientAgent.GetService<FunctionInvokingChatClient>()
                                   ?? throw new InvalidOperationException("编程代理未启用工具调用。");
+            MessageInjectingChatClient messageInjector = chatClientAgent.GetService<MessageInjectingChatClient>()
+                                                         ?? throw new InvalidOperationException("编程代理未启用消息注入。");
+            AgentSession agentSession = context.Session.AgentSession
+                                        ?? await chatClientAgent.CreateSessionAsync(runCancellationToken).ConfigureAwait(false);
             functionInvoker.AllowConcurrentInvocation = true;
             var invoke = functionInvoker.FunctionInvoker;
             functionInvoker.FunctionInvoker = async (invocation, token) =>
             {
                 try
                 {
-                    return await (invoke is null
+                    var result = await (invoke is null
                         ? invocation.Function.InvokeAsync(invocation.Arguments, token)
                         : invoke(invocation, token)).ConfigureAwait(false);
+                    if (result is not DataContent image || !image.MediaType.StartsWith("image/", StringComparison.OrdinalIgnoreCase))
+                    {
+                        return result;
+                    }
+
+                    // Chat 的工具结果只支持文本，图片随本批工具结果之后的用户消息发送。
+                    string caption = $"附图为工具 {invocation.CallContent.Name} 返回的图片";
+                    if (invocation.Arguments.TryGetValue("filePath", out var value) && value?.ToString() is { Length: > 0 } path)
+                    {
+                        if (invocation.CallContent.Name == "load_image" && !Path.IsPathRooted(path) && context.WorkspacePath is { } workspace)
+                        {
+                            path = Path.GetFullPath(Path.Join(workspace, path));
+                        }
+                        caption = $"附图为 {path}";
+                    }
+
+                    await messageInjector.EnqueueMessagesAsync(agentSession,
+                        [new ChatMessage(ChatRole.User, [new TextContent(caption), image])], token).ConfigureAwait(false);
+                    return "图片已加载，将通过后续用户消息提供。";
                 }
                 catch (Exception error) when (error is not OperationCanceledException)
                 {
@@ -164,11 +187,6 @@ public sealed class CodingAgent : IAsyncDisposable
                     throw;
                 }
             };
-            MessageInjectingChatClient messageInjector = chatClientAgent.GetService<MessageInjectingChatClient>()
-                                                         ?? throw new InvalidOperationException("编程代理未启用消息注入。");
-            AgentSession agentSession = context.Session.AgentSession
-                                        ?? await chatClientAgent.CreateSessionAsync(runCancellationToken).ConfigureAwait
-                                            (false);
             context.Session.SetAgentSession(agentSession);
             Task<string?> completionTask = RunCoreAsync
             (
