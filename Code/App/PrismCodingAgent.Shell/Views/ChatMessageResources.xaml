@@ -304,12 +304,15 @@
                         <DataTemplate>
                             <StackPanel Margin="8,6">
                                 <StackPanel DataContext="{Binding InputText, Converter={StaticResource WriteFilePreview}}">
-                                    <TextBlock Text="{Binding FilePath}" TextWrapping="Wrap" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Text="{Binding Text}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding FilePath, Mode=OneWay}" Foreground="{StaticResource TextSecondaryBrush}" IsReadOnly="True"
+                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding Text, Mode=OneWay}" IsReadOnly="True"
+                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                 </StackPanel>
                                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
                                     <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding OutputText, Mode=OneWay}" IsReadOnly="True"
+                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>
                         </DataTemplate>
@@ -324,7 +327,8 @@
                         <DataTemplate>
                             <StackPanel Margin="8,6">
                                 <StackPanel DataContext="{Binding InputText, Converter={StaticResource ReplaceFilePreview}}">
-                                    <TextBlock Text="{Binding RawText}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding RawText, Mode=OneWay}" IsReadOnly="True"
+                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                     <ContentControl Content="{Binding Diff}" ContentTemplate="{StaticResource ReplacementDiff}">
                                         <ContentControl.Style>
                                             <Style TargetType="ContentControl">
@@ -337,7 +341,8 @@
                                 </StackPanel>
                                 <StackPanel Margin="0,6,0,0" Visibility="{Binding HasOutputText, Converter={StaticResource BooleanVisibility}}">
                                     <TextBlock Text="{Binding Chat.Tool.Output, Source={x:Static l:Lang.Current}}" Foreground="{StaticResource TextSecondaryBrush}" />
-                                    <TextBlock Text="{Binding OutputText}" TextWrapping="Wrap" />
+                                    <TextBox Text="{Binding OutputText, Mode=OneWay}" IsReadOnly="True"
+                                             Background="Transparent" BorderThickness="0" Padding="0" MinHeight="0" TextWrapping="Wrap" />
                                 </StackPanel>
                             </StackPanel>
                         </DataTemplate>
