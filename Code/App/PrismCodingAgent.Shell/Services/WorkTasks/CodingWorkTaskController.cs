@@ -616,6 +616,17 @@ internal sealed class CodingWorkTaskController
             return;
         }
 
+        if (WorkTask is { } task)
+        {
+            task.RememberLastSession();
+            try { await task.Application.SaveWorkTasksAsync(task.Id); }
+            catch (Exception error)
+            {
+                session.Logger.LogDiagnostic("[CodingWorkTaskController][SaveWorkTasks]",
+                    $"WorkTaskId={task.Id}; SessionId={session.SessionId}", error);
+            }
+        }
+
         try { AddOrUpdateSummary(session, insertAtTop: true); }
         catch (Exception error)
         {
