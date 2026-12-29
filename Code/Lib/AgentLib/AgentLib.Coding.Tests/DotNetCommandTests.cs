@@ -11,6 +11,10 @@ public sealed class DotNetCommandTests
         new[] { "package", "search", "Example", "--prerelease", "--take", "1" })]
     [DataRow(new[] { "package", "versions", "Example.Package" }, new[] { "package", "search", "Example.Package", "--exact-match" })]
     [DataRow(new[] { "dotnet", "sdk", "list" }, new[] { "--list-sdks" })]
+    [DataRow(new[] { "dotnet", "new" }, new[] { "new" })]
+    [DataRow(new[] { "dotnet", "new", "custom", "-o", "My App", "--option=value" },
+        new[] { "new", "custom", "-o", "My App", "--option=value" })]
+    [DataRow(new[] { "dotnet", "new", "install", "Example.Templates" }, new[] { "new", "install", "Example.Templates" })]
     public void CommandMapsToIndividualCliArguments(string[] argv, string[] expected)
     {
         Assert.IsTrue(DotNetCommand.TryCreateStartInfo(argv, Path.GetTempPath(), out var startInfo, out _, out _));
@@ -22,6 +26,7 @@ public sealed class DotNetCommandTests
     [DataRow(new[] { "dotnet", "package", "search", "Example" })]
     [DataRow(new[] { "package", "versions", "Example" })]
     [DataRow(new[] { "dotnet", "sdk", "list" })]
+    [DataRow(new[] { "dotnet", "new", "console" })]
     public void CommandUsesWorkspaceDirectoryWhenPresent(string[] argv)
     {
         string workspace = Path.Combine(Path.GetTempPath(), "workspace with spaces");

@@ -104,6 +104,7 @@ public sealed class ExecuteCommandToolTests
     [DataRow(new[] { "dotnet", "package", "search" }, "请提供一个有效查询词")]
     [DataRow(new[] { "package", "versions" }, "只接受一个有效的包 ID")]
     [DataRow(new[] { "dotnet", "sdk", "list", "--help" }, "不接受额外参数")]
+    [DataRow(new[] { "dotnet", "new", "console" }, "请先选择工作区")]
     public async Task DotNetCommandRoutesToItsValidator(string[] argv, string expected)
     {
         var result = await InvokeAsync(CreateTool(), argv);
@@ -118,6 +119,7 @@ public sealed class ExecuteCommandToolTests
     [DataRow(new[] { "dotnet", "package", "versions", "Example" })]
     [DataRow(new[] { "package", "versions-more", "Example" })]
     [DataRow(new[] { "dotnet", "sdk", "listing" })]
+    [DataRow(new[] { "dotnet", "newer" })]
     [DataRow(new[] { "DOTNET", "sdk", "list" })]
     [DataRow(new[] { "dotnet", "build" })]
     public async Task DotNetCommandDoesNotMatchPartialOrUnlistedTokens(string[] argv)

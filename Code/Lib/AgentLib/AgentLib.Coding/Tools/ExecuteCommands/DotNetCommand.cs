@@ -11,14 +11,16 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
     private const string Search = "dotnet package search";
     private const string Versions = "package versions";
     private const string ListSdks = "dotnet sdk list";
+    private const string New = "dotnet new";
     private const string Usage = """
         dotnet package search <查询词> [--take <正整数>] [--prerelease]：使用当前工作区生效的 NuGet 源搜索包。含空格的查询词须作为一个 argv 元素。
         package versions <包 ID>：使用当前工作区生效的 NuGet 源按包 ID 精确搜索；结果由源和 .NET CLI 决定，不保证包含全部版本。
         dotnet sdk list：列出已安装的 .NET SDK，无需工作区。
+        dotnet new [参数...]：使用或管理 .NET 模板，参数逐项原样传递给 .NET CLI。使用 dotnet new --help 查看用法。
         """;
 
     string ICommandHandler.Topic => Topic;
-    string ICommandHandler.Summary => "搜索 NuGet 包和版本，查看已安装的 .NET SDK。";
+    string ICommandHandler.Summary => "搜索 NuGet 包和版本，查看已安装的 .NET SDK，使用或管理 .NET 模板。";
     string ICommandHandler.Usage => Usage;
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => GetCommandName(argv) is not null;
@@ -41,6 +43,12 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
 
         switch (commandName)
         {
+            case New:
+                foreach (string argument in argv[1..])
+                {
+                    arguments.Add(argument);
+                }
+                break;
             case ListSdks:
                 if (argv.Length != 3) return Fail("dotnet sdk list 不接受额外参数。", out error);
                 arguments.Add("--list-sdks");
@@ -107,6 +115,7 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
         [Topic, "package", "search", ..] => Search,
         ["package", "versions", ..] => Versions,
         [Topic, "sdk", "list", ..] => ListSdks,
+        [Topic, "new", ..] => New,
         _ => null,
     };
 
