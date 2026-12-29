@@ -133,6 +133,7 @@
                         <StackPanel Spacing="6">
                             <TextBlock Text="智能体名称" />
                             <TextBox x:Name="WorkTaskAgentNameInput" Classes="Rounded"
+                                     PlaceholderText="{Binding DisplayName}"
                                      Text="{Binding EditedWorkTaskAgent.Name, Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="6">

@@ -29,16 +29,24 @@ internal sealed class WorkTaskCommand(ICodingAgentApplication application, Copil
         _ => Task.FromResult("用法：worktask agent send <名称> -- <消息>"),
     };
 
+    private static string? GetAgentName(WorkTaskInfo info)
+    {
+        var agent = info.WorkTaskAgent;
+        if (!string.IsNullOrWhiteSpace(agent?.Name)) return agent.Name;
+        return string.IsNullOrWhiteSpace(agent?.SystemPrompt) ? null : info.DisplayName;
+    }
+
     private string ListAgents()
     {
         var result = new StringBuilder();
         foreach (var task in application.WorkTasks)
         {
-            var agent = task.Info.WorkTaskAgent;
-            if (string.IsNullOrWhiteSpace(agent?.Name)) continue;
+            var info = task.Info;
+            var agent = info.WorkTaskAgent;
+            if (string.IsNullOrWhiteSpace(agent?.SystemPrompt)) continue;
 
             if (result.Length > 0) result.AppendLine().AppendLine();
-            result.Append("### ").Append(agent.Name);
+            result.Append("### ").Append(GetAgentName(info));
             if (!string.IsNullOrWhiteSpace(agent.Description))
                 result.AppendLine().AppendLine().Append(agent.Description);
         }
@@ -54,8 +62,9 @@ internal sealed class WorkTaskCommand(ICodingAgentApplication application, Copil
         foreach (var task in application.WorkTasks)
         {
             var info = task.Info;
-            if (info.Id == session.WorkTaskId) senderName = info.WorkTaskAgent?.Name;
-            if (info.WorkTaskAgent?.Name != name) continue;
+            var agentName = GetAgentName(info);
+            if (info.Id == session.WorkTaskId) senderName = agentName;
+            if (agentName != name) continue;
             if (target is not null) return $"存在多个名为「{name}」的工作任务智能体，无法确定接收方。";
             target = task;
         }

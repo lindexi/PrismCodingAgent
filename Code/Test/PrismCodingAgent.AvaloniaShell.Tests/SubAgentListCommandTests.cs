@@ -15,21 +15,21 @@ public sealed class SubAgentListCommandTests
         await using var app = await WorkTaskTestHost.OpenAsync("current", "unconfigured", "unnamed", "archived");
         var archived = app.WorkTasks[3];
         await app.WorkTasks[0].SaveAgentAsync(new() { Name = "reviewer", Description = "Review code\nCheck tests", SystemPrompt = "private" });
-        await app.WorkTasks[2].SaveAgentAsync(new() { Name = "  ", Description = "unnamed" });
+        await app.WorkTasks[2].SaveAgentAsync(new() { Name = "  ", SystemPrompt = "private" });
         await archived.SaveAgentAsync(new() { Name = "writer" });
         await archived.ArchiveAsync();
 
         var output = await ExecuteAsync(app, "worktask", "agent", "list");
 
-        Assert.AreEqual($"### reviewer{Environment.NewLine}{Environment.NewLine}Review code\nCheck tests{Environment.NewLine}{Environment.NewLine}### writer", output);
+        Assert.AreEqual($"### reviewer{Environment.NewLine}{Environment.NewLine}Review code\nCheck tests{Environment.NewLine}{Environment.NewLine}### unnamed", output);
         Assert.IsNull(archived.Runtime);
     }
 
     [TestMethod]
-    public async Task WorkTaskAgentListReportsNoNamedAgents()
+    public async Task WorkTaskAgentListReportsNoAgentsWithPrompts()
     {
         await using var app = await WorkTaskTestHost.OpenAsync("current");
-        await app.WorkTasks[0].SaveAgentAsync(new() { SystemPrompt = "private" });
+        await app.WorkTasks[0].SaveAgentAsync(new() { Name = "reviewer", SystemPrompt = "  " });
 
         Assert.AreEqual("当前没有已配置的工作任务智能体。", await ExecuteAsync(app, "worktask", "agent", "list"));
     }
