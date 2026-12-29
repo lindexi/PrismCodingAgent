@@ -43,8 +43,20 @@ public sealed class SubAgentListCommandTests
         Assert.AreEqual("[]", await ExecuteAsync(app, "subagent", "list"));
     }
 
+    private const string Message = "Review this:\r\n  line one\n-- line two";
+
     [TestMethod]
-    public async Task SendPreservesMultilineTextAndReturnsBeforeTheTargetReplies()
+    [DataRow("code writer", $"""
+        工作任务智能体「code writer」发来消息：
+
+        {Message} end
+
+        ---
+
+        如需回信，请使用 `ExecuteCommand` 的 `worktask agent send "code writer" -- 消息正文` 向对方回信，直接回答不会送达对方
+        """)]
+    [DataRow(null, Message + " end")]
+    public async Task SendIdentifiesSenderAndPreservesMultilineTextWithoutWaitingForReply(string? senderName, string expected)
     {
         var received = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
         var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -53,18 +65,18 @@ public sealed class SubAgentListCommandTests
             OnGetStreamingResponseAsync = (messages, _, _) => ReplyAsync(messages.Last(m => m.Role == ChatRole.User).Text),
         };
         await using var app = await WorkTaskTestHost.OpenAsync("sender", "target");
+        await app.WorkTasks[0].SaveAgentAsync(new() { Name = senderName });
         var target = app.WorkTasks[1];
         await target.SaveAgentAsync(new() { Name = "code reviewer" });
         var endpoints = target.RequireRuntime().EndpointManager;
         endpoints.RegisterLanguageModelProvider(new FakeLanguageModelProvider(client));
         endpoints.PrimaryModel = endpoints.GetSupportedModels().Single();
-        const string message = "Review this:\r\n  line one\n-- line two";
         try
         {
-            var result = await ExecuteAsync(app, "worktask", "agent", "send", "code reviewer", "--", message, "end")
+            var result = await ExecuteAsync(app, "worktask", "agent", "send", "code reviewer", "--", Message, "end")
                 .WaitAsync(TimeSpan.FromSeconds(5));
             Assert.AreEqual("已提交发往「code reviewer」的消息，不等待回复。", result);
-            Assert.AreEqual(message + " end", await received.Task.WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.AreEqual(expected, await received.Task.WaitAsync(TimeSpan.FromSeconds(5)));
         }
         finally { release.TrySetResult(); }
 
