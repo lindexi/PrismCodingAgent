@@ -32,24 +32,45 @@ internal static class SessionHistoryXmlCodec
         return new CopilotChatNotice(content.Value, level, ReadTime(element));
     }
 
-    private static XElement WriteMessage(CopilotChatMessage message, SessionResources resources) =>
-        new("Message", new XAttribute("Role", message.Role), new XAttribute("Author", message.Author),
-            new XAttribute("CreatedTime", message.CreatedTime.ToString("o")), new XAttribute("IsPresetInfo", message.IsPresetInfo),
-            new XAttribute("SessionSnapshotId", message.SessionSnapshotId.ToString()),
-            new XElement("Content", message.Content), new XElement("Reason", message.Reason),
-            new XElement("MessageItems", message.MessageItems.Select(item => WriteItem(item, resources))),
-            WriteUsage("UsageDetails", message.TotalUsageDetails),
-            WriteUsage("CurrentUsageDetails", message.CurrentUsageDetails));
+    private static XElement WriteMessage(CopilotChatMessage message, SessionResources resources)
+    {
+        var element = new XElement("Message");
+        element.Add(new XAttribute("Role", message.Role));
+        element.Add(new XAttribute("Author", message.Author));
+        element.Add(new XAttribute("CreatedTime", message.CreatedTime.ToString("o")));
+        element.Add(new XAttribute("IsPresetInfo", message.IsPresetInfo));
+        element.Add(new XAttribute("SessionSnapshotId", message.SessionSnapshotId.ToString()));
 
-    private static CopilotChatMessage ReadMessage(XElement element, SessionResources resources) =>
-        CopilotChatMessage.Restore(new ChatRole((string?)element.Attribute("Role") ?? throw new InvalidDataException("消息缺少 Role。")),
-            ReadTime(element), (bool?)element.Attribute("IsPresetInfo") ?? false,
-            (element.Element("MessageItems") ?? throw new InvalidDataException("消息缺少 MessageItems。"))
-                .Elements().Select(item => ReadItem(item, resources)).ToList(),
-            ReadUsage(element.Element("UsageDetails")),
-            ReadUsage(element.Element("CurrentUsageDetails")),
-            (Guid?)element.Attribute("SessionSnapshotId") is { } snapshotId
-                ? new SessionSnapshotId(snapshotId) : SessionSnapshotId.NewId());
+        element.Add(new XElement("Content", message.Content));
+        element.Add(new XElement("Reason", message.Reason));
+        var items = message.MessageItems.Select(item => WriteItem(item, resources));
+        element.Add(new XElement("MessageItems", items));
+
+        element.Add(WriteUsage("UsageDetails", message.TotalUsageDetails));
+        element.Add(WriteUsage("CurrentUsageDetails", message.CurrentUsageDetails));
+        return element;
+    }
+
+    private static CopilotChatMessage ReadMessage(XElement element, SessionResources resources)
+    {
+        string role = (string?)element.Attribute("Role")
+            ?? throw new InvalidDataException("消息缺少 Role。");
+        DateTimeOffset createdTime = ReadTime(element);
+        bool isPresetInfo = (bool?)element.Attribute("IsPresetInfo") ?? false;
+
+        XElement items = element.Element("MessageItems")
+            ?? throw new InvalidDataException("消息缺少 MessageItems。");
+        var messageItems = items.Elements().Select(item => ReadItem(item, resources)).ToList();
+
+        UsageDetails? totalUsage = ReadUsage(element.Element("UsageDetails"));
+        UsageDetails? currentUsage = ReadUsage(element.Element("CurrentUsageDetails"));
+        SessionSnapshotId sessionSnapshotId = (Guid?)element.Attribute("SessionSnapshotId") is { } snapshotId
+            ? new SessionSnapshotId(snapshotId)
+            : SessionSnapshotId.NewId();
+
+        return CopilotChatMessage.Restore(new ChatRole(role), createdTime, isPresetInfo,
+            messageItems, totalUsage, currentUsage, sessionSnapshotId);
+    }
 
     private static XElement WriteItem(ICopilotChatMessageItem item, SessionResources resources) => item switch
     {
