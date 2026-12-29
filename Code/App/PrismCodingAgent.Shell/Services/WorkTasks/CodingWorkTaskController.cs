@@ -540,7 +540,7 @@ internal sealed class CodingWorkTaskController
         string? prompt = WorkTask?.Info.WorkTaskAgent?.SystemPrompt;
         if (continuation is null && !string.IsNullOrWhiteSpace(prompt) && CopilotChatManager.IsEmptySession(session))
         {
-            runContents = [new TextContent(prompt + "\n\n"), .. runContents];
+            runContents = [new TextContent(prompt + "\n\n---\n\n"), .. runContents];
         }
 
         session.Logger.LogDiagnostic("[CodingWorkTaskController][Run]",

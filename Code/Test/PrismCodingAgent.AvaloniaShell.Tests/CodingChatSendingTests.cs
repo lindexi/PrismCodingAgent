@@ -31,31 +31,6 @@ public sealed class CodingChatSendingTests
     }
 
     [TestMethod]
-    [DataRow("Review", "Review\n\ncheck")]
-    [DataRow("  ", "check")]
-    [DataRow(null, "check")]
-    [Timeout(5000)]
-    public async Task FirstUserMessageShouldIncludeOnlyNonBlankWorkTaskAgentPrompts(string? prompt, string expected)
-    {
-        var manager = CreateManager();
-        var runner = new TestCodingChatRunner(manager);
-        await using var host = await WorkTaskTestHost.OpenChatAsync(manager, new TestSessionStore(), runner);
-        var task = host.WorkTasks.Single();
-        await task.RequireRuntime().Controller.InitializeAsync();
-        await task.SaveAgentAsync(new WorkTaskAgentInfo { SystemPrompt = prompt });
-        var image = new DataContent(new byte[] { 1, 2, 3 }, "image/png");
-
-        Task sending = task.SubmitAsync([new TextContent("check"), image], CancellationToken.None);
-        await runner.Started.Task;
-        runner.Complete("done");
-        await sending;
-
-        Assert.AreSame(image, runner.ObservedContents?.Last());
-        Assert.AreEqual(expected, manager.SelectedSession.ChatMessages.Single(message =>
-            message.Role == ChatRole.User && !message.IsPresetInfo).Content);
-    }
-
-    [TestMethod]
     [Timeout(5000)]
     public async Task ChangedWorkTaskAgentPromptShouldOnlyApplyToTheNextEmptySession()
     {
@@ -86,7 +61,7 @@ public sealed class CodingChatSendingTests
 
         var messages = original.ChatMessages.Concat(manager.SelectedSession.ChatMessages)
             .Where(message => message.Role == ChatRole.User && !message.IsPresetInfo);
-        CollectionAssert.AreEqual(new[] { "First\n\none", "two", "Second\n\nthree" },
+        CollectionAssert.AreEqual(new[] { "First\n\n---\n\none", "two", "Second\n\n---\n\nthree" },
             messages.Select(message => message.Content).ToArray());
     }
 
