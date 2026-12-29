@@ -308,8 +308,9 @@
                     </Border>
                 </StackPanel>
                 <Border Height="1" Background="#DDE2E8" Margin="0,12,0,0" />
+                <views:TokenUsageView x:Name="ChatUsage" MaxWidth="720" Margin="0,12" />
+                <Border Height="1" Background="#DDE2E8" />
                 <StackPanel MaxWidth="720">
-                    <views:TokenUsageView x:Name="ChatUsage" Margin="0,12,0,4" />
                     <TextBlock Style="{StaticResource SectionTitle}" Margin="0,12,0,8"
                                Text="{Binding Chat.Diagnostics.Title, Source={x:Static l:Lang.Current}}" />
                     <StackPanel Orientation="Horizontal" Margin="0,8,0,16">

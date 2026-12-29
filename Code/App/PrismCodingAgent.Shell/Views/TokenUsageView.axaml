@@ -18,14 +18,13 @@
         </Expander.Header>
         <Expander.Template>
             <ControlTemplate>
-                <Border Classes="SettingsCard">
-                    <StackPanel>
+                <StackPanel>
                         <ToggleButton Classes="UsageHeader" HorizontalAlignment="Stretch"
                                       AutomationProperties.Name="{Binding TokenUsage.Title, Source={x:Static l:Lang.Current}}"
                                       IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
                             <ToggleButton.Template>
                                 <ControlTemplate>
-                                    <Border Background="{TemplateBinding Background}" CornerRadius="11" Padding="24,16">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="4" Padding="0,8">
                                         <Grid ColumnDefinitions="*,Auto">
                                             <ContentPresenter Content="{TemplateBinding Content}" />
                                             <Path Grid.Column="1" Data="M 1,1 L 8,8 L 15,1" Stroke="#536171" StrokeThickness="1.5"
@@ -36,9 +35,8 @@
                             </ToggleButton.Template>
                             <ContentPresenter Content="{TemplateBinding Header}" />
                         </ToggleButton>
-                        <ContentPresenter Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" Margin="24,0,24,20" />
-                    </StackPanel>
-                </Border>
+                        <ContentPresenter Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" Margin="0,8,0,0" />
+                </StackPanel>
             </ControlTemplate>
         </Expander.Template>
         <StackPanel Spacing="12">
