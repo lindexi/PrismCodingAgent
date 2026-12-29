@@ -80,6 +80,7 @@ public sealed class CopilotChatMessage : CopilotChatEntry, ICopilotChatOutput
         bool isPresetInfo,
         IEnumerable<ICopilotChatMessageItem> messageItems,
         UsageDetails? totalUsageDetails,
+        UsageDetails? currentUsageDetails,
         SessionSnapshotId sessionSnapshotId)
     {
         ArgumentNullException.ThrowIfNull(messageItems);
@@ -87,6 +88,7 @@ public sealed class CopilotChatMessage : CopilotChatEntry, ICopilotChatOutput
         var message = new CopilotChatMessage(role, createdTime, isPresetInfo, sessionSnapshotId)
         {
             TotalUsageDetails = totalUsageDetails,
+            CurrentUsageDetails = currentUsageDetails,
         };
         foreach (ICopilotChatMessageItem messageItem in messageItems)
         {

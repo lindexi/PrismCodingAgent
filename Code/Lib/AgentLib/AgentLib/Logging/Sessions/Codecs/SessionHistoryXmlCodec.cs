@@ -38,13 +38,16 @@ internal static class SessionHistoryXmlCodec
             new XAttribute("SessionSnapshotId", message.SessionSnapshotId.ToString()),
             new XElement("Content", message.Content), new XElement("Reason", message.Reason),
             new XElement("MessageItems", message.MessageItems.Select(item => WriteItem(item, resources))),
-            message.TotalUsageDetails is { } usage ? WriteUsage(usage) : null);
+            WriteUsage("UsageDetails", message.TotalUsageDetails),
+            WriteUsage("CurrentUsageDetails", message.CurrentUsageDetails));
 
     private static CopilotChatMessage ReadMessage(XElement element, SessionResources resources) =>
         CopilotChatMessage.Restore(new ChatRole((string?)element.Attribute("Role") ?? throw new InvalidDataException("消息缺少 Role。")),
             ReadTime(element), (bool?)element.Attribute("IsPresetInfo") ?? false,
             (element.Element("MessageItems") ?? throw new InvalidDataException("消息缺少 MessageItems。"))
-                .Elements().Select(item => ReadItem(item, resources)).ToList(), ReadUsage(element.Element("UsageDetails")),
+                .Elements().Select(item => ReadItem(item, resources)).ToList(),
+            ReadUsage(element.Element("UsageDetails")),
+            ReadUsage(element.Element("CurrentUsageDetails")),
             (Guid?)element.Attribute("SessionSnapshotId") is { } snapshotId
                 ? new SessionSnapshotId(snapshotId) : SessionSnapshotId.NewId());
 
@@ -119,9 +122,11 @@ internal static class SessionHistoryXmlCodec
     private static XElement WriteResource(string name, BinaryData data, string mediaType, SessionResources resources) =>
         new(name, new XAttribute("MimeType", mediaType), new XAttribute("Resource", resources.Add(data, mediaType)));
 
-    private static XElement WriteUsage(UsageDetails usage)
+    private static XElement? WriteUsage(string name, UsageDetails? usage)
     {
-        var element = new XElement("UsageDetails");
+        if (usage is null) return null;
+
+        var element = new XElement(name);
         AddUsage(element, "TotalTokenCount", usage.TotalTokenCount);
         AddUsage(element, "InputTokenCount", usage.InputTokenCount);
         AddUsage(element, "OutputTokenCount", usage.OutputTokenCount);

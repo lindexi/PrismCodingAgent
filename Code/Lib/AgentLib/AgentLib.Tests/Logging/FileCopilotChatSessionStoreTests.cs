@@ -241,6 +241,7 @@ public sealed class FileCopilotChatSessionStoreTests
         var subAgentItem = new CopilotChatSubAgentItem("sub-1", "Reviewer", "审查代码", "完成");
         subAgentItem.MessageItems.Add(new CopilotChatTextItem("子代理结果"));
         assistantMessage.MessageItems.Add(subAgentItem);
+        assistantMessage.AppendUsageDetails(new UsageDetails { TotalTokenCount = 30, InputTokenCount = 20, OutputTokenCount = 10 });
         assistantMessage.AppendUsageDetails(new UsageDetails
         {
             TotalTokenCount = 100,
@@ -265,7 +266,9 @@ public sealed class FileCopilotChatSessionStoreTests
         Assert.AreEqual(stateDocument.RootElement.GetRawText(), persistenceData.AgentSessionState?.GetRawText());
         Assert.HasCount(3, messages[0].MessageItems);
         Assert.HasCount(5, messages[1].MessageItems);
-        Assert.AreEqual(100L, messages[1].TotalUsageDetails?.TotalTokenCount);
+        Assert.IsNull(messages[0].CurrentUsageDetails);
+        Assert.AreEqual(130L, messages[1].TotalUsageDetails?.TotalTokenCount);
+        Assert.AreEqual(100L, messages[1].CurrentUsageDetails?.TotalTokenCount);
         Assert.AreEqual(CopilotToolApprovalState.Rejected,
             messages[1].MessageItems.OfType<CopilotChatApprovalToolItem>().Single().ApprovalState);
     }
