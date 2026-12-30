@@ -73,6 +73,26 @@ public sealed class CodingAgentApplicationTests
     }
 
     [TestMethod]
+    public async Task ClosingWithAnEmptySessionShouldNotPersistItsId()
+    {
+        var app = await OpenAsync();
+        await app.DisposeAsync();
+
+        Assert.IsNull((await LoadAsync()).Single().LastSessionId);
+    }
+
+    [TestMethod]
+    public async Task ClosingBeforeSessionRestoreShouldPreserveThePendingId()
+    {
+        var task = new WorkTaskInfo { Id = Guid.NewGuid(), DisplayName = "Pending", LastSessionId = Guid.NewGuid() };
+        await new WorkTaskStore(_paths).SaveAsync([task]);
+        var app = await OpenAsync();
+        await app.DisposeAsync();
+
+        Assert.AreEqual(task.LastSessionId, (await LoadAsync()).Single().LastSessionId);
+    }
+
+    [TestMethod]
     public async Task ArchivingShouldPersistTheEffectiveConfigurationWithTheOriginalIdentity()
     {
         await using var app = await OpenAsync();
@@ -84,7 +104,7 @@ public sealed class CodingAgentApplicationTests
         await second.ChangeWorkspaceAsync(_paths.RootDirectory, CancellationToken.None);
         await second.SetReasoningEffortAsync(ReasoningEffort.High);
         var expected = second.Info with { WorkspacePath = runtime.WorkspaceController.NextRunWorkspacePath,
-            ReasoningEffort = ReasoningEffort.High, LastSessionId = runtime.LastSessionId, IsArchived = true };
+            ReasoningEffort = ReasoningEffort.High, LastSessionId = null, IsArchived = true };
         await second.ArchiveAsync();
         CollectionAssert.AreEqual(new[] { first.Info, archived.Info, expected }, (await LoadAsync()).ToArray());
     }

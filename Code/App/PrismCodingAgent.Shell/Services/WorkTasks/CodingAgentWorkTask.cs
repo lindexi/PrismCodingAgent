@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using AgentLib;
 using AgentLib.Logging.Sessions;
 using AgentLib.Model;
 using Microsoft.Extensions.AI;
@@ -39,7 +40,12 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
 
     internal void RememberLastSession()
     {
-        if (Runtime is { } runtime) _info = Info with { LastSessionId = runtime.LastSessionId };
+        if (Runtime is not { } runtime) return;
+        var session = runtime.ChatManager.SelectedSession;
+        // 尚未恢复上次会话时，不能用默认空会话覆盖原记录。
+        if (session.SessionId != runtime.LastSessionId) return;
+
+        _info = Info with { LastSessionId = CopilotChatManager.IsEmptySession(session) ? null : session.SessionId };
     }
 
     internal void NotifyInfoChanged() => InfoChanged?.Invoke(this, Info);
@@ -150,7 +156,8 @@ internal sealed class CodingAgentWorkTask(CodingAgentApplication application, Wo
     {
         EnsureRemovable("archive");
         var runtime = RequireRuntime();
-        _info = WithConfiguration(runtime) with { IsArchived = true, LastSessionId = runtime.LastSessionId };
+        RememberLastSession();
+        _info = WithConfiguration(runtime) with { IsArchived = true };
         Runtime = null;
         try { await Application.MoveAfterArchiveChangeAsync(this); }
         finally { await ReleaseRuntimeAsync(runtime); }
