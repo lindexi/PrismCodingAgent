@@ -12,15 +12,18 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
     private const string Versions = "package versions";
     private const string ListSdks = "dotnet sdk list";
     private const string New = "dotnet new";
+    private const string Format = "dotnet format";
+    private const int FormatTimeoutSeconds = 300;
     private const string Usage = """
         dotnet package search <查询词> [--take <正整数>] [--prerelease]：使用当前工作区生效的 NuGet 源搜索包。含空格的查询词须作为一个 argv 元素。
         package versions <包 ID>：使用当前工作区生效的 NuGet 源按包 ID 精确搜索；结果由源和 .NET CLI 决定，不保证包含全部版本。
         dotnet sdk list：列出已安装的 .NET SDK，无需工作区。
         dotnet new [参数...]：使用或管理 .NET 模板，参数逐项原样传递给 .NET CLI。使用 dotnet new --help 查看用法。
+        dotnet format [参数...]：按项目配置格式化代码或修复诊断，默认会修改文件。仅调整空白时用 whitespace，用 --include 限定文件，用 --verify-no-changes 仅检查。参数逐项原样传递，详见 dotnet format --help。
         """;
 
     string ICommandHandler.Topic => Topic;
-    string ICommandHandler.Summary => "搜索 NuGet 包和版本，查看已安装的 .NET SDK，使用或管理 .NET 模板。";
+    string ICommandHandler.Summary => "搜索 NuGet 包和版本，查看已安装的 .NET SDK，使用或管理 .NET 模板，格式化代码。";
     string ICommandHandler.Usage => Usage;
 
     bool ICommandHandler.CanHandle(ReadOnlySpan<string> argv) => GetCommandName(argv) is not null;
@@ -28,9 +31,18 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
     Task<string> ICommandHandler.RunAsync(ReadOnlyMemory<string> argv, string? workingDirectory, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return TryCreateStartInfo(argv.Span, workingDirectory, out var startInfo, out string commandName, out string? error)
-            ? CommandProcess.RunAsync(startInfo, commandName, logger, cancellationToken)
-            : Task.FromResult(CommandResult.Format("参数错误", commandName, detail: error));
+        if (!TryCreateStartInfo(argv.Span, workingDirectory, out var startInfo, out string commandName, out string? error))
+        {
+            return Task.FromResult(CommandResult.Format("参数错误", commandName, detail: error));
+        }
+
+        var timeoutSeconds = CommandProcess.DefaultTimeoutSeconds;
+        if (commandName == Format)
+        {
+            timeoutSeconds = FormatTimeoutSeconds;
+        }
+
+        return CommandProcess.RunAsync(startInfo, commandName, logger, cancellationToken, timeoutSeconds);
     }
 
     internal static bool TryCreateStartInfo(ReadOnlySpan<string> argv, string? workspacePath,
@@ -44,6 +56,7 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
         switch (commandName)
         {
             case New:
+            case Format:
                 foreach (string argument in argv[1..])
                 {
                     arguments.Add(argument);
@@ -116,6 +129,7 @@ internal sealed class DotNetCommand(ISessionCopilotChatLogger logger) : ICommand
         ["package", "versions", ..] => Versions,
         [Topic, "sdk", "list", ..] => ListSdks,
         [Topic, "new", ..] => New,
+        [Topic, "format", ..] => Format,
         _ => null,
     };
 

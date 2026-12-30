@@ -15,6 +15,13 @@ public sealed class DotNetCommandTests
     [DataRow(new[] { "dotnet", "new", "custom", "-o", "My App", "--option=value" },
         new[] { "new", "custom", "-o", "My App", "--option=value" })]
     [DataRow(new[] { "dotnet", "new", "install", "Example.Templates" }, new[] { "new", "install", "Example.Templates" })]
+    [DataRow(new[] { "dotnet", "format" }, new[] { "format" })]
+    [DataRow(new[] { "dotnet", "format", "whitespace", "My App.csproj", "--include", "My File.cs", "B.cs", "--no-restore" },
+        new[] { "format", "whitespace", "My App.csproj", "--include", "My File.cs", "B.cs", "--no-restore" })]
+    [DataRow(new[] { "dotnet", "format", "style", "--diagnostics", "IDE0005" },
+        new[] { "format", "style", "--diagnostics", "IDE0005" })]
+    [DataRow(new[] { "dotnet", "format", "analyzers", "App.sln", "--verify-no-changes" },
+        new[] { "format", "analyzers", "App.sln", "--verify-no-changes" })]
     public void CommandMapsToIndividualCliArguments(string[] argv, string[] expected)
     {
         Assert.IsTrue(DotNetCommand.TryCreateStartInfo(argv, Path.GetTempPath(), out var startInfo, out _, out _));
@@ -27,6 +34,7 @@ public sealed class DotNetCommandTests
     [DataRow(new[] { "package", "versions", "Example" })]
     [DataRow(new[] { "dotnet", "sdk", "list" })]
     [DataRow(new[] { "dotnet", "new", "console" })]
+    [DataRow(new[] { "dotnet", "format" })]
     public void CommandUsesWorkspaceDirectoryWhenPresent(string[] argv)
     {
         string workspace = Path.Combine(Path.GetTempPath(), "workspace with spaces");
@@ -34,6 +42,14 @@ public sealed class DotNetCommandTests
         Assert.IsTrue(DotNetCommand.TryCreateStartInfo(argv, workspace, out var startInfo, out _, out _));
 
         Assert.AreEqual(workspace, startInfo.WorkingDirectory);
+    }
+
+    [TestMethod]
+    [DataRow(null)]
+    [DataRow(" \t")]
+    public void FormatRequiresWorkspace(string? workspace)
+    {
+        Assert.IsFalse(DotNetCommand.TryCreateStartInfo(["dotnet", "format"], workspace, out _, out _, out _));
     }
 
     [TestMethod]

@@ -7,7 +7,7 @@ namespace AgentLib.Coding.Tools.ExecuteCommands;
 
 internal static class CommandProcess
 {
-    private const int TimeoutSeconds = 30;
+    internal const int DefaultTimeoutSeconds = 30;
     private const int MaxOutputChars = 16_000;
 
     internal static ProcessStartInfo CreateStartInfo(string fileName, string? workspacePath = null) => new(fileName)
@@ -23,11 +23,11 @@ internal static class CommandProcess
     };
 
     internal static async Task<string> RunAsync(ProcessStartInfo startInfo, string commandName,
-        ISessionCopilotChatLogger logger, CancellationToken cancellationToken)
+        ISessionCopilotChatLogger logger, CancellationToken cancellationToken, int timeoutSeconds = DefaultTimeoutSeconds)
     {
         cancellationToken.ThrowIfCancellationRequested();
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
-        timeout.CancelAfter(TimeSpan.FromSeconds(TimeoutSeconds));
+        timeout.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
         using var process = new Process { StartInfo = startInfo };
         bool started = false;
         try
@@ -56,7 +56,7 @@ internal static class CommandProcess
             if (started) Stop();
             cancellationToken.ThrowIfCancellationRequested();
             LogFailure("Timeout", exception);
-            return CommandResult.Format("超时", commandName, detail: $"超过 {TimeoutSeconds} 秒，未完成输出采集。");
+            return CommandResult.Format("超时", commandName, detail: $"超过 {timeoutSeconds} 秒，未完成输出采集。");
         }
         catch (Exception exception) when (exception is Win32Exception or IOException or InvalidOperationException or UnauthorizedAccessException)
         {
