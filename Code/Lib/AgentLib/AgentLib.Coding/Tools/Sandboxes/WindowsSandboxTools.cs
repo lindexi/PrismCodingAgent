@@ -121,20 +121,26 @@ internal sealed class WindowsSandboxTools
         string remoteExecutablePath = CombineRemotePath(remoteTaskDirectory, executablePath);
         string fullLocalOutputPath = ResolveLocalOutputPath(localOutputDirectory, taskId);
 
+        using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        timeoutSource.CancelAfter(TimeSpan.FromSeconds(timeoutSeconds));
+        CancellationToken token = timeoutSource.Token;
+        string stage = "推送文件";
         try
         {
-            await _runner.PushAsync(fullSourceDirectory, remoteTaskDirectory, cancellationToken).ConfigureAwait(false);
+            await _runner.PushAsync(fullSourceDirectory, remoteTaskDirectory, token).WaitAsync(token).ConfigureAwait(false);
 
+            stage = "执行远端命令";
             string executionOutput = await _runner.ExecuteAsync
             (
                 remoteExecutablePath,
                 arguments ?? [],
                 timeoutSeconds,
-                cancellationToken
-            ).ConfigureAwait(false);
+                token
+            ).WaitAsync(token).ConfigureAwait(false);
 
+            stage = "拉取结果";
             Directory.CreateDirectory(fullLocalOutputPath);
-            await _runner.PullAsync(remoteTaskDirectory, fullLocalOutputPath, cancellationToken).ConfigureAwait(false);
+            await _runner.PullAsync(remoteTaskDirectory, fullLocalOutputPath, token).WaitAsync(token).ConfigureAwait(false);
 
             string resultPath = outputPath is null
                 ? fullLocalOutputPath
@@ -148,6 +154,10 @@ internal sealed class WindowsSandboxTools
                 ? $"沙箱执行完成。结果已保存到：{resultPath}"
                 : $"{executionOutput.Trim()}{Environment.NewLine}结果已保存到：{resultPath}";
         }
+        catch (OperationCanceledException exception) when (token.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            throw new TimeoutException($"沙箱任务 {taskId} 在{stage}阶段超时，总时限为 {timeoutSeconds} 秒。", exception);
+        }
         finally
         {
             _ = ReplaceRemoteTaskDirectoryWithEmptyDirectoryAsync(remoteTaskDirectory);
@@ -160,7 +170,9 @@ internal sealed class WindowsSandboxTools
         try
         {
             Directory.CreateDirectory(emptyDirectory);
-            await _runner.PushAsync(emptyDirectory, remoteTaskDirectory, CancellationToken.None).ConfigureAwait(false);
+            using var cleanupSource = new CancellationTokenSource(TimeSpan.FromSeconds(DefaultTimeoutSeconds));
+            await _runner.PushAsync(emptyDirectory, remoteTaskDirectory, cleanupSource.Token)
+                .WaitAsync(cleanupSource.Token).ConfigureAwait(false);
         }
         catch
         {

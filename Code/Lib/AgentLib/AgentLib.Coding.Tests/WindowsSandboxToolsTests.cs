@@ -147,7 +147,27 @@ public sealed class WindowsSandboxToolsTests
             throw new InvalidOperationException("不应执行");
     }
 
-    private sealed class RecordingWinRemoteShellRunner(string output = "") : IWinRemoteShellRunner
+    [TestMethod]
+    public async Task ExecuteAsync_WhenExecutionIgnoresCancellation_ReturnsTimeout()
+    {
+        string workspacePath = CreateTestDirectory();
+        var pending = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var tools = new WindowsSandboxTools(workspacePath, new RecordingWinRemoteShellRunner(execution: pending.Task));
+
+        try
+        {
+            string result = await tools.ExecuteAsync(".", "runner.exe", timeoutSeconds: 1)
+                .WaitAsync(TimeSpan.FromSeconds(5));
+
+            StringAssert.Contains(result, "执行远端命令阶段超时");
+        }
+        finally
+        {
+            pending.TrySetResult(string.Empty);
+        }
+    }
+
+    private sealed class RecordingWinRemoteShellRunner(string output = "", Task<string>? execution = null) : IWinRemoteShellRunner
     {
         public List<string> Calls { get; } = [];
 
@@ -189,7 +209,7 @@ public sealed class WindowsSandboxToolsTests
             Calls.Add("exec");
             ExecutablePath = executablePath;
             Arguments = arguments;
-            return Task.FromResult(output);
+            return execution ?? Task.FromResult(output);
         }
 
         public Task PullAsync(string remoteSourcePath, string localOutputPath, CancellationToken cancellationToken)
