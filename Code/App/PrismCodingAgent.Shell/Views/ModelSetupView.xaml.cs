@@ -9,5 +9,6 @@ public partial class ModelSetupView : UserControl
     public ModelSetupView()
     {
         InitializeComponent();
+        Loaded += static (_, _) => Services.LanguageServerInstallCommand.Install();
     }
 }

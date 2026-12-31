@@ -14,4 +14,9 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
     }
+
+    private void OnModelSetupLoaded(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+    {
+        Services.LanguageServerInstallCommand.Install();
+    }
 }

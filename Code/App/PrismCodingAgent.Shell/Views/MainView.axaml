@@ -261,7 +261,8 @@
             <Grid>
                 <Grid.Resources>
                     <DataTemplate x:Key="ModelSetupTemplate" x:DataType="vm:MainViewModel">
-                        <Border Background="#38000000" Padding="24,32" DataContext="{Binding SettingsViewModel}">
+                        <Border Background="#38000000" Padding="24,32" DataContext="{Binding SettingsViewModel}"
+                                Loaded="OnModelSetupLoaded">
                             <Border Background="{StaticResource SurfaceBrush}" BorderBrush="{StaticResource BorderBrush}"
                                     BorderThickness="1" CornerRadius="12" MaxWidth="1040" BoxShadow="0 8 28 0 #20000000">
                                 <Grid RowDefinitions="Auto,*,Auto" x:DataType="vm:SettingsViewModel">
