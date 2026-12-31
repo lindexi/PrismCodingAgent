@@ -137,7 +137,7 @@ public sealed class MessageNavigationScreenshotTests
         Dispatcher.UIThread.RunJobs();
         viewer.ScrollToHome();
         session.Window.UpdateLayout();
-        Assert.IsTrue(parts[2].Bounds.Height > viewer.Viewport.Height);
+        Assert.IsGreaterThan(viewer.Viewport.Height, parts[2].Bounds.Height);
         Assert.AreEqual(chat.FindControl<Button>("PreviousMessageButton")!.Bounds.Width, previous.Bounds.Width);
         Assert.AreEqual(chat.FindControl<Button>("NextMessageButton")!.Bounds.Width, next.Bounds.Width);
         Assert.AreEqual(24d, previous.Bounds.Height);

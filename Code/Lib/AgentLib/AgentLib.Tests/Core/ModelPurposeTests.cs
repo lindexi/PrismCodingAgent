@@ -11,7 +11,7 @@ namespace AgentLib.Tests.Core;
 [TestClass]
 public class ModelPurposeTests
 {
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(ModelPurposes.DocumentGeneration, "DocumentGeneration")]
     [DataRow(ModelPurposes.ImageAnalysis, "ImageAnalysis")]
     [DataRow(ModelPurposes.UserCommunication, "UserCommunication")]
@@ -23,7 +23,7 @@ public class ModelPurposeTests
         Assert.AreEqual(expected, actual);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -36,7 +36,7 @@ public class ModelPurposeTests
         Assert.AreEqual(specifier, manager.ModelsByPurpose["review"].ModelSpecifier);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -49,7 +49,7 @@ public class ModelPurposeTests
         Assert.AreEqual(specifier, manager.ModelsByPurpose["review"].ModelSpecifier);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -64,7 +64,7 @@ public class ModelPurposeTests
             manager.ModelsByPurpose.SelectMany(pair => new[] { pair.Key, pair.Value.ModelSpecifier }).ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -79,7 +79,7 @@ public class ModelPurposeTests
         Assert.AreSame(expected, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -94,7 +94,7 @@ public class ModelPurposeTests
         Assert.AreSame(expected, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("future/shared")]
     [DataRow("future\\shared")]
     [DataRow("future-id")]
@@ -136,7 +136,7 @@ public class ModelPurposeTests
         Assert.AreSame(expected, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("alpha/shared")]
     [DataRow("alpha\\shared")]
     [DataRow("alpha-id")]
@@ -160,7 +160,7 @@ public class ModelPurposeTests
         Assert.AreSame(primary, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("Review")]
     [DataRow("REVIEW")]
     [DataRow(" review")]
@@ -222,7 +222,7 @@ public class ModelPurposeTests
         Assert.IsNull(manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(null)]
     [DataRow("")]
     [DataRow(" ")]
@@ -244,7 +244,7 @@ public class ModelPurposeTests
         Assert.IsNull(manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("", "secondary")]
     [DataRow(" ", "secondary")]
     [DataRow("\t\r\n", "secondary")]
@@ -272,7 +272,7 @@ public class ModelPurposeTests
             new[] { manager.ResolveModel("old"), manager.ResolveModel("new") });
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void LoadConfiguration_WhenMappingsAreNullOrEmpty_ClearsPreviousMappings(bool useNull)
@@ -353,7 +353,7 @@ public class ModelPurposeTests
         Assert.IsNull(manager.ResolveModel("old"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("", "replacement/new", "replacement/new")]
     [DataRow("review", " ", "replacement/new")]
     [DataRow("review", "replacement/new", "missing")]
@@ -408,7 +408,7 @@ public class ModelPurposeTests
             manager.ModelsByPurpose.Keys.ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void Configuration_WhenSerializedInMemory_RoundTripsPurposeMappings(bool fromElement)
@@ -441,7 +441,7 @@ public class ModelPurposeTests
             new[] { manager.PrimaryModel, manager.ResolveModel("review"), manager.ResolveModel("Review") });
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("{}", true)]
     [DataRow("{}", false)]
     [DataRow("{\"ModelsByPurpose\":null}", true)]
@@ -485,7 +485,7 @@ public class ModelPurposeTests
         Assert.AreSame(primary, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(null, "secondary")]
     [DataRow("", "secondary")]
     [DataRow(" ", "secondary")]
@@ -503,7 +503,7 @@ public class ModelPurposeTests
         Assert.AreSame(secondary, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("review", true)]
     [DataRow("Review", false)]
     [DataRow("missing", false)]
@@ -525,7 +525,7 @@ public class ModelPurposeTests
         Assert.IsNull(manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(null)]
     [DataRow("")]
     [DataRow(" ")]
@@ -546,7 +546,7 @@ public class ModelPurposeTests
         CollectionAssert.AreEqual(new[] { "new" }, manager.ModelsByPurpose.Keys.ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow(true)]
     [DataRow(false)]
     public void ReplaceModelsByPurpose_WhenNullOrEmpty_ClearsMappings(bool useNull)
@@ -558,7 +558,7 @@ public class ModelPurposeTests
         Assert.IsEmpty(manager.ModelsByPurpose);
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("", "primary")]
     [DataRow(" ", "primary")]
     [DataRow("invalid", "")]
@@ -618,7 +618,7 @@ public class ModelPurposeTests
         CollectionAssert.AreEqual(new[] { "old" }, manager.ModelsByPurpose.Keys.ToArray());
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("removed/shared")]
     [DataRow("removed-id")]
     public void ResolveModel_WhenConfiguredModelIsUnregistered_ReturnsNull(string specifier)
@@ -632,7 +632,7 @@ public class ModelPurposeTests
         Assert.IsNull(manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("removed/shared")]
     [DataRow("removed-id")]
     public void ResolveModel_WhenPurposeModelIsReregistered_ResolvesNewInstance(string specifier)
@@ -648,7 +648,7 @@ public class ModelPurposeTests
         Assert.AreSame(replacement, manager.ResolveModel("review"));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("secondary")]
     [DataRow("secondary-id")]
     [DataRow("test/secondary")]
@@ -661,7 +661,7 @@ public class ModelPurposeTests
         Assert.AreSame(secondary, manager.ResolveModel(modelSpecifier));
     }
 
-    [DataTestMethod]
+    [TestMethod]
     [DataRow("primary")]
     [DataRow("primary-id")]
     [DataRow("test/primary")]
