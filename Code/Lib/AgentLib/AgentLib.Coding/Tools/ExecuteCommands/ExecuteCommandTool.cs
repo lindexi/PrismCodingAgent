@@ -16,6 +16,7 @@ internal sealed class ExecuteCommandTool
         _workspacePath = context.WorkspacePath;
         List<ICommandHandler> handlers =
         [
+            new DownloadCommand(_workspacePath),
             new GitCommand(context.Session.Logger),
             new GitHub.GitHubCommand(context.HttpClient, context.Settings?.GitHubToken),
             new WinRemoteShellCommand(context),
@@ -49,7 +50,6 @@ internal sealed class ExecuteCommandTool
 
     private static ToolCallPresentation CreatePresentation(IDictionary<string, object?> arguments)
     {
-        const int maxArguments = 5;
         arguments.TryGetValue("argv", out object? value);
         IEnumerable<string?> argv = value switch
         {
@@ -59,9 +59,17 @@ internal sealed class ExecuteCommandTool
             _ => [],
         };
 
-        string?[] preview = argv.Take(maxArguments + 1).ToArray();
-        string summary = string.Join(" ", preview.Take(maxArguments).OfType<string>().Select(FormatArgument));
-        return new ToolCallPresentation(preview.Length > maxArguments ? $"{summary} …" : summary, null);
+        const int maxArguments = 5;
+        string[] formatted = argv.OfType<string>().Select(FormatArgument).ToArray();
+        string command = string.Join(" ", formatted);
+        string summary = formatted.Length > maxArguments
+            ? $"{string.Join(" ", formatted, 0, maxArguments)} …"
+            : command;
+        if (arguments.TryGetValue("workingDirectory", out var directory) && !string.IsNullOrWhiteSpace(directory?.ToString()))
+        {
+            command += $"{Environment.NewLine}workingDirectory: {directory}";
+        }
+        return new ToolCallPresentation(summary, null, command);
     }
 
     private static string FormatArgument(string argument) =>

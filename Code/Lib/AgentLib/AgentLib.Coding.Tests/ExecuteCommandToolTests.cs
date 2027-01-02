@@ -10,6 +10,43 @@ namespace AgentLib.Coding.Tests;
 public sealed class ExecuteCommandToolTests
 {
     [TestMethod]
+    public void DownloadPresentationShowsFullUrlAndOutputOptions()
+    {
+        var registration = ExecuteCommandTool.CreateRegistration(ToolRegistrationTestContext.Create());
+        var presentation = registration.CreatePresentation!(new AIFunctionArguments
+        {
+            ["argv"] = new[] { "download", "https://example.com/file?token=test&v=2", "-o", "my file.pdf", "--overwrite" },
+        });
+
+        Assert.AreEqual("download https://example.com/file?token=test&v=2 -o \"my file.pdf\" --overwrite", presentation.PrimaryText);
+    }
+
+    [TestMethod]
+    public void WorkTaskSummaryDoesNotIncludeMessageBody()
+    {
+        var registration = ExecuteCommandTool.CreateRegistration(ToolRegistrationTestContext.Create());
+        var presentation = registration.CreatePresentation!(new AIFunctionArguments
+        {
+            ["argv"] = new[] { "worktask", "agent", "send", "reviewer", "--", "first line\nsecond line" },
+        });
+
+        Assert.AreEqual("worktask agent send reviewer -- …", presentation.PrimaryText);
+    }
+
+    [TestMethod]
+    public void CommandTooltipIncludesTrailingArgumentsAndWorkingDirectory()
+    {
+        var registration = ExecuteCommandTool.CreateRegistration(ToolRegistrationTestContext.Create());
+        var presentation = registration.CreatePresentation!(new AIFunctionArguments
+        {
+            ["argv"] = new[] { "git", "diff", "--stat", "--", "one.cs", "two.cs" },
+            ["workingDirectory"] = "src",
+        });
+
+        Assert.AreEqual($"git diff --stat -- one.cs two.cs{Environment.NewLine}workingDirectory: src", presentation.FullTargetText);
+    }
+
+    [TestMethod]
     public async Task GitDiffWithoutWorkspaceReturnsWorkspaceError()
     {
         AIFunction tool = CreateTool();
