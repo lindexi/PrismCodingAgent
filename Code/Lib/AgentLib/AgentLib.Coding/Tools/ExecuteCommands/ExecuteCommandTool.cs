@@ -17,6 +17,7 @@ internal sealed class ExecuteCommandTool
         List<ICommandHandler> handlers =
         [
             new DownloadCommand(_workspacePath),
+            new DocumentCommand(),
             new GitCommand(context.Session.Logger),
             new GitHub.GitHubCommand(context.HttpClient, context.Settings?.GitHubToken),
             new WinRemoteShellCommand(context),

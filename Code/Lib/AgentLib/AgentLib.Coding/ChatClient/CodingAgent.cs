@@ -1,6 +1,7 @@
 using AgentLib.Coding.Prompts;
 using AgentLib.Coding.SubAgents;
 using AgentLib.Coding.Tools;
+using AgentLib.Coding.Tools.Documents;
 using AgentLib.Coding.Tools.ExecuteCommands;
 using AgentLib.Core;
 using AgentLib.Logging;
@@ -105,8 +106,9 @@ public sealed class CodingAgent : IAsyncDisposable
             );
             CancellationToken runCancellationToken = runCancellationTokenSource.Token;
             runCancellationToken.ThrowIfCancellationRequested();
-            CodingRunWorkspaceContext runTools = workspaceContext.WithTool(
-                ExecuteCommandTool.CreateRegistration(context));
+            CodingRunWorkspaceContext runTools = workspaceContext
+                .WithTool(ExecuteCommandTool.CreateRegistration(context))
+                .WithTool(ReadDocumentTool.CreateRegistration(context));
             var options = new ChatClientAgentOptions();
             {
                 options.ChatOptions ??= new ChatOptions();

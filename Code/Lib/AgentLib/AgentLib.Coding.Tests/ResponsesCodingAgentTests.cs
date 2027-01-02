@@ -145,6 +145,7 @@ public sealed class ResponsesCodingAgentTests
         using var firstRequest = JsonDocument.Parse(handler.Requests[0]);
         var tools = firstRequest.RootElement.GetProperty("tools").EnumerateArray();
         Assert.IsTrue(tools.Any(tool => tool.GetProperty("name").GetString() == "ExecuteCommand"));
+        Assert.IsTrue(tools.Any(tool => tool.GetProperty("name").GetString() == "ReadDocument"));
         Assert.AreEqual("high", firstRequest.RootElement.GetProperty("reasoning").GetProperty("effort").GetString());
     }
 

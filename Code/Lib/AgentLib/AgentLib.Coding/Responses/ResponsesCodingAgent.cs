@@ -1,5 +1,6 @@
 using AgentLib.Coding.Prompts;
 using AgentLib.Coding.Tools;
+using AgentLib.Coding.Tools.Documents;
 using AgentLib.Coding.Tools.ExecuteCommands;
 using AgentLib.Core.AgentApiManagers.LanguageModelProviders;
 using AgentLib.Model;
@@ -62,8 +63,9 @@ public sealed class ResponsesCodingAgent
             Input = input,
             Instructions = string.Join(Environment.NewLine + Environment.NewLine, prompts),
             ClientContext = clientContext,
-            Workspace = workspaceContext.WithTool(
-                ExecuteCommandTool.CreateRegistration(runContext)),
+            Workspace = workspaceContext
+                .WithTool(ExecuteCommandTool.CreateRegistration(runContext))
+                .WithTool(ReadDocumentTool.CreateRegistration(runContext)),
             CancellationToken = cancellationToken,
             ReasoningEffort = runOptions.ReasoningEffort,
             EnableAutomaticCompression = runOptions.EnableAutomaticCompression,
