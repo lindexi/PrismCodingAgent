@@ -19,8 +19,7 @@
                    Foreground="{StaticResource ErrorBrush}" />
 
         <StackPanel Grid.Row="1" Spacing="4">
-            <TextBlock Text="{Binding App.ConfigurationFile, Source={x:Static localizations:Lang.Current}}" Classes="Subtitle" />
-            <TextBlock Text="{Binding ConfigurationFilePath}"
+            <SelectableTextBlock Text="{Binding ErrorLocation}"
                        TextWrapping="Wrap"
                        FontFamily="Consolas" />
             <TextBlock Text="{Binding ErrorMessage}"

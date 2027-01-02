@@ -110,13 +110,21 @@ public sealed class CodingChatRoomPaths
     }
 
     /// <summary>
-    /// 默认路径下仅有旧数据目录时先复制数据，再创建应用所需目录，不创建配置文件。
+    /// 默认数据目录不存在时优先复制随包 Data 目录，否则尝试迁移旧数据，再创建应用所需目录。
     /// </summary>
     public void EnsureDirectories()
     {
-        if (_legacyDirectory is not null && !Directory.Exists(RootDirectory) && Directory.Exists(_legacyDirectory))
+        if (_legacyDirectory is not null && !Directory.Exists(RootDirectory))
         {
-            CopyDirectory(_legacyDirectory, RootDirectory);
+            string bundledDirectory = Path.Join(AppContext.BaseDirectory, "Data");
+            if (Directory.Exists(bundledDirectory))
+            {
+                CopyDirectory(bundledDirectory, RootDirectory);
+            }
+            else if (Directory.Exists(_legacyDirectory))
+            {
+                CopyDirectory(_legacyDirectory, RootDirectory);
+            }
         }
 
         Directory.CreateDirectory(RootDirectory);

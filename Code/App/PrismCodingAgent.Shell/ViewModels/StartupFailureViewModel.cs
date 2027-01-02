@@ -1,5 +1,7 @@
 using System;
+using System.Text.Json;
 using System.Windows.Input;
+using PrismCodingAgent.CodingShell.Services.Settings;
 
 namespace PrismCodingAgent.CodingShell.ViewModels;
 
@@ -8,19 +10,29 @@ namespace PrismCodingAgent.CodingShell.ViewModels;
 /// </summary>
 public sealed class StartupFailureViewModel
 {
+    internal StartupFailureViewModel(Exception exception, Action exitAction)
+        : this(exception.Data[CodingChatSettingsService.ConfigurationFilePathKey] as string ?? string.Empty, exception, exitAction)
+    {
+    }
+
     public StartupFailureViewModel(string configurationFilePath, Exception exception, Action exitAction)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(configurationFilePath);
+        ArgumentNullException.ThrowIfNull(configurationFilePath);
         ArgumentNullException.ThrowIfNull(exception);
         ArgumentNullException.ThrowIfNull(exitAction);
 
         ConfigurationFilePath = configurationFilePath;
+        ErrorLocation = configurationFilePath.Length > 0 && exception is JsonException { LineNumber: long line }
+            ? $"{configurationFilePath}:{line + 1}"
+            : configurationFilePath;
         ErrorMessage = exception.Message;
         ErrorDetails = exception.ToString();
         ExitCommand = new SimpleCommand(exitAction);
     }
 
     public string ConfigurationFilePath { get; }
+
+    public string ErrorLocation { get; }
 
     public string ErrorMessage { get; }
 

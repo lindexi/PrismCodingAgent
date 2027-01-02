@@ -12,8 +12,7 @@
         <TextBlock Text="{Binding App.StartupFailureTitle, Source={x:Static l:Lang.Current}}" FontSize="22"
                    FontWeight="Bold" Foreground="{StaticResource ErrorBrush}" Margin="0,0,0,12" />
         <StackPanel Grid.Row="1" Margin="0,0,0,12">
-            <TextBlock Text="{Binding App.ConfigurationFile, Source={x:Static l:Lang.Current}}" />
-            <TextBlock Text="{Binding ConfigurationFilePath}" TextWrapping="Wrap" FontFamily="Consolas"
+            <TextBlock Text="{Binding ErrorLocation}" TextWrapping="Wrap" FontFamily="Consolas"
                        Margin="0,4,0,0" />
             <TextBlock Text="{Binding ErrorMessage}" TextWrapping="Wrap" Foreground="{StaticResource ErrorBrush}"
                        Margin="0,12,0,0" />

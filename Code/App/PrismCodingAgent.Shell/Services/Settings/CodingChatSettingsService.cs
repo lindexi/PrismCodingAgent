@@ -15,8 +15,11 @@ internal sealed class CodingChatSettingsService
     private static readonly JsonSerializerOptions s_jsonOptions = new()
     {
         PropertyNameCaseInsensitive = true,
+        AllowTrailingCommas = true,
         WriteIndented = true,
     };
+
+    internal const string ConfigurationFilePathKey = "PrismCodingAgent.ConfigurationFilePath";
 
     private readonly CodingChatRoomPaths _paths;
 
@@ -51,7 +54,13 @@ internal sealed class CodingChatSettingsService
             }
             catch (JsonException exception)
             {
+                exception.Data[ConfigurationFilePathKey] = _paths.ConfigurationFile.FullName;
                 modelConfigurationError = exception;
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                exception.Data[ConfigurationFilePathKey] = _paths.ConfigurationFile.FullName;
+                throw;
             }
         }
 
@@ -109,13 +118,17 @@ internal sealed class CodingChatSettingsService
             return new PrismCodingAgentShellSettings { LanguageTag = ShellLanguage.GetDefault() };
         }
 
-        string json = await File.ReadAllTextAsync
-        (
-            _paths.ShellSettingsFile.FullName,
-            cancellationToken
-        ).ConfigureAwait(false);
-        var settings = JsonSerializer.Deserialize<PrismCodingAgentShellSettings>(json, s_jsonOptions)
-                       ?? new PrismCodingAgentShellSettings();
+        PrismCodingAgentShellSettings settings;
+        try
+        {
+            string json = await File.ReadAllTextAsync(_paths.ShellSettingsFile.FullName, cancellationToken).ConfigureAwait(false);
+            settings = JsonSerializer.Deserialize<PrismCodingAgentShellSettings>(json, s_jsonOptions) ?? new();
+        }
+        catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+        {
+            exception.Data[ConfigurationFilePathKey] = _paths.ShellSettingsFile.FullName;
+            throw;
+        }
         return settings with
         {
             LanguageTag = settings.LanguageTag is { } languageTag

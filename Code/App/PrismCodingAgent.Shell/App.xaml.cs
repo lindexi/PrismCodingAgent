@@ -47,9 +47,7 @@ public partial class App : Application
             await ReportStartupFailureAsync(paths, exception);
             var window = new StartupFailureWindow
             {
-                DataContext = new StartupFailureViewModel(
-                    paths?.ConfigurationFile.FullName ?? "AgentConfiguration.json",
-                    exception, () => Shutdown(1)),
+                DataContext = new StartupFailureViewModel(exception, () => Shutdown(1)),
             };
             window.Show();
             return window;
